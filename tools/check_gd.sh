@@ -12,6 +12,12 @@ if [ ! -f "$GODOT_BIN" ]; then
 fi
 
 if [ $# -ge 1 ]; then
+  # Single-file mode expects a repo-relative, forward-slash path (the post-edit
+  # hook converts absolute paths before calling us).
+  if [[ "$1" == *\\* || "$1" == /* ]]; then
+    echo "check_gd.sh: expected a repo-relative forward-slash path, got: $1" >&2
+    exit 1
+  fi
   files=("$1")
 else
   mapfile -t files < <(find scripts tests tools/godot -name '*.gd' 2>/dev/null)
@@ -19,16 +25,7 @@ fi
 
 fail=0
 for f in "${files[@]}"; do
-  # Absolute paths (e.g. from the post-edit hook) use Windows separators; make them
-  # repo-relative with forward slashes before turning them into a res:// path, by
-  # cutting everything before a known top-level project folder.
-  rel="${f//\\//}"
-  rel="${rel#./}"
-  case "$rel" in
-    */scripts/*) rel="scripts/${rel#*/scripts/}" ;;
-    */tests/*) rel="tests/${rel#*/tests/}" ;;
-    */tools/godot/*) rel="tools/godot/${rel#*/tools/godot/}" ;;
-  esac
+  rel="${f#./}"
   res_path="res://$rel"
   out=$("$GODOT_BIN" --headless --path . --check-only -s "$res_path" 2>&1)
   status=$?
