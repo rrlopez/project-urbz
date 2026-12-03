@@ -73,18 +73,19 @@ Suggested project structure:
 | Kuwaderno | K or Tab | Y (north button) |
 | World map | M | Select / View |
 | Pause menu | Esc | Start / Menu |
-| Quick-use or switch tab | Q / R (also 1-4) | Left / right bumper |
+| Quick-use or switch tab | Q / R | Left / right bumper |
 | Camera zoom | Mouse wheel, Z / X | Right stick up / down |
 | Camera nudge (optional, small look-ahead) | Hold Alt + move mouse | Right stick left / right |
 | Photo mode | P | D-pad down |
-| Time speed (pause, 1x, 2x, 4x) | Space, 1, 2, 3 | D-pad left / right |
+| Time pause/resume | Space | D-pad up |
+| Time speed, slower / faster | - / = | D-pad left / right |
 
 **Interaction model (context-sensitive, no point-and-click required):**
 - The game finds the **nearest valid interactable** or NPC in front of the player within a short radius and **highlights it** (outline plus a floating prompt showing the correct button glyph).
 - Pressing interact either performs the **default action** (for example, talk or use) or opens a short **action list** for objects with several actions. The list is fully navigable with stick/D-pad or W/S and confirm.
 - Actions that need walking (go to the sink and wash) use a short **auto-walk** only if the target is far; otherwise the player simply performs actions when close.
 - Optional **hold-to-confirm** for risky actions (for example, handing over the Kuwaderno page to Atty. Matibag).
-- Dialogue choices use up/down plus confirm, number keys on keyboard, and face buttons on controller.
+- Dialogue choices use up/down plus confirm, number keys 1-4 on keyboard (dialogue only), and face buttons on controller.
 
 **UI and accessibility requirements:**
 - **Every menu is focus-navigable** (Godot Control focus with focus neighbors), including the Kuwaderno, dialogue, shop, job and skill screens.
@@ -93,7 +94,7 @@ Suggested project structure:
 - **Controller support details:** radial dead zones, adjustable sensitivity, vibration on/off, Steam Input compatibility, and Steam Deck friendly layout (readable text size, no tiny buttons).
 - **Mouse (optional):** hovering highlights and clicking works in menus; an optional **click-to-move** setting can be added later but is off by default.
 - Accessibility: hold-vs-toggle options for run, larger text, colorblind-safe highlights, reduce screen shake, and subtitle size.
-- Input names live in the InputMap (for example `move_up`, `move_down`, `move_left`, `move_right`, `run`, `interact`, `secondary`, `cancel`, `notebook`, `map`, `pause`, `zoom_in`, `zoom_out`, `photo_mode`, `time_toggle`), never hardcoded key codes in scripts.
+- Input names live in the InputMap (for example `move_up`, `move_down`, `move_left`, `move_right`, `run`, `interact`, `secondary`, `cancel`, `notebook`, `map`, `pause`, `zoom_in`, `zoom_out`, `photo_mode`, `time_toggle`, `time_slower`, `time_faster`), never hardcoded key codes in scripts.
 
 **Gameplay effects of direct control:**
 - Chunk streaming (world layout file) can follow the player's real position and velocity for smoother prefetching.

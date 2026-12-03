@@ -43,7 +43,9 @@ func _init() -> void:
 	_add_action("zoom_in", [_mouse_wheel(MOUSE_BUTTON_WHEEL_UP), _key(KEY_Z), _joy_axis(JOY_AXIS_RIGHT_Y, -1.0)])
 	_add_action("zoom_out", [_mouse_wheel(MOUSE_BUTTON_WHEEL_DOWN), _key(KEY_X), _joy_axis(JOY_AXIS_RIGHT_Y, 1.0)])
 	_add_action("photo_mode", [_key(KEY_P), _joy_button(JOY_BUTTON_DPAD_DOWN)])
-	_add_action("time_toggle", [_key(KEY_SPACE), _joy_button(JOY_BUTTON_DPAD_LEFT)])
+	_add_action("time_toggle", [_key(KEY_SPACE), _joy_button(JOY_BUTTON_DPAD_UP)])
+	_add_action("time_slower", [_key(KEY_MINUS), _joy_button(JOY_BUTTON_DPAD_LEFT)])
+	_add_action("time_faster", [_key(KEY_EQUAL), _joy_button(JOY_BUTTON_DPAD_RIGHT)])
 
 	var err := ProjectSettings.save()
 	if err != OK:
