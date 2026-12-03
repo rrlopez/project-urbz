@@ -8,7 +8,7 @@ const CARD_ACTIONS: PackedStringArray = [
 	"time_toggle", "time_slower", "time_faster",
 ]
 
-const NEW_ACTIONS: PackedStringArray = ["debug_toggle", "tab_previous", "tab_next"]
+const NEW_ACTIONS: PackedStringArray = ["debug_toggle", "tab_previous", "tab_next", "debug_panel_toggle"]
 
 func test_all_card_actions_exist() -> void:
 	for action in CARD_ACTIONS:
@@ -34,6 +34,21 @@ func test_debug_toggle_has_no_controller_binding() -> void:
 	var events: Array = InputMap.action_get_events("debug_toggle")
 	for event in events:
 		assert_false(event is InputEventJoypadButton or event is InputEventJoypadMotion)
+
+func test_debug_panel_toggle_bound_to_f1_keyboard_only() -> void:
+	var events: Array = InputMap.action_get_events("debug_panel_toggle")
+	assert_eq(events.size(), 1, "debug_panel_toggle should have exactly one binding (F1 only)")
+	var key_event: InputEventKey = events[0] as InputEventKey
+	assert_not_null(key_event, "debug_panel_toggle binding should be a keyboard event")
+	assert_eq(key_event.physical_keycode, KEY_F1)
+
+func test_debug_panel_toggle_is_distinct_from_debug_toggle() -> void:
+	var panel_events: Array = InputMap.action_get_events("debug_panel_toggle")
+	var overlay_events: Array = InputMap.action_get_events("debug_toggle")
+	var panel_key: InputEventKey = panel_events[0] as InputEventKey
+	var overlay_key: InputEventKey = overlay_events[0] as InputEventKey
+	assert_ne(panel_key.physical_keycode, overlay_key.physical_keycode)
+	assert_eq(overlay_key.physical_keycode, KEY_F2)
 
 func test_tab_previous_bound_to_q_and_left_shoulder() -> void:
 	var events: Array = InputMap.action_get_events("tab_previous")

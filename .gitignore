@@ -4,6 +4,7 @@
 Godot_v4.7-stable_win64.exe/
 export_presets.cfg
 gut_clone_tmp/
+build/
 
 # Claude Code local-only
 .claude/settings.local.json

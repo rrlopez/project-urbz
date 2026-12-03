@@ -4,3 +4,4 @@
 - step 1: tabing_ilog_test district scene, orthographic FollowCamera (fixed 45-degree, smooth follow, zoom clamp, no panning), placeholder capsule player, GUT camera tests
 - step 2: camera-relative CharacterBody3D player movement (walk/run, gravity, soft wall slide), InputDevice autoload (keyboard/controller detection), F2 debug overlay, GUT movement/input tests
 - step 3: JSON-driven Interactable component (fridge/bed/shower/tv/water pump), nearest-target detection + outline + device-glyph prompt, navigable action list menu, timed actions with progress bar and hold-to-confirm, console-print effects, GUT interaction tests
+- step 4: GameClock autoload (time/speed, day/weekday/day type, season by date), day/night lighting on the existing sun, EventBus time signals, ClockHud, F1 debug panel (distinct from Step 2's F2 overlay), GUT clock tests

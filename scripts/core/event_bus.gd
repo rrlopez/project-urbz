@@ -14,3 +14,14 @@ signal action_started(object_id: String, action_id: String, duration_s: float)
 signal action_progress(ratio: float)
 ## Emitted by ActionRunner when a timed action completes.
 signal action_finished(object_id: String, action_id: String)
+
+## Emitted by GameClock every in-game minute that passes.
+signal minute_changed(total_minutes: int)
+## Emitted by GameClock when the in-game hour changes.
+signal hour_changed(hour: int)
+## Emitted by GameClock when the in-game day changes.
+signal day_changed(day_index: int)
+## Emitted by GameClock when the computed day type (weekday/weekend/payday) changes.
+signal day_type_changed(day_type: String)
+## Emitted by GameClock when the pause state or speed preset changes.
+signal time_speed_changed(speed_index: int, paused: bool)

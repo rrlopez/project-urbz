@@ -1,13 +1,13 @@
 # Status
 
 ## Current step
-Prompt sequence Step 3 done (interactables, prompts, action lists).
+Prompt sequence Step 4 done (clock, days and calendar).
 
 ## Last completed
-Step 3: JSON-driven Interactable component (data/objects/{fridge,bed,shower,tv,water_pump_poso}.json, data/text/en.json), nearest-target detection (InteractionMath, 2.0m radius/120deg cone), outline highlight, device-correct text glyph prompt (InputGlyphs), navigable action list menu (focus wrap, mouse hover/click, cancel consumed before pause), ActionRunner (input lock, auto-walk past 1.2m/stop 1.0m, timed progress bar, hold-to-confirm for risky actions, console-print effects). tools/validate_data.py extended with objects/label_key checks. GUT tests for interaction math, glyphs, object loader, action list menu. check_all.sh passes (52/52 tests). Reviewer found no blocking issues.
+Step 4: GameClock autoload (time HH:MM, pause/1x/2x/4x via time_toggle/time_slower/time_faster), day counter/weekday/day type (weekday/weekend/payday), season by calendar date, day/night lighting driving the existing DirectionalLight3D, EventBus signals (minute/hour/day/day_type/time_speed_changed), top-right ClockHud, F1 DebugPanel (jump 1h/1d, force day type) on a new distinct `debug_panel_toggle` action (Step 2's `debug_toggle`/F2 overlay left untouched). GUT tests for clock math, clock advancement/signals, lighting, debug panel. check_all.sh passes (103/103 tests). Reviewer found no blocking issues; added `build/` to .gitignore per its one actionable note.
 
 ## Next
-Prompt 4: Clock, days and calendar (game clock autoload, time of day, speed control, day/season progression, lighting).
+Prompt 5: Needs system (six needs: hunger/energy/hygiene/fun/social/peace, decay per game hour, HUD bars, critical-state warnings/consequences, hook up Step 3's placeholder object actions to change needs).
 
 ## Known issues
 None yet.
@@ -16,4 +16,4 @@ None yet.
 None.
 
 ## Open design decisions pending
-See docs/wiki/open-questions.md: camera tuning, whether tabing_ilog_test becomes the main scene, Step 2 input tuning placeholders, and Step 3 placeholders (detection radius/cone, auto-walk thresholds, duration scaling, text-only glyphs, new optional `risky` action field added to the data template — flagged for user confirmation since it extends a source-of-truth design doc without prior sign-off, per this session's standing instruction to proceed through Steps 3-5 without per-step confirmation).
+See docs/wiki/open-questions.md: camera tuning, whether tabing_ilog_test becomes the main scene, and placeholder defaults from Steps 2-4 (input tuning, interaction detection/auto-walk/duration scaling, the additive `risky` data-template field flagged for user confirmation, clock pacing/calendar start/payday rule/season boundaries/sun keyframes) — all placeholders to tune in playtest.

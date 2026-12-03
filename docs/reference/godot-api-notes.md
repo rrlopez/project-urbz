@@ -34,6 +34,16 @@ None yet.
 - `InputEventJoypadMotion.axis_value: float` and `.axis: int` are plain readable/writable properties, confirmed by constructing one headless and reading them back. Godot 4.7.stable, 2026-12-03.
 - `Vector3.move_toward(to: Vector3, delta: float) -> Vector3` confirmed headless: `Vector3(0,0,0).move_toward(Vector3(10,0,0), 2.0)` returns `(2, 0, 0)`. Godot 4.7.stable, 2026-12-03.
 
+## 2026-12-03: Clock/calendar APIs for Step 4 (GameClock, day/night lighting, debug panel)
+
+- `KEY_F1` = `4194332` (one less than the already-confirmed `KEY_F2` = `4194333`), confirmed by printing the `@GlobalScope` constant headless. Used for the new `debug_panel_toggle` InputMap action, distinct from `debug_toggle` (F2). Godot 4.7.stable, 2026-12-03.
+- `DirectionalLight3D.rotation_degrees: Vector3` (inherited from `Node3D`), `.light_color: Color` and `.light_energy: float` (inherited from `Light3D`): all readable/writable on a fresh `DirectionalLight3D.new()` headless, confirmed by setting and reading back. Godot 4.7.stable, 2026-12-03.
+- `Color.lerp(to: Color, weight: float) -> Color` confirmed headless: `Color(0,0,1).lerp(Color(1,0,0), 0.5)` returns `(0.5, 0, 0.5, 1)`. Godot 4.7.stable, 2026-12-03.
+- `Node.PROCESS_MODE_PAUSABLE` = `1` (enum `ProcessMode`), confirmed by printing the constant headless. Godot 4.7.stable, 2026-12-03.
+- `OptionButton.focus_mode` default is `2` (`Control.FOCUS_ALL`), confirmed on a fresh `OptionButton.new()` headless (not used in the final implementation — plain `Button`s were used instead for the debug panel/force-day-type controls, per the plan's "OptionButton/Buttons" either-or). Godot 4.7.stable, 2026-12-03.
+- `InputEventAction.action: StringName` / `.pressed: bool` and `InputEventKey.physical_keycode: int` both work as expected with `InputEvent.is_action_pressed(action_name: String) -> bool` even without the event coming through `Input`/a live InputMap poll — confirmed headless: an `InputEventAction` with `action = "debug_panel_toggle"` and an `InputEventKey` with `physical_keycode = KEY_F1` both report `is_action_pressed("debug_panel_toggle") == true` once that action exists in `project.godot`'s `[input]` section. Used in `tests/unit/test_debug_panel.gd` to simulate the F1 toggle without a real input device. Godot 4.7.stable, 2026-12-03.
+- GUT `test.gd`: `watch_signals(object)` + `assert_signal_emit_count(object, signal_name: String, expected_count: int)` (exact signature, read from `addons/gut/test.gd`) works for counting multiple emissions of the same signal (e.g. 60x `minute_changed` from a `jump_hours(1)` call), confirmed via `tests/unit/test_game_clock.gd` passing. No real `SceneTree` frame tick occurs between synchronous GUT test calls, so a second, independently-running autoloaded `GameClockAutoload` singleton instance does not pollute `EventBus` signal counts recorded by `watch_signals` during a synchronous test (confirmed empirically: exact counts of 1/24/60 all matched with no extra emissions).
+
 ## 2026-12-03: Interactables/prompts/menus APIs for Step 3
 
 - `Area3D.get_overlapping_areas() -> Array[Area3D]` and `get_overlapping_bodies() -> Array[Node3D]`, `Area3D.monitoring: bool` (default true): all present and callable on a freshly-constructed `Area3D.new()` headless, confirmed via `has_method`/direct property read. Godot 4.7.stable, 2026-12-03.
