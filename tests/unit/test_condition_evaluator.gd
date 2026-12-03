@@ -125,7 +125,19 @@ func test_array_condition_requires_all() -> void:
 	assert_false(_evaluator.evaluate([{"flag": "a"}, {"trust_gte": 6}]))
 
 func test_stub_key_returns_false() -> void:
+	assert_false(_evaluator.evaluate({"npc_state": {"npc": "kapitan_gar", "is": "active"}}))
+
+func test_npc_trait_gte_and_lte() -> void:
+	assert_eq(_state.get_trait("dante_lucero", "bold"), 0.0)
 	assert_false(_evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "gte": 0.6}}))
+	_state.add_trait("dante_lucero", "bold", 0.8)
+	assert_true(_evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "gte": 0.6}}))
+	assert_false(_evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "lte": 0.5}}))
+
+func test_memory_key() -> void:
+	assert_false(_evaluator.evaluate({"memory": {"npc": "lola_pacing", "tag": "helped_store"}}))
+	_state.add_memory("lola_pacing", "helped_store")
+	assert_true(_evaluator.evaluate({"memory": {"npc": "lola_pacing", "tag": "helped_store"}}))
 
 func test_check_key_success_runs_success_effects() -> void:
 	_state.set_flag("knows_clerk_name")

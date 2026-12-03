@@ -1,0 +1,15 @@
+{
+  "traits": [
+    { "id": "trusting", "low_label": "suspicious", "high_label": "trusting" },
+    { "id": "bitter", "low_label": "at_peace", "high_label": "bitter" },
+    { "id": "hopeful", "low_label": "hopeless", "high_label": "hopeful" },
+    { "id": "afraid", "low_label": "fearless", "high_label": "afraid" },
+    { "id": "loyal", "low_label": "opportunist", "high_label": "loyal" },
+    { "id": "bold", "low_label": "meek", "high_label": "bold" }
+  ],
+  "effects": [
+    { "trait": "afraid", "gte": 0.7, "modifiers": ["dialogue_nervous_variant", "avoid_public_blocks", "refuse_risky_favors"] },
+    { "trait": "bold", "gte": 0.7, "modifiers": ["join_protests", "confront_antagonists"] },
+    { "trait": "bitter", "gte": 0.7, "modifiers": ["sarcastic_variant", "refuse_gifts"] }
+  ]
+}

@@ -15,12 +15,12 @@ const DAY_TYPES: PackedStringArray = [
 ## Effect keys with a live handler in EffectRunnerAutoload.
 const KNOWN_EFFECT_KEYS: PackedStringArray = [
 	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
-	"add_debt", "set_promise",
+	"add_debt", "set_promise", "trait_delta", "add_memory",
 ]
 ## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
 ## has no autoload access).
 const STUBBED_EFFECT_KEYS: PackedStringArray = [
-	"trait_delta", "relationship_delta", "start_quest", "set_quest_state",
+	"relationship_delta", "start_quest", "set_quest_state",
 	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
@@ -43,7 +43,110 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_dialogue(index, sources, text_keys, errors)
 	_validate_barks(index, sources, text_keys, errors)
 	_validate_debt_sizes(index, sources, errors)
+	_validate_traits_rules(index, sources, errors)
 	return errors
+
+## Checks data/rules/traits.json (data_templates.md section 4): traits[].id
+## unique, effects[].trait refs a known trait id, effects[].gte in 0..1.
+static func _validate_traits_rules(index: Dictionary, sources: Dictionary, errors: PackedStringArray) -> void:
+	var rules: Dictionary = index.get("rules", {})
+	if not rules.has("traits"):
+		return
+	var data: Dictionary = rules["traits"]
+	var file: String = String(sources.get("rules/traits", "?"))
+	var trait_ids: Array = _known_trait_ids(index)
+	var traits_list: Variant = data.get("traits")
+	if not (traits_list is Array) or (traits_list as Array).is_empty():
+		errors.append("%s: traits: missing or empty required field" % file)
+	else:
+		var seen: Dictionary = {}
+		for trait_variant in (traits_list as Array):
+			var trait_entry: Dictionary = trait_variant
+			var trait_id: String = String(trait_entry.get("id", ""))
+			if trait_id.is_empty():
+				errors.append("%s: traits: missing required field 'id'" % file)
+			elif seen.has(trait_id):
+				errors.append("%s: traits: duplicate trait id '%s'" % [file, trait_id])
+			else:
+				seen[trait_id] = true
+	for effect_variant in data.get("effects", []):
+		var effect: Dictionary = effect_variant
+		var trait_id: String = String(effect.get("trait", ""))
+		if not trait_ids.has(trait_id):
+			errors.append("%s: effects: trait '%s' not found in traits" % [file, trait_id])
+		var gte: Variant = effect.get("gte")
+		if not (gte is float or gte is int) or float(gte) < 0.0 or float(gte) > 1.0:
+			errors.append("%s: effects: gte '%s' must be in 0..1" % [file, gte])
+
+## Returns every traits[].id declared in data/rules/traits.json (empty if not loaded).
+static func _known_trait_ids(index: Dictionary) -> Array:
+	var ids: Array = []
+	var traits_data: Dictionary = index.get("rules", {}).get("traits", {})
+	for trait_variant in traits_data.get("traits", []):
+		var trait_entry: Dictionary = trait_variant
+		if trait_entry.has("id"):
+			ids.append(String(trait_entry["id"]))
+	return ids
+
+## Checks an `npc_trait`/`memory` condition reference ({"npc", "trait"} or
+## {"npc", "tag"}) recursively through all/any/not combinators: npc must
+## resolve against type "npcs"; trait must be a known trait id; memory tag
+## must be declared in the npc's `memory_tags`.
+static func _validate_condition_trait_refs(file: String, field_prefix: String, cond: Variant, index: Dictionary, errors: PackedStringArray) -> void:
+	if cond == null:
+		return
+	if cond is Array:
+		for entry in (cond as Array):
+			_validate_condition_trait_refs(file, field_prefix, entry, index, errors)
+		return
+	if not (cond is Dictionary):
+		return
+	var dict: Dictionary = cond
+	for key_variant in dict.keys():
+		var key: String = String(key_variant)
+		match key:
+			"all", "any", "not":
+				_validate_condition_trait_refs(file, field_prefix, dict[key_variant], index, errors)
+			"npc_trait":
+				_validate_npc_trait_ref(file, "%s.npc_trait" % field_prefix, dict[key_variant] as Dictionary, index, errors)
+			"memory":
+				_validate_memory_ref(file, "%s.memory" % field_prefix, dict[key_variant] as Dictionary, index, errors)
+
+## Checks one `npc_trait` payload: npc resolves, trait is known.
+static func _validate_npc_trait_ref(file: String, field_prefix: String, payload: Dictionary, index: Dictionary, errors: PackedStringArray) -> void:
+	var npc: String = String(payload.get("npc", ""))
+	_check_ref(file, "%s.npc" % field_prefix, index, "npcs", npc, errors)
+	var trait_id: String = String(payload.get("trait", ""))
+	if not _known_trait_ids(index).has(trait_id):
+		errors.append("%s: %s.trait: '%s' not found in traits" % [file, field_prefix, trait_id])
+
+## Checks one `memory` payload: npc resolves, tag is declared in that npc's `memory_tags`.
+static func _validate_memory_ref(file: String, field_prefix: String, payload: Dictionary, index: Dictionary, errors: PackedStringArray) -> void:
+	var npc: String = String(payload.get("npc", ""))
+	_check_ref(file, "%s.npc" % field_prefix, index, "npcs", npc, errors)
+	var tag: String = String(payload.get("tag", ""))
+	_check_memory_tag(file, "%s.tag" % field_prefix, index, npc, tag, errors)
+
+## Checks a `trait_delta` effect payload: npc resolves, trait is known.
+static func _validate_trait_delta_payload(file: String, field_prefix: String, payload: Variant, index: Dictionary, errors: PackedStringArray) -> void:
+	if not (payload is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	_validate_npc_trait_ref(file, field_prefix, payload as Dictionary, index, errors)
+
+## Checks an `add_memory` effect payload: npc resolves, tag is declared in that npc's `memory_tags`.
+static func _validate_add_memory_payload(file: String, field_prefix: String, payload: Variant, index: Dictionary, errors: PackedStringArray) -> void:
+	if not (payload is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	_validate_memory_ref(file, field_prefix, payload as Dictionary, index, errors)
+
+## Appends an error if tag is not present in npcs[npc].memory_tags.
+static func _check_memory_tag(file: String, field: String, index: Dictionary, npc: String, tag: String, errors: PackedStringArray) -> void:
+	var npc_data: Dictionary = index.get("npcs", {}).get(npc, {})
+	var tags: Array = npc_data.get("memory_tags", [])
+	if not tags.has(tag):
+		errors.append("%s: %s: memory tag '%s' not declared in npc '%s' memory_tags" % [file, field, tag, npc])
 
 ## Checks every entry under type "items": required id/name_key/type/stackable/
 ## value_pesos, name_key must resolve in text_keys, need_delta.need in
@@ -152,6 +255,7 @@ static func _validate_npcs(index: Dictionary, sources: Dictionary, errors: Packe
 		_require(file, data, "home_location", "String", errors)
 		if data.get("home_location") is String:
 			_check_ref(file, "home_location", index, "locations", String(data["home_location"]), errors)
+		_validate_npc_traits(file, data, index, errors)
 		var schedules: Variant = data.get("schedules")
 		if schedules is Dictionary:
 			for day_type_variant in (schedules as Dictionary).keys():
@@ -162,6 +266,25 @@ static func _validate_npcs(index: Dictionary, sources: Dictionary, errors: Packe
 		var overrides: Variant = data.get("schedule_overrides")
 		if overrides is Array:
 			_validate_overrides(file, overrides as Array, index, errors)
+
+## Checks an NPC's `traits` field (data_templates.md section 3): each key must
+## be a known trait id (from data/rules/traits.json) and each value must fall
+## within `trait_limits` (default min 0.0, max 1.0).
+static func _validate_npc_traits(file: String, data: Dictionary, index: Dictionary, errors: PackedStringArray) -> void:
+	var traits_field: Variant = data.get("traits")
+	if not (traits_field is Dictionary):
+		return
+	var known_trait_ids: Array = _known_trait_ids(index)
+	var limits: Dictionary = data.get("trait_limits", {})
+	var min_value: float = float(limits.get("min", 0.0))
+	var max_value: float = float(limits.get("max", 1.0))
+	for trait_id_variant in (traits_field as Dictionary).keys():
+		var trait_id: String = String(trait_id_variant)
+		if not known_trait_ids.has(trait_id):
+			errors.append("%s: traits: unknown trait '%s'" % [file, trait_id])
+		var value: Variant = (traits_field as Dictionary)[trait_id_variant]
+		if not (value is float or value is int) or float(value) < min_value or float(value) > max_value:
+			errors.append("%s: traits.%s: value must be in %.1f..%.1f" % [file, trait_id, min_value, max_value])
 
 ## Checks one schedule-block array (schedules[day_type] or an override's
 ## blocks/add_blocks): each entry needs from/to (HH:MM, "to" may be "24:00"),
@@ -261,7 +384,10 @@ static func _validate_dialogue_node(file: String, node_id: String, node: Variant
 			errors.append("%s: nodes.%s.variants: must be a non-empty array" % [file, node_id])
 			return
 		for i in range((variants as Array).size()):
-			_validate_dialogue_branch(file, "nodes.%s.variants[%d]" % [node_id, i], (variants as Array)[i], nodes, index, text_keys, errors, true)
+			var variant: Variant = (variants as Array)[i]
+			if variant is Dictionary and (variant as Dictionary).has("when"):
+				_validate_condition_trait_refs(file, "nodes.%s.variants[%d].when" % [node_id, i], (variant as Dictionary)["when"], index, errors)
+			_validate_dialogue_branch(file, "nodes.%s.variants[%d]" % [node_id, i], variant, nodes, index, text_keys, errors, true)
 	else:
 		_validate_dialogue_branch(file, "nodes.%s" % node_id, node_dict, nodes, index, text_keys, errors, false)
 
@@ -319,6 +445,10 @@ static func _validate_dialogue_choice(file: String, field_prefix: String, choice
 			errors.append("%s: %s.effects: unknown effect key '%s'" % [file, field_prefix, key])
 		if key == "add_debt":
 			_validate_add_debt_payload(file, "%s.effects.add_debt" % field_prefix, effect["add_debt"], index, text_keys, errors)
+		if key == "trait_delta":
+			_validate_trait_delta_payload(file, "%s.effects.trait_delta" % field_prefix, effect["trait_delta"], index, errors)
+		if key == "add_memory":
+			_validate_add_memory_payload(file, "%s.effects.add_memory" % field_prefix, effect["add_memory"], index, errors)
 
 ## Checks every entry under type "barks" (data_templates.md section 7): npc
 ## resolves against type "npcs", each barks[] entry has a positive int

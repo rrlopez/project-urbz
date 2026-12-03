@@ -76,3 +76,13 @@ text = "+10 Influence"
 layout_mode = 2
 focus_mode = 2
 text = "-10 Influence"
+
+[node name="CycleNpcButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Cycle NPC"
+
+[node name="NpcTraitsLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+autowrap_mode = 2
+text = ""

@@ -45,3 +45,29 @@ func test_pressing_teleport_button_emits_event_bus_signal() -> void:
 	var teleport_button: Button = _panel.get_node("Panel/VBox/Teleport_poso_Button")
 	teleport_button.pressed.emit()
 	assert_signal_emitted_with_parameters(event_bus, "debug_teleport_requested", ["poso"])
+
+func test_npc_label_shows_first_npc_traits_and_memories_on_ready() -> void:
+	var label: Label = _panel.get_node("Panel/VBox/NpcTraitsLabel")
+	assert_true(label.text.begins_with("NPC: "))
+
+func test_cycle_npc_button_advances_and_wraps() -> void:
+	var cycle_button: Button = _panel.get_node("Panel/VBox/CycleNpcButton")
+	var label: Label = _panel.get_node("Panel/VBox/NpcTraitsLabel")
+	var npc_ids: PackedStringArray = get_node("/root/DataRegistry").get_ids("npcs")
+	var first_text: String = label.text
+	for i in range(npc_ids.size()):
+		cycle_button.pressed.emit()
+	assert_eq(label.text, first_text, "expected a full cycle to return to the first NPC")
+
+func test_npc_label_reflects_trait_changes() -> void:
+	var state: Node = get_node("/root/GameState")
+	state.reset()
+	var label: Label = _panel.get_node("Panel/VBox/NpcTraitsLabel")
+	var npc_ids: PackedStringArray = get_node("/root/DataRegistry").get_ids("npcs")
+	var lola_index: int = npc_ids.find("lola_pacing")
+	var cycle_button: Button = _panel.get_node("Panel/VBox/CycleNpcButton")
+	for i in range(lola_index):
+		cycle_button.pressed.emit()
+	state.add_trait("lola_pacing", "trusting", 0.1)
+	assert_true(label.text.contains("trusting=0.70"))
+	state.reset()

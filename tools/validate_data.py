@@ -27,11 +27,11 @@ DAY_TYPES = {
 # Effect keys with a live handler in EffectRunnerAutoload (scripts/core/effect_runner.gd).
 KNOWN_EFFECT_KEYS = {
     "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
-    "add_debt", "set_promise",
+    "add_debt", "set_promise", "trait_delta", "add_memory",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "trait_delta", "relationship_delta", "start_quest", "set_quest_state",
+    "relationship_delta", "start_quest", "set_quest_state",
     "set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
     "play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
     "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
@@ -267,12 +267,12 @@ def validate_overrides(path: Path, overrides: object, location_ids: set[str]) ->
     return errors
 
 
-def validate_npc(path: Path, payload: object, text_keys: set[str], location_ids: set[str]) -> list[str]:
+def validate_npc(path: Path, payload: object, text_keys: set[str], location_ids: set[str], trait_ids: set[str]) -> list[str]:
     """Checks data/npcs/<id>.json against data_templates.md section 3: id
     matches the filename and is snake_case, required display_name/tier/
     faction/home_location (home_location must be a known location),
-    schedules keyed by a known day type with valid blocks, and
-    schedule_overrides (see validate_overrides)."""
+    traits/trait_limits (see validate_npc_traits), schedules keyed by a known
+    day type with valid blocks, and schedule_overrides (see validate_overrides)."""
     errors: list[str] = []
     if not isinstance(payload, dict):
         errors.append(f"{path}: npc root must be a JSON object")
@@ -291,6 +291,7 @@ def validate_npc(path: Path, payload: object, text_keys: set[str], location_ids:
     home_location = payload.get("home_location")
     if home_location and location_ids and home_location not in location_ids:
         errors.append(f"{path}: home_location '{home_location}' not found in locations")
+    errors.extend(validate_npc_traits(path, payload, trait_ids))
     schedules = payload.get("schedules")
     if schedules is not None:
         if not isinstance(schedules, dict):
@@ -321,12 +322,184 @@ def load_npc_ids() -> set[str]:
     return ids
 
 
+def load_npc_memory_tags() -> dict[str, set[str]]:
+    """Maps every NPC id to its declared `memory_tags` (data_templates.md section 3)."""
+    tags_by_npc: dict[str, set[str]] = {}
+    if not NPCS_DIR.exists():
+        return tags_by_npc
+    for path in NPCS_DIR.glob("*.json"):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            npc_id = payload.get("id") or path.stem
+            tags = payload.get("memory_tags")
+            tags_by_npc[npc_id] = set(tags) if isinstance(tags, list) else set()
+    return tags_by_npc
+
+
+def load_trait_ids() -> set[str]:
+    """Collects every data/rules/traits.json traits[].id (data_templates.md section 4)."""
+    traits_path = RULES_DIR / "traits.json"
+    if not traits_path.exists():
+        return set()
+    try:
+        payload = json.loads(traits_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return set()
+    if not isinstance(payload, dict):
+        return set()
+    traits = payload.get("traits")
+    if not isinstance(traits, list):
+        return set()
+    return {t.get("id") for t in traits if isinstance(t, dict) and t.get("id")}
+
+
+def validate_traits_rules(path: Path, payload: object, trait_ids: set[str]) -> list[str]:
+    """Checks data/rules/traits.json (data_templates.md section 4): traits[].id
+    unique, effects[].trait refs a known trait id, effects[].gte in 0..1."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    traits = payload.get("traits")
+    if not isinstance(traits, list) or len(traits) == 0:
+        errors.append(f"{path}: traits: missing or empty required field")
+    else:
+        seen: set[str] = set()
+        for t in traits:
+            if not isinstance(t, dict):
+                continue
+            tid = t.get("id")
+            if not tid:
+                errors.append(f"{path}: traits: missing required field 'id'")
+            elif tid in seen:
+                errors.append(f"{path}: traits: duplicate trait id '{tid}'")
+            else:
+                seen.add(tid)
+    for e in payload.get("effects", []) or []:
+        if not isinstance(e, dict):
+            continue
+        trait_id = e.get("trait")
+        if trait_ids and trait_id not in trait_ids:
+            errors.append(f"{path}: effects: trait '{trait_id}' not found in traits")
+        gte = e.get("gte")
+        if not isinstance(gte, (int, float)) or isinstance(gte, bool) or not (0.0 <= gte <= 1.0):
+            errors.append(f"{path}: effects: gte '{gte}' must be in 0..1")
+    return errors
+
+
+def validate_npc_traits(path: Path, payload: dict, trait_ids: set[str]) -> list[str]:
+    """Checks an NPC's `traits` field (data_templates.md section 3): each key a
+    known trait id, each value within `trait_limits` (default 0.0..1.0)."""
+    errors: list[str] = []
+    traits_field = payload.get("traits")
+    if not isinstance(traits_field, dict):
+        return errors
+    limits = payload.get("trait_limits") if isinstance(payload.get("trait_limits"), dict) else {}
+    min_value = limits.get("min", 0.0)
+    max_value = limits.get("max", 1.0)
+    for trait_id, value in traits_field.items():
+        if trait_ids and trait_id not in trait_ids:
+            errors.append(f"{path}: traits: unknown trait '{trait_id}'")
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or not (min_value <= value <= max_value):
+            errors.append(f"{path}: traits.{trait_id} value must be in {min_value}..{max_value}")
+    return errors
+
+
+def validate_condition_trait_refs(
+    path: Path, field_prefix: str, cond: object, npc_ids: set[str], trait_ids: set[str], npc_memory_tags: dict[str, set[str]]
+) -> list[str]:
+    """Checks `npc_trait`/`memory` condition references recursively through
+    all/any/not combinators: npc present in data/npcs, trait a known trait id,
+    memory tag declared in that npc's `memory_tags`."""
+    errors: list[str] = []
+    if cond is None:
+        return errors
+    if isinstance(cond, list):
+        for entry in cond:
+            errors.extend(validate_condition_trait_refs(path, field_prefix, entry, npc_ids, trait_ids, npc_memory_tags))
+        return errors
+    if not isinstance(cond, dict):
+        return errors
+    for key, value in cond.items():
+        if key in ("all", "any", "not"):
+            errors.extend(validate_condition_trait_refs(path, field_prefix, value, npc_ids, trait_ids, npc_memory_tags))
+        elif key == "npc_trait" and isinstance(value, dict):
+            npc = value.get("npc")
+            if npc_ids and npc not in npc_ids:
+                errors.append(f"{path}: {field_prefix}.npc_trait.npc '{npc}' not found in npcs")
+            trait_id = value.get("trait")
+            if trait_ids and trait_id not in trait_ids:
+                errors.append(f"{path}: {field_prefix}.npc_trait.trait '{trait_id}' not found in traits")
+        elif key == "memory" and isinstance(value, dict):
+            npc = value.get("npc")
+            tag = value.get("tag")
+            if npc_ids and npc not in npc_ids:
+                errors.append(f"{path}: {field_prefix}.memory.npc '{npc}' not found in npcs")
+            elif npc in npc_memory_tags and tag not in npc_memory_tags[npc]:
+                errors.append(f"{path}: {field_prefix}.memory.tag '{tag}' not declared in npc '{npc}' memory_tags")
+    return errors
+
+
+def validate_trait_delta_payload(path: Path, field_prefix: str, payload: object, npc_ids: set[str], trait_ids: set[str]) -> list[str]:
+    """Checks a `trait_delta` effect payload: npc present in data/npcs, trait a known trait id."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    npc = payload.get("npc")
+    if not npc:
+        errors.append(f"{path}: {field_prefix}.npc missing required field")
+    elif npc_ids and npc not in npc_ids:
+        errors.append(f"{path}: {field_prefix}.npc '{npc}' not found in npcs")
+    trait_id = payload.get("trait")
+    if not trait_id:
+        errors.append(f"{path}: {field_prefix}.trait missing required field")
+    elif trait_ids and trait_id not in trait_ids:
+        errors.append(f"{path}: {field_prefix}.trait '{trait_id}' not found in traits")
+    return errors
+
+
+def validate_add_memory_payload(
+    path: Path, field_prefix: str, payload: object, npc_ids: set[str], npc_memory_tags: dict[str, set[str]]
+) -> list[str]:
+    """Checks an `add_memory` effect payload (data_templates.md section 18.4):
+    npc present in data/npcs, tag declared in that npc's `memory_tags`."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    npc = payload.get("npc")
+    if not npc:
+        errors.append(f"{path}: {field_prefix}.npc missing required field")
+    elif npc_ids and npc not in npc_ids:
+        errors.append(f"{path}: {field_prefix}.npc '{npc}' not found in npcs")
+    tag = payload.get("tag")
+    if not tag:
+        errors.append(f"{path}: {field_prefix}.tag missing required field")
+    elif npc in npc_memory_tags and tag not in npc_memory_tags.get(npc, set()):
+        errors.append(f"{path}: {field_prefix}.tag '{tag}' not declared in npc '{npc}' memory_tags")
+    return errors
+
+
 def validate_dialogue_branch(
-    path: Path, field_prefix: str, branch: object, nodes: dict, text_keys: set[str], npc_ids: set[str], is_variant: bool
+    path: Path,
+    field_prefix: str,
+    branch: object,
+    nodes: dict,
+    text_keys: set[str],
+    npc_ids: set[str],
+    is_variant: bool,
+    trait_ids: set[str] | None = None,
+    npc_memory_tags: dict[str, set[str]] | None = None,
 ) -> list[str]:
     """Checks one node/variant branch (data_templates.md section 7): required
     text_key (must resolve), and either a non-empty choices[] (node-only) or
     exactly one of next (must resolve in nodes)/end."""
+    trait_ids = trait_ids if trait_ids is not None else set()
+    npc_memory_tags = npc_memory_tags if npc_memory_tags is not None else {}
     errors: list[str] = []
     if not isinstance(branch, dict):
         errors.append(f"{path}: {field_prefix} must be an object")
@@ -340,7 +513,11 @@ def validate_dialogue_branch(
     has_choices = isinstance(choices, list) and len(choices) > 0
     if not is_variant and has_choices:
         for i, choice in enumerate(choices):
-            errors.extend(validate_dialogue_choice(path, f"{field_prefix}.choices[{i}]", choice, nodes, text_keys, npc_ids))
+            errors.extend(
+                validate_dialogue_choice(
+                    path, f"{field_prefix}.choices[{i}]", choice, nodes, text_keys, npc_ids, trait_ids, npc_memory_tags
+                )
+            )
         return errors
     has_next = "next" in branch
     has_end = bool(branch.get("end", False))
@@ -377,11 +554,19 @@ def validate_add_debt_payload(path: Path, field_prefix: str, payload: object, te
 
 
 def validate_dialogue_choice(
-    path: Path, field_prefix: str, choice: object, nodes: dict, text_keys: set[str], npc_ids: set[str]
+    path: Path,
+    field_prefix: str,
+    choice: object,
+    nodes: dict,
+    text_keys: set[str],
+    npc_ids: set[str],
+    trait_ids: set[str],
+    npc_memory_tags: dict[str, set[str]],
 ) -> list[str]:
     """Checks one choice (data_templates.md section 7): required text_key
     (must resolve), exactly one of next (must resolve in nodes)/end, and every
-    effects[] key is known or stubbed (add_debt payloads checked further)."""
+    effects[] key is known or stubbed (add_debt/trait_delta/add_memory
+    payloads checked further)."""
     errors: list[str] = []
     if not isinstance(choice, dict):
         errors.append(f"{path}: {field_prefix} must be an object")
@@ -405,10 +590,20 @@ def validate_dialogue_choice(
             errors.append(f"{path}: {field_prefix}.effects unknown effect key '{key}'")
         if key == "add_debt":
             errors.extend(validate_add_debt_payload(path, f"{field_prefix}.effects.add_debt", effect["add_debt"], text_keys, npc_ids))
+        if key == "trait_delta":
+            errors.extend(
+                validate_trait_delta_payload(path, f"{field_prefix}.effects.trait_delta", effect["trait_delta"], npc_ids, trait_ids)
+            )
+        if key == "add_memory":
+            errors.extend(
+                validate_add_memory_payload(path, f"{field_prefix}.effects.add_memory", effect["add_memory"], npc_ids, npc_memory_tags)
+            )
     return errors
 
 
-def validate_dialogue(path: Path, payload: object, text_keys: set[str], npc_ids: set[str]) -> list[str]:
+def validate_dialogue(
+    path: Path, payload: object, text_keys: set[str], npc_ids: set[str], trait_ids: set[str], npc_memory_tags: dict[str, set[str]]
+) -> list[str]:
     """Checks data/dialogue/<id>.json against data_templates.md section 7: id
     matches the filename and is snake_case, speaker present in data/npcs,
     start resolves in nodes, and every node (plain or variants[]) via
@@ -449,11 +644,23 @@ def validate_dialogue(path: Path, payload: object, text_keys: set[str], npc_ids:
                 errors.append(f"{path}: nodes.{node_id}.variants must be a non-empty array")
                 continue
             for i, variant in enumerate(variants):
+                if isinstance(variant, dict) and "when" in variant:
+                    errors.extend(
+                        validate_condition_trait_refs(
+                            path, f"nodes.{node_id}.variants[{i}].when", variant["when"], npc_ids, trait_ids, npc_memory_tags
+                        )
+                    )
                 errors.extend(
-                    validate_dialogue_branch(path, f"nodes.{node_id}.variants[{i}]", variant, nodes, text_keys, npc_ids, True)
+                    validate_dialogue_branch(
+                        path, f"nodes.{node_id}.variants[{i}]", variant, nodes, text_keys, npc_ids, True, trait_ids, npc_memory_tags
+                    )
                 )
         else:
-            errors.extend(validate_dialogue_branch(path, f"nodes.{node_id}", node, nodes, text_keys, npc_ids, False))
+            errors.extend(
+                validate_dialogue_branch(
+                    path, f"nodes.{node_id}", node, nodes, text_keys, npc_ids, False, trait_ids, npc_memory_tags
+                )
+            )
     return errors
 
 
@@ -583,6 +790,8 @@ def main() -> int:
     need_ids = load_need_ids()
     location_ids = load_location_ids()
     npc_ids = load_npc_ids()
+    trait_ids = load_trait_ids()
+    npc_memory_tags = load_npc_memory_tags()
 
     for path in files:
         if not path.exists():
@@ -609,16 +818,18 @@ def main() -> int:
             errors.extend(validate_needs(path, payload))
         if path.parent == RULES_DIR and path.name == "debt_sizes.json":
             errors.extend(validate_debt_sizes(path, payload))
+        if path.parent == RULES_DIR and path.name == "traits.json":
+            errors.extend(validate_traits_rules(path, payload, trait_ids))
         if path.parent == ITEMS_DIR:
             errors.extend(validate_item(path, payload, text_keys, need_ids))
         if path.parent == LOCATIONS_DIR:
             errors.extend(validate_locations(path, payload, text_keys))
         if path.parent == NPCS_DIR:
-            errors.extend(validate_npc(path, payload, text_keys, location_ids))
+            errors.extend(validate_npc(path, payload, text_keys, location_ids, trait_ids))
         if path.parent == BARKS_DIR:
             errors.extend(validate_barks(path, payload, text_keys, npc_ids))
         elif path.parent == DIALOGUE_DIR:
-            errors.extend(validate_dialogue(path, payload, text_keys, npc_ids))
+            errors.extend(validate_dialogue(path, payload, text_keys, npc_ids, trait_ids, npc_memory_tags))
 
     for error in errors:
         print(error)

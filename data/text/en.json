@@ -95,6 +95,7 @@
   "ui.dialogue.talk_to": "Talk to",
   "lola.intro.first": "Ay, bata! Bagong mukha. If you're here to borrow money, I already said no -- buy something first, then we talk.",
   "lola.greet.default": "Balik ka na naman. Mabuti, may tao akong mapagtrabaho ngayon.",
+  "lola.greet.grateful": "Ay, ikaw pala. Halika, upo ka -- ingatan mo lang, baka mapalayaw kita sa tindahan ko.",
   "lola.menu": "So? Kape, tsismis, or wala? Bilisan mo, natutunaw na ang yelo at ang pasensya ko.",
   "pc.offer_help": "I can help around the store, Lola.",
   "pc.ask_health": "How have you been feeling lately?",
@@ -142,5 +143,6 @@
   "debug.trust_plus": "+10 Trust",
   "debug.trust_minus": "-10 Trust",
   "debug.influence_plus": "+10 Influence",
-  "debug.influence_minus": "-10 Influence"
+  "debug.influence_minus": "-10 Influence",
+  "debug.cycle_npc": "Cycle NPC"
 }

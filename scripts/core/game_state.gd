@@ -39,6 +39,22 @@ var rng_seed: int = 1
 var roll_counter: int = 0
 ## Running counter for auto-generated debt ids ("d_%03d").
 var _next_debt_number: int = 1
+## NPC id -> {trait_id: float} (data_templates.md section 8 save shape
+## npcs.<id>.traits); lazily seeded from data/npcs/<id>.json's `traits` on
+## first read/write, so a save/load that overwrites this never gets re-seeded.
+var npc_traits: Dictionary = {}
+## NPC id -> Array of {tag, day, weight, public} (data_templates.md section 4/8
+## npcs.<id>.memories).
+var npc_memories: Dictionary = {}
+
+## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
+## at decay_per_week/7, per docs/wiki/open-questions.md).
+func _ready() -> void:
+	get_node("/root/EventBus").day_changed.connect(_on_day_changed)
+
+## Applies one day of memory decay (data/rules/memory.json rates).
+func _on_day_changed(_day_index: int) -> void:
+	decay_memories(1)
 
 ## Sets flag_id to value (true by default) and emits EventBus.flag_set.
 func set_flag(flag_id: String, value: bool = true) -> void:
@@ -150,6 +166,79 @@ func set_promise(payload: Dictionary) -> void:
 	promises.append(promise)
 	get_node("/root/EventBus").promise_changed.emit(promise)
 
+## Lazily seeds npc_traits[npc_id] from data/npcs/<npc_id>.json's `traits`
+## field (empty Dictionary if the NPC has none), unless already seeded.
+func _ensure_traits_seeded(npc_id: String) -> void:
+	if npc_traits.has(npc_id):
+		return
+	var npc_data: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", npc_id)
+	var seeded: Dictionary = {}
+	if npc_data.get("traits") is Dictionary:
+		seeded = (npc_data["traits"] as Dictionary).duplicate(true)
+	npc_traits[npc_id] = seeded
+
+## Returns npc_id's current value for trait_id (0.0 if the NPC or trait is unknown).
+func get_trait(npc_id: String, trait_id: String) -> float:
+	_ensure_traits_seeded(npc_id)
+	return float((npc_traits[npc_id] as Dictionary).get(trait_id, 0.0))
+
+## Adds amount to npc_id's trait_id, clamped to that NPC's `trait_limits`
+## (default min 0.0, max 1.0), and emits EventBus.npc_trait_changed.
+func add_trait(npc_id: String, trait_id: String, amount: float) -> void:
+	_ensure_traits_seeded(npc_id)
+	var limits: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", npc_id).get("trait_limits", {})
+	var min_value: float = float(limits.get("min", 0.0))
+	var max_value: float = float(limits.get("max", 1.0))
+	var current: float = float((npc_traits[npc_id] as Dictionary).get(trait_id, 0.0))
+	var new_value: float = clampf(current + amount, min_value, max_value)
+	(npc_traits[npc_id] as Dictionary)[trait_id] = new_value
+	get_node("/root/EventBus").npc_trait_changed.emit(npc_id, trait_id, new_value)
+
+## Returns the modifier ids active for npc_id's current traits (data/rules/traits.json).
+func get_active_modifiers(npc_id: String) -> PackedStringArray:
+	_ensure_traits_seeded(npc_id)
+	var rules: Dictionary = get_node("/root/DataRegistry").get_entry("rules", "traits")
+	return TraitRules.active_modifiers(npc_traits[npc_id] as Dictionary, rules)
+
+## Adds a memory tag for npc_id (data_templates.md section 4: tag/day/weight/
+## public), or refreshes it (resets day and weight) if that tag already
+## exists for this NPC. Emits EventBus.npc_memory_added either way.
+func add_memory(npc_id: String, tag: String, weight: float = 1.0, public: bool = false) -> void:
+	if not npc_memories.has(npc_id):
+		npc_memories[npc_id] = []
+	var memories: Array = npc_memories[npc_id]
+	var day: int = get_node("/root/GameClock").get_day_index()
+	for i in range(memories.size()):
+		var memory: Dictionary = memories[i]
+		if String(memory.get("tag", "")) == tag:
+			memory["day"] = day
+			memory["weight"] = weight
+			memory["public"] = public
+			memories[i] = memory
+			get_node("/root/EventBus").npc_memory_added.emit(npc_id, tag)
+			return
+	memories.append({"tag": tag, "day": day, "weight": weight, "public": public})
+	get_node("/root/EventBus").npc_memory_added.emit(npc_id, tag)
+
+## Returns true if npc_id has a memory with this tag.
+func has_memory(npc_id: String, tag: String) -> bool:
+	for memory_variant in (npc_memories.get(npc_id, []) as Array):
+		var memory: Dictionary = memory_variant
+		if String(memory.get("tag", "")) == tag:
+			return true
+	return false
+
+## Returns npc_id's memories Array ({tag, day, weight, public}), empty if none.
+func get_memories(npc_id: String) -> Array:
+	return npc_memories.get(npc_id, [])
+
+## Applies days worth of memory decay (data/rules/memory.json rates) to every
+## NPC's memories, removing any that drop to or below min_weight.
+func decay_memories(days: int) -> void:
+	var memory_rules: Dictionary = get_node("/root/DataRegistry").get_entry("rules", "memory")
+	for npc_id in npc_memories.keys():
+		npc_memories[npc_id] = TraitRules.decay_memories(npc_memories[npc_id], days, memory_rules)
+
 ## Returns a deterministic, reproducible float in [0,1): seeds a fresh
 ## RandomNumberGenerator from hash([rng_seed, roll_counter]), then advances
 ## roll_counter so the next call yields a different value with the same seed.
@@ -171,6 +260,8 @@ func reset() -> void:
 	debts = []
 	promises = []
 	pinned_connections = []
+	npc_traits = {}
+	npc_memories = {}
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1

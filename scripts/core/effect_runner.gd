@@ -7,7 +7,7 @@ extends Node
 
 ## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
 const STUBBED_KEYS: PackedStringArray = [
-	"trait_delta", "relationship_delta", "start_quest", "set_quest_state",
+	"relationship_delta", "start_quest", "set_quest_state",
 	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
@@ -44,6 +44,10 @@ func run_one(effect: Dictionary) -> void:
 			get_node("/root/GameState").add_debt(payload as Dictionary)
 		"set_promise":
 			get_node("/root/GameState").set_promise(payload as Dictionary)
+		"trait_delta":
+			_apply_trait_delta(payload as Dictionary)
+		"add_memory":
+			_apply_add_memory(payload as Dictionary)
 		_:
 			if STUBBED_KEYS.has(key):
 				_stub(key, payload)
@@ -63,6 +67,23 @@ func _apply_city_delta(payload: Dictionary) -> void:
 	var var_id: String = String(payload.get("var", ""))
 	var amount: float = float(payload.get("amount", 0.0))
 	state.set_city(var_id, state.get_city(var_id) + amount)
+
+## `trait_delta`: {"npc": ..., "trait": ..., "amount": n} nudges that NPC's trait.
+func _apply_trait_delta(payload: Dictionary) -> void:
+	var state: Node = get_node("/root/GameState")
+	state.add_trait(String(payload.get("npc", "")), String(payload.get("trait", "")), float(payload.get("amount", 0.0)))
+
+## `add_memory`: {"npc": ..., "tag": ..., "weight": n, "public": bool} adds or
+## refreshes a memory (section 18.4: npc/tag required; weight/public optional,
+## default 1.0/false).
+func _apply_add_memory(payload: Dictionary) -> void:
+	var state: Node = get_node("/root/GameState")
+	state.add_memory(
+		String(payload.get("npc", "")),
+		String(payload.get("tag", "")),
+		float(payload.get("weight", 1.0)),
+		bool(payload.get("public", false))
+	)
 
 ## `give_item`: {"id": ..., "qty": n} adds qty of the item to the inventory.
 func _apply_give_item(payload: Dictionary) -> void:

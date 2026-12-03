@@ -61,9 +61,22 @@ func test_run_applies_effects_in_order() -> void:
 	assert_eq(_state.trust, 5)
 	assert_eq(_state.influence, -2)
 
+func test_trait_delta_effect() -> void:
+	_runner.run_one({"trait_delta": {"npc": "dante_lucero", "trait": "bold", "amount": 0.2}})
+	assert_eq(_state.get_trait("dante_lucero", "bold"), 0.2)
+
+func test_add_memory_effect() -> void:
+	_runner.run_one({"add_memory": {"npc": "lola_pacing", "tag": "helped_store"}})
+	assert_true(_state.has_memory("lola_pacing", "helped_store"))
+
+func test_add_memory_effect_defaults_weight_and_public() -> void:
+	_runner.run_one({"add_memory": {"npc": "lola_pacing", "tag": "helped_store"}})
+	var memory: Dictionary = _state.get_memories("lola_pacing")[0]
+	assert_eq(memory.weight, 1.0)
+	assert_eq(memory.public, false)
+
 func test_stub_keys_run_without_error() -> void:
 	var stub_effects: Array = [
-		{"trait_delta": {"npc": "dante_lucero", "trait": "bold", "amount": 0.2}},
 		{"relationship_delta": {"npc": "lola_pacing", "amount": 10}},
 		{"start_quest": "bullying_court"},
 		{"set_quest_state": {"id": "bullying_court", "state": "done"}},

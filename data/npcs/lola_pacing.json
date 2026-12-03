@@ -4,6 +4,9 @@
   "tier": "main",
   "faction": "residents",
   "home_location": "sari_sari_store",
+  "traits": { "trusting": 0.6, "bitter": 0.2, "hopeful": 0.5, "afraid": 0.3, "loyal": 0.9 },
+  "trait_limits": { "min": 0.0, "max": 1.0 },
+  "memory_tags": ["helped_store"],
   "schedules": {
     "weekday": [
       { "from": "05:30", "to": "08:00", "location": "sari_sari_store", "activity": "open_store", "mood": "grumpy" },

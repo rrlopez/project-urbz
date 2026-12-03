@@ -57,7 +57,9 @@ func _run_cases() -> void:
 	clock.total_minutes = 0
 	_check("season dry on day 1 (Jan 1)", evaluator.evaluate({"season": "dry"}), true)
 
-	_check("stub condition key npc_trait returns false", evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "gte": 0.6}}), false)
+	_check("npc_trait condition reads GameState.get_trait (default 0.0, below 0.6)", evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "gte": 0.6}}), false)
+	state.add_trait("dante_lucero", "bold", 0.8)
+	_check("npc_trait condition is true once trait_delta/add_trait raises it past gte", evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "gte": 0.6}}), true)
 
 	# Nesting: all/any/not combinators, verbatim-shaped s1 sample.
 	var nested_cond: Dictionary = {

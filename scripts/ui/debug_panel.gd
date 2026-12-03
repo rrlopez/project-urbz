@@ -8,6 +8,8 @@ extends CanvasLayer
 
 ## Current state of the NPC activity Label3D toggle (hidden by default, npc-schedules.md).
 var _npc_activity_visible: bool = false
+## Index into DataRegistry.get_ids("npcs") of the NPC currently shown in NpcTraitsLabel.
+var _npc_cycle_index: int = 0
 
 func _ready() -> void:
 	visible = false
@@ -23,8 +25,13 @@ func _ready() -> void:
 	_wire_button("TrustMinusButton", "debug.trust_minus", _on_trust_minus_pressed)
 	_wire_button("InfluencePlusButton", "debug.influence_plus", _on_influence_plus_pressed)
 	_wire_button("InfluenceMinusButton", "debug.influence_minus", _on_influence_minus_pressed)
+	_wire_button("CycleNpcButton", "debug.cycle_npc", _on_cycle_npc_pressed)
 	_add_teleport_buttons()
 	_chain_focus()
+	_refresh_npc_label()
+	var event_bus: Node = get_node("/root/EventBus")
+	event_bus.npc_trait_changed.connect(_on_npc_trait_or_memory_changed)
+	event_bus.npc_memory_added.connect(_on_npc_trait_or_memory_changed)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_panel_toggle"):
@@ -56,9 +63,13 @@ func _add_teleport_buttons() -> void:
 func _on_teleport_pressed(location_id: String) -> void:
 	get_node("/root/EventBus").debug_teleport_requested.emit(location_id)
 
-## Chains Up/Down focus between the panel's buttons in order, wrapping top-to-bottom.
+## Chains Up/Down focus between the panel's buttons in order (skipping
+## non-Button children like NpcTraitsLabel), wrapping top-to-bottom.
 func _chain_focus() -> void:
-	var buttons: Array = _buttons.get_children()
+	var buttons: Array = []
+	for child in _buttons.get_children():
+		if child is Button:
+			buttons.append(child)
 	for i in range(buttons.size()):
 		var button: Button = buttons[i]
 		var next_button: Button = buttons[(i + 1) % buttons.size()]
@@ -114,3 +125,43 @@ func _on_influence_plus_pressed() -> void:
 
 func _on_influence_minus_pressed() -> void:
 	get_node("/root/GameState").add_influence(-10)
+
+## Advances to the next NPC id (wrapping) and refreshes NpcTraitsLabel (step-12
+## npc-traits-memory.md debug requirement).
+func _on_cycle_npc_pressed() -> void:
+	var npc_ids: PackedStringArray = get_node("/root/DataRegistry").get_ids("npcs")
+	if npc_ids.is_empty():
+		return
+	_npc_cycle_index = (_npc_cycle_index + 1) % npc_ids.size()
+	_refresh_npc_label()
+
+## Refreshes on any trait/memory change, in case it affects the currently shown NPC.
+func _on_npc_trait_or_memory_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:
+	_refresh_npc_label()
+
+## Rewrites NpcTraitsLabel's text with the currently selected NPC's id, traits,
+## active modifiers and memories (tag/day/weight/public).
+func _refresh_npc_label() -> void:
+	var label: Label = _buttons.get_node("NpcTraitsLabel") as Label
+	var npc_ids: PackedStringArray = get_node("/root/DataRegistry").get_ids("npcs")
+	if npc_ids.is_empty():
+		label.text = ""
+		return
+	_npc_cycle_index = _npc_cycle_index % npc_ids.size()
+	var npc_id: String = String(npc_ids[_npc_cycle_index])
+	var state: Node = get_node("/root/GameState")
+	var npc_data: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", npc_id)
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("NPC: %s" % npc_id)
+	var trait_lines: PackedStringArray = PackedStringArray()
+	for trait_id_variant in (npc_data.get("traits", {}) as Dictionary).keys():
+		var trait_id: String = String(trait_id_variant)
+		trait_lines.append("%s=%.2f" % [trait_id, state.get_trait(npc_id, trait_id)])
+	lines.append("Traits: %s" % ", ".join(trait_lines))
+	lines.append("Modifiers: %s" % ", ".join(state.get_active_modifiers(npc_id)))
+	var memory_lines: PackedStringArray = PackedStringArray()
+	for memory_variant in state.get_memories(npc_id):
+		var memory: Dictionary = memory_variant
+		memory_lines.append("%s(day=%s,w=%.2f,public=%s)" % [memory.get("tag", ""), memory.get("day", 0), float(memory.get("weight", 0.0)), memory.get("public", false)])
+	lines.append("Memories: %s" % ", ".join(memory_lines))
+	label.text = "\n".join(lines)

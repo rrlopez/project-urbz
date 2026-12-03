@@ -40,9 +40,14 @@ These numbers are placeholders to tune in playtests, not final balance.
 - Debug view shows an NPC's current traits and memories.
 
 ## Interfaces
-- Effect: `trait_delta` (TBD implementation, part of EffectRunner — see systems/condition-effect-engine.md).
-- Condition keys: `npc_trait`, `memory` tag check (see systems/condition-effect-engine.md).
-- Functions: TBD.
+- `data/rules/traits.json`: trait id list + `effects` (`trait`/`gte`/`modifiers`), loaded via DataRegistry.
+- `TraitRules` (scripts/npc/trait_rules.gd, static, pure): `active_modifiers(traits: Dictionary, rules: Dictionary) -> PackedStringArray`, `decay_memories(memories: Array, days: int, memory_rules: Dictionary) -> Array` (prorates `decay_per_week/7` per day, drops entries at/under `min_weight`).
+- GameState (scripts/core/game_state.gd): `npc_traits`/`npc_memories` dicts, lazy-seeded per NPC on first access from its data file. `get_trait(npc, trait) -> float` (0.0 if NPC has no seeded traits), `add_trait(npc, trait, amount)` (clamped to that NPC's `trait_limits`, default 0..1), `add_memory(npc, tag, weight=1.0, public=false)` (refreshes day/weight/public in place if the tag already exists, no stacking), `has_memory(npc, tag) -> bool`, `get_memories(npc) -> Array`, `get_active_modifiers(npc) -> PackedStringArray`, `decay_memories(days)` (called from a `EventBus.day_changed` connection in `_ready()`).
+- EventBus additions: `npc_trait_changed(npc_id, trait_id, value)`, `npc_memory_added(npc_id, tag)`.
+- Effect: `trait_delta` (live, EffectRunner → `GameState.add_trait`), `add_memory` (live, EffectRunner → `GameState.add_memory`).
+- Condition keys: `npc_trait` (live, gte/lte via `GameState.get_trait`), `memory` (live, via `GameState.has_memory`) — see systems/condition-effect-engine.md.
+- Debug: F1 panel NPC-cycle button + label (scripts/ui/debug_panel.gd) showing the selected NPC's traits, active modifiers, and memories.
+- Not wired: `avoid_public_blocks` modifier is computed but not consumed by schedule resolution (no "public block" field yet); no condition key exists yet for gating a dialogue variant on a modifier like `dialogue_nervous_variant`.
 
 ## Required tests
 - Performing the Lola Pacing store-help action changes her trust-related trait, adds a memory, and the debug view reflects both.

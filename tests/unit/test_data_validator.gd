@@ -301,6 +301,101 @@ func test_debt_sizes_missing_size_reports_error() -> void:
 			found = true
 	assert_true(found, "expected a missing 'large' debt size error, got: %s" % [errors])
 
+func _index_with_traits_rules() -> Dictionary:
+	return {
+		"rules": {"traits": {
+			"traits": [{"id": "trusting"}, {"id": "afraid"}],
+			"effects": [{"trait": "afraid", "gte": 0.7, "modifiers": ["avoid_public_blocks"]}],
+		}},
+	}
+
+func test_npc_bad_trait_id_reports_error() -> void:
+	var index: Dictionary = _index_with_traits_rules()
+	index["npcs"] = {"lola_pacing": {
+		"id": "lola_pacing", "display_name": "Lola", "tier": "main", "faction": "residents", "home_location": "x",
+		"traits": {"not_a_trait": 0.5},
+	}}
+	var sources: Dictionary = {"npcs/lola_pacing": "res://fake/npcs/lola_pacing.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("unknown trait 'not_a_trait'"):
+			found = true
+	assert_true(found, "expected an unknown trait error, got: %s" % [errors])
+
+func test_npc_trait_value_out_of_range_reports_error() -> void:
+	var index: Dictionary = _index_with_traits_rules()
+	index["npcs"] = {"lola_pacing": {
+		"id": "lola_pacing", "display_name": "Lola", "tier": "main", "faction": "residents", "home_location": "x",
+		"traits": {"trusting": 1.5},
+	}}
+	var sources: Dictionary = {"npcs/lola_pacing": "res://fake/npcs/lola_pacing.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("traits.trusting") and error.contains("must be in"):
+			found = true
+	assert_true(found, "expected a trait value range error, got: %s" % [errors])
+
+func test_dialogue_add_memory_unknown_tag_reports_error() -> void:
+	var index: Dictionary = _index_with_traits_rules()
+	index["locations"] = {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}}
+	index["npcs"] = {"lola_pacing": {
+		"id": "lola_pacing", "display_name": "Lola", "tier": "main", "faction": "residents", "home_location": "x",
+		"memory_tags": ["helped_store"],
+	}}
+	index["dialogue"] = {"bad_dialogue": {
+		"id": "bad_dialogue", "speaker": "lola_pacing", "start": "menu",
+		"nodes": {"menu": {"text_key": "item.ok", "choices": [
+			{"text_key": "item.ok", "end": true, "effects": [{"add_memory": {"npc": "lola_pacing", "tag": "not_declared"}}]},
+		]}},
+	}}
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("memory tag 'not_declared'"):
+			found = true
+	assert_true(found, "expected an undeclared memory tag error, got: %s" % [errors])
+
+func test_dialogue_memory_condition_unknown_tag_reports_error() -> void:
+	var index: Dictionary = _index_with_traits_rules()
+	index["locations"] = {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}}
+	index["npcs"] = {"lola_pacing": {
+		"id": "lola_pacing", "display_name": "Lola", "tier": "main", "faction": "residents", "home_location": "x",
+		"memory_tags": ["helped_store"],
+	}}
+	index["dialogue"] = {"bad_dialogue": {
+		"id": "bad_dialogue", "speaker": "lola_pacing", "start": "greeting",
+		"nodes": {
+			"greeting": {"variants": [
+				{"when": {"memory": {"npc": "lola_pacing", "tag": "not_declared"}}, "text_key": "item.ok", "next": "menu"},
+				{"when": {}, "text_key": "item.ok", "next": "menu"},
+			]},
+			"menu": {"text_key": "item.ok", "end": true},
+		},
+	}}
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("memory tag 'not_declared'"):
+			found = true
+	assert_true(found, "expected an undeclared memory tag error, got: %s" % [errors])
+
+func test_traits_rules_unknown_effect_trait_reports_error() -> void:
+	var index: Dictionary = {"rules": {"traits": {
+		"traits": [{"id": "trusting"}],
+		"effects": [{"trait": "no_such_trait", "gte": 0.7, "modifiers": []}],
+	}}}
+	var sources: Dictionary = {"rules/traits": "res://fake/rules/traits.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("trait 'no_such_trait' not found in traits"):
+			found = true
+	assert_true(found, "expected an unknown effect trait error, got: %s" % [errors])
+
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {
 		"locations": {

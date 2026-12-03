@@ -79,3 +79,8 @@ signal promise_changed(promise: Dictionary)
 signal kuwaderno_opened()
 ## Emitted by KuwadernoPanel when it closes.
 signal kuwaderno_closed()
+
+## Emitted by GameState.add_trait whenever an NPC trait's value changes.
+signal npc_trait_changed(npc_id: String, trait_id: String, value: float)
+## Emitted by GameState.add_memory whenever a memory is added or refreshed for an NPC.
+signal npc_memory_added(npc_id: String, tag: String)

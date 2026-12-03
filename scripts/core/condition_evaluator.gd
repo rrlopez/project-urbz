@@ -9,7 +9,7 @@ extends Node
 
 ## Condition keys with no backing system yet; always false, with a warning.
 const STUBBED_KEYS: PackedStringArray = [
-	"npc_trait", "npc_state", "npc_relationship", "quest",
+	"npc_state", "npc_relationship", "quest",
 	"stat_gte", "stat_lte", "skill_gte", "skill_lte", "has_perk",
 	"job", "job_performance_gte", "has_title",
 ]
@@ -68,6 +68,10 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 			return get_node("/root/GameState").clues.has(String(value))
 		"debt":
 			return _evaluate_debt(value as Dictionary)
+		"npc_trait":
+			return _evaluate_npc_trait(value as Dictionary)
+		"memory":
+			return _evaluate_memory(value as Dictionary)
 		"day_type":
 			return get_node("/root/GameClock").get_day_type() == String(value)
 		"time_between":
@@ -92,6 +96,26 @@ func _evaluate_debt(value: Dictionary) -> bool:
 	var npc: String = String(value.get("npc", ""))
 	var total: int = get_node("/root/GameState").debt_total(direction, npc)
 	return total >= int(value.get("gte", 0))
+
+## `npc_trait`: value is {"npc": ..., "trait": ..., "gte"|"lte": n} (data_templates.md
+## section 1); true when GameState.get_trait(npc, trait) passes the threshold.
+func _evaluate_npc_trait(value: Dictionary) -> bool:
+	var npc: String = String(value.get("npc", ""))
+	var trait_id: String = String(value.get("trait", ""))
+	var current: float = get_node("/root/GameState").get_trait(npc, trait_id)
+	if value.has("gte"):
+		return current >= float(value["gte"])
+	if value.has("lte"):
+		return current <= float(value["lte"])
+	push_error("[ConditionEvaluator] npc_trait condition missing gte/lte: %s" % [value])
+	return false
+
+## `memory`: value is {"npc": ..., "tag": ...} (data_templates.md section 4);
+## true when GameState.has_memory(npc, tag).
+func _evaluate_memory(value: Dictionary) -> bool:
+	var npc: String = String(value.get("npc", ""))
+	var tag: String = String(value.get("tag", ""))
+	return get_node("/root/GameState").has_memory(npc, tag)
 
 ## Shared helper for `faction`/`city`: value is {id_key: id, "gte"|"lte": n}; getter(id) returns the current value.
 func _evaluate_threshold_dict(value: Dictionary, id_key: String, getter: Callable) -> bool:

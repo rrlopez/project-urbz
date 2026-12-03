@@ -5,6 +5,7 @@
   "nodes": {
     "greeting": {
       "variants": [
+        { "when": { "memory": { "npc": "lola_pacing", "tag": "helped_store" } }, "text_key": "lola.greet.grateful", "next": "menu" },
         { "when": { "not_flag": "met_lola_pacing" }, "text_key": "lola.intro.first", "next": "menu" },
         { "when": {}, "text_key": "lola.greet.default", "next": "menu" }
       ]
@@ -12,7 +13,7 @@
     "menu": {
       "text_key": "lola.menu",
       "choices": [
-        { "text_key": "pc.offer_help", "effects": [ { "set_flag": "met_lola_pacing" }, { "add_debt": { "direction": "owed_to_player", "npc": "lola_pacing", "size": "small", "note_key": "debt.lola.first_week" } } ], "end": true },
+        { "text_key": "pc.offer_help", "effects": [ { "set_flag": "met_lola_pacing" }, { "add_debt": { "direction": "owed_to_player", "npc": "lola_pacing", "size": "small", "note_key": "debt.lola.first_week" } }, { "trait_delta": { "npc": "lola_pacing", "trait": "trusting", "amount": 0.1 } }, { "add_memory": { "npc": "lola_pacing", "tag": "helped_store" } } ], "end": true },
         { "text_key": "pc.ask_health", "effects": [ { "relationship_delta": { "npc": "lola_pacing", "amount": 5 } } ], "end": true },
         { "text_key": "pc.leave", "end": true }
       ]
