@@ -25,6 +25,7 @@
 
 - **Engine (recommended):** Godot 4.x, GDScript. (Alternative: Unity.) Confirm before starting.
 - **Visuals: 2.5D.** 3D low-poly stylized assets with an **orthographic fixed-angle camera** and a painted/cel-shaded look. Warm tropical palette, hand-painted signage, Filipino street-art details. Must have its own identity.
+- **Rendering method: Compatibility** (GLES3/WebGL2, `gl_compatibility`), project-wide — required for web export and sufficient for the cel-shaded look via custom shaders (see ADR-0011). The web build is a vertical-slice-only demo, not the full open world.
 - **Controls:** direct character control with **keyboard (WASD or arrow keys) or a controller**, with the mouse optional for UI. See Section 3A.
 - **Navigation:** the player is a CharacterBody3D moved directly; NavigationRegion3D / navmesh is used for NPC pathing (and optional auto-walk to a target).
 - **Dialogue / narrative:** use a dialogue tool such as Dialogic or Yarn Spinner-style scripts, with variables from the game state.

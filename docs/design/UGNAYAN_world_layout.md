@@ -91,6 +91,7 @@ Units are in-game meters. The map is a schematic; actual placement is tuned in t
 ### 3.6 Web build warning
 - Browser memory limits are tight. The **web demo should be just the vertical slice** (one district), not the full open world.
 - The full open-world build targets desktop (Steam). Keep a compile-time flag for a web-light mode with lower texture sizes and a smaller load radius.
+- The project uses the Compatibility renderer everywhere (ADR-0011), since Web export only supports Compatibility. The web build stays vertical-slice-only regardless; it is not a renderer limitation but a memory/content-size one.
 
 ---
 

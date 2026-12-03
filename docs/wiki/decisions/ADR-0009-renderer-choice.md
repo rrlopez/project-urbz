@@ -1,5 +1,7 @@
 # ADR-0009: Rendering method (Forward+)
 
+**Superseded by [ADR-0011](ADR-0011-compatibility-renderer.md)**: the whole project now uses the Compatibility renderer.
+
 ## Context
 UGNAYAN is 2.5D: low-poly stylized 3D assets, fixed-angle orthographic camera, cel-shaded/painted look (design brief section 3). Godot 4 offers three rendering methods: Forward+ (Clustered), Mobile, Compatibility (GLES3).
 
