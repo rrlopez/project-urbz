@@ -15,3 +15,6 @@
 - systems/npc-schedules.md — schedule blocks, overrides, day types
 - systems/npc-traits-memory.md — NPC traits, memory tags, decay
 - systems/dialogue.md — node dialogue, choices, barks, localization
+- systems/reputation.md — Trust, Influence, faction standings
+- systems/kuwaderno.md — case-board notebook: debts, clues, promises
+- systems/quests-webs.md — node webs, routes, equal-weight rule (data template OPEN)
