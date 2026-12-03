@@ -1,59 +1,131 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/toon_spike.gdshader" id="1_shader"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_toon"]
+[sub_resource type="Environment" id="Environment_1"]
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.5, 0.52, 1)
+ambient_light_energy = 0.3
+tonemap_mode = 2
+tonemap_exposure = 0.9
+tonemap_white = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
 shader = ExtResource("1_shader")
-shader_parameter/albedo_color = Color(1, 0.85, 0.6, 1)
+shader_parameter/albedo_color = Color(0.7255, 0.698, 0.651, 1)
 shader_parameter/band_high_threshold = 0.6
 shader_parameter/band_mid_threshold = 0.25
 shader_parameter/band_high_level = 1.0
 shader_parameter/band_mid_level = 0.6
 shader_parameter/band_low_level = 0.3
-shader_parameter/rim_amount = 0.3
+shader_parameter/shadow_tint_color = Vector3(0.149, 0.196, 0.357)
+shader_parameter/shadow_tint_strength = 0.35
+shader_parameter/rim_strength = 0.0
+shader_parameter/rim_power = 2.0
+shader_parameter/rim_color = Vector3(1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_capsule"]
+shader = ExtResource("1_shader")
+shader_parameter/albedo_color = Color(0.3608, 0.5608, 0.3529, 1)
+shader_parameter/band_high_threshold = 0.6
+shader_parameter/band_mid_threshold = 0.25
+shader_parameter/band_high_level = 1.0
+shader_parameter/band_mid_level = 0.6
+shader_parameter/band_low_level = 0.3
+shader_parameter/shadow_tint_color = Vector3(0.149, 0.196, 0.357)
+shader_parameter/shadow_tint_strength = 0.35
+shader_parameter/rim_strength = 0.25
+shader_parameter/rim_power = 2.0
+shader_parameter/rim_color = Vector3(1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_box_a"]
+shader = ExtResource("1_shader")
+shader_parameter/albedo_color = Color(0.1216, 0.6196, 0.6039, 1)
+shader_parameter/band_high_threshold = 0.6
+shader_parameter/band_mid_threshold = 0.25
+shader_parameter/band_high_level = 1.0
+shader_parameter/band_mid_level = 0.6
+shader_parameter/band_low_level = 0.3
+shader_parameter/shadow_tint_color = Vector3(0.149, 0.196, 0.357)
+shader_parameter/shadow_tint_strength = 0.35
+shader_parameter/rim_strength = 0.25
+shader_parameter/rim_power = 2.0
+shader_parameter/rim_color = Vector3(1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_box_b"]
+shader = ExtResource("1_shader")
+shader_parameter/albedo_color = Color(0.8392, 0.2706, 0.2549, 1)
+shader_parameter/band_high_threshold = 0.6
+shader_parameter/band_mid_threshold = 0.25
+shader_parameter/band_high_level = 1.0
+shader_parameter/band_mid_level = 0.6
+shader_parameter/band_low_level = 0.3
+shader_parameter/shadow_tint_color = Vector3(0.149, 0.196, 0.357)
+shader_parameter/shadow_tint_strength = 0.35
+shader_parameter/rim_strength = 0.25
+shader_parameter/rim_power = 2.0
+shader_parameter/rim_color = Vector3(1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_box_c"]
+shader = ExtResource("1_shader")
+shader_parameter/albedo_color = Color(0.9647, 0.7255, 0.2314, 1)
+shader_parameter/band_high_threshold = 0.6
+shader_parameter/band_mid_threshold = 0.25
+shader_parameter/band_high_level = 1.0
+shader_parameter/band_mid_level = 0.6
+shader_parameter/band_low_level = 0.3
+shader_parameter/shadow_tint_color = Vector3(0.149, 0.196, 0.357)
+shader_parameter/shadow_tint_strength = 0.35
+shader_parameter/rim_strength = 0.25
 shader_parameter/rim_power = 2.0
 shader_parameter/rim_color = Vector3(1, 1, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-material = SubResource("ShaderMaterial_toon")
 size = Vector2(20, 20)
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_1"]
-material = SubResource("ShaderMaterial_toon")
 radius = 0.5
 height = 2.0
 
 [sub_resource type="BoxMesh" id="BoxMesh_1"]
-material = SubResource("ShaderMaterial_toon")
-size = Vector3(1, 1, 1)
+size = Vector3(0.8, 1.6, 0.8)
 
 [node name="ToonSpike" type="Node3D"]
 
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
 [node name="Ground" type="MeshInstance3D" parent="."]
 mesh = SubResource("PlaneMesh_ground")
+material_override = SubResource("ShaderMaterial_ground")
 
 [node name="Capsule" type="MeshInstance3D" parent="."]
 position = Vector3(0, 1, 0)
 mesh = SubResource("CapsuleMesh_1")
+material_override = SubResource("ShaderMaterial_capsule")
 
 [node name="BoxA" type="MeshInstance3D" parent="."]
-position = Vector3(2, 0.5, 1)
+position = Vector3(2, 0.8, 1)
 mesh = SubResource("BoxMesh_1")
+material_override = SubResource("ShaderMaterial_box_a")
 
 [node name="BoxB" type="MeshInstance3D" parent="."]
-position = Vector3(-2, 0.5, -1)
+position = Vector3(-2, 0.8, -1)
 mesh = SubResource("BoxMesh_1")
+material_override = SubResource("ShaderMaterial_box_b")
 
 [node name="BoxC" type="MeshInstance3D" parent="."]
-position = Vector3(1.5, 0.5, -2.5)
+position = Vector3(1.5, 0.8, -2.5)
 mesh = SubResource("BoxMesh_1")
+material_override = SubResource("ShaderMaterial_box_c")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-45, -45, 0)
+rotation_degrees = Vector3(-50, -40, 0)
+light_energy = 0.6
 
 [node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(0, 8, 10)
-rotation_degrees = Vector3(-35, 0, 0)
+position = Vector3(0, 9, 9)
+rotation_degrees = Vector3(-48, 0, 0)
 current = true
 projection = 1
 size = 10.0
