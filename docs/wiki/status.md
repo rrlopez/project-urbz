@@ -1,13 +1,13 @@
 # Status
 
 ## Current step
-Prompt sequence Step 6 done (condition/effect engine).
+Prompt sequence Step 7 done (data loader and validator).
 
 ## Last completed
-Step 6: ConditionEvaluator and EffectRunner autoloads per data templates s1/s2/s16/s18.4/s18.5, GameState filled in (flags, trust, influence, factions, city, inventory, clues, seeded next_roll()), CheckMath (score/chance/label), EventBus flag_set/city_var_changed/effect_stubbed signals. Live condition keys (flag/trust/influence/faction/city/has_item/clue/day_type/time_between/season/chance/check) and live effects (set_flag/add_trust/add_influence/faction_delta/city_delta/give_item/add_clue) implemented; all keys for systems not yet built (npc/quest/debt/stat/skill/perk/job/title/etc.) stub cleanly (push_warning or print + EventBus.effect_stubbed) instead of erroring. Demo scene with 20+ PASS/FAIL cases incl. all/any/not nesting and check+fail_forward. check_all.sh passes (176/176 tests). Reviewer found no blocking issues (one minor non-blocking note: some GameState dict fields are plain Dictionary rather than fully parameterized Dictionary[K,V]).
+Step 7: DataRegistry autoload (first in project.godot, before EventBus) recursively loads all /data JSON into type/ID dictionaries, with debug-only, log-only validation (DataValidator: required fields, duplicate IDs, dangling refs to needs/text-keys) that never blocks startup. Sample files data/items/pandesal_bag.json, stamped_clearance.json, data/locations/tabing_ilog.json added verbatim from the data templates. tools/validate_data.py extended with matching item/location checks to stay consistent with the in-engine validator. Broken/duplicate/dangling-ref/parse-error fixtures live under tests/fixtures/ (outside /data) so check_all.sh stays green. check_all.sh passes (191/191 tests). Reviewer found no issues.
 
 ## Next
-Prompt 7 (data loader and validator) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
+Prompt 8 (locations and anchors) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
 
 ## Known issues
 None yet.

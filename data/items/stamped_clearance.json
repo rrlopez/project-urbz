@@ -1,0 +1,10 @@
+{
+  "id": "stamped_clearance",
+  "name_key": "item.stamped_clearance",
+  "type": "document",
+  "stackable": false,
+  "value_pesos": 0,
+  "tags": ["official", "quest"],
+  "can_be_forged": false,
+  "effects_on_use": []
+}

@@ -1,0 +1,8 @@
+{
+  "id": "bad_ref_item",
+  "name_key": "item.pandesal_bag",
+  "type": "food",
+  "stackable": true,
+  "value_pesos": 5,
+  "effects_on_use": [ { "need_delta": { "need": "nonexistent_need", "amount": 10 } } ]
+}

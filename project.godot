@@ -16,6 +16,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+DataRegistry="*res://scripts/core/data_registry.gd"
 EventBus="*res://scripts/core/event_bus.gd"
 GameClock="*res://scripts/core/game_clock.gd"
 Needs="*res://scripts/needs/needs_system.gd"

@@ -1,0 +1,8 @@
+{
+  "id": "pandesal_bag",
+  "name_key": "item.pandesal_bag",
+  "type": "food",
+  "stackable": true,
+  "value_pesos": 20,
+  "effects_on_use": [ { "need_delta": { "need": "hunger", "amount": 25 } }, { "need_delta": { "need": "peace", "amount": 2 } } ]
+}

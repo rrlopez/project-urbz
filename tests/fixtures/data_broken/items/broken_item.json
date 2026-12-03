@@ -1,0 +1,6 @@
+{
+  "id": "broken_item",
+  "name_key": "item.does_not_exist",
+  "stackable": true,
+  "value_pesos": 5
+}

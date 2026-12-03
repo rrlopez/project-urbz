@@ -61,5 +61,10 @@
   "need.fun": "Fun",
   "need.social": "Social",
   "need.peace": "Peace",
-  "ui.needs.critical": "Critical"
+  "ui.needs.critical": "Critical",
+  "item.pandesal_bag": "Bag of Pandesal",
+  "item.stamped_clearance": "Stamped Clearance",
+  "loc.sari_sari_store": "Sari-Sari Store",
+  "loc.poso": "Water Pump",
+  "loc.court": "Basketball Court"
 }

@@ -1,0 +1,9 @@
+{
+  "district": "tabing_ilog",
+  "unlock": { "start_unlocked": true },
+  "locations": [
+    { "id": "sari_sari_store", "name_key": "loc.sari_sari_store", "scene": "scenes/districts/tabing_ilog/store.tscn", "tags": ["shop", "social_hub"], "anchors": ["counter", "door", "bench"] },
+    { "id": "poso", "name_key": "loc.poso", "tags": ["water", "gossip"], "anchors": ["queue_start", "pump"] },
+    { "id": "basketball_court", "name_key": "loc.court", "tags": ["event_space", "kids"], "anchors": ["center", "bleachers"] }
+  ]
+}

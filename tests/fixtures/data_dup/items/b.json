@@ -1,0 +1,7 @@
+{
+  "id": "dup_item",
+  "name_key": "item.pandesal_bag",
+  "type": "food",
+  "stackable": true,
+  "value_pesos": 7
+}

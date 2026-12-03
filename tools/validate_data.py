@@ -12,6 +12,8 @@ from pathlib import Path
 DATA_DIR = Path("data")
 OBJECTS_DIR = DATA_DIR / "objects"
 RULES_DIR = DATA_DIR / "rules"
+ITEMS_DIR = DATA_DIR / "items"
+LOCATIONS_DIR = DATA_DIR / "locations"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
 SNAKE_CASE_RE = __import__("re").compile(r"^[a-z][a-z0-9_]*$")
 
@@ -34,6 +36,91 @@ def load_text_keys() -> set[str]:
     if not isinstance(payload, dict):
         return set()
     return set(payload.keys())
+
+
+def load_need_ids() -> set[str]:
+    needs_path = RULES_DIR / "needs.json"
+    if not needs_path.exists():
+        return set()
+    try:
+        payload = json.loads(needs_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return set()
+    if not isinstance(payload, dict):
+        return set()
+    needs = payload.get("needs")
+    if not isinstance(needs, list):
+        return set()
+    return {need.get("id") for need in needs if isinstance(need, dict) and need.get("id")}
+
+
+def validate_item(path: Path, payload: object, text_keys: set[str], need_ids: set[str]) -> list[str]:
+    """Checks data/items/<id>.json against data_templates.md section 10:
+    required id/name_key/type/stackable/value_pesos, name_key present in
+    data/text/en.json, effects_on_use[].need_delta.need present in needs.json."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: item root must be a JSON object")
+        return errors
+    if not payload.get("id"):
+        errors.append(f"{path}: missing required field 'id'")
+    name_key = payload.get("name_key")
+    if not name_key:
+        errors.append(f"{path}: missing required field 'name_key'")
+    elif text_keys and name_key not in text_keys:
+        errors.append(f"{path}: name_key '{name_key}' not found in {TEXT_EN_PATH}")
+    if not payload.get("type"):
+        errors.append(f"{path}: missing required field 'type'")
+    if not isinstance(payload.get("stackable"), bool):
+        errors.append(f"{path}: missing required field 'stackable'")
+    if not isinstance(payload.get("value_pesos"), (int, float)):
+        errors.append(f"{path}: missing required field 'value_pesos'")
+    for i, effect in enumerate(payload.get("effects_on_use", []) or []):
+        if not isinstance(effect, dict):
+            continue
+        need_delta = effect.get("need_delta")
+        if isinstance(need_delta, dict) and need_delta.get("need"):
+            need_id = need_delta["need"]
+            if need_ids and need_id not in need_ids:
+                errors.append(f"{path}: effects_on_use[{i}].need_delta.need '{need_id}' not found in needs.json")
+    return errors
+
+
+def validate_locations(path: Path, payload: object, text_keys: set[str]) -> list[str]:
+    """Checks data/locations/<district>.json against data_templates.md section 9:
+    required locations[].id/name_key/tags/anchors, name_key present in
+    data/text/en.json, unique location ids within the file. Does not validate
+    `scene` paths (Open Q1: placeholder paths are acceptable)."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: location-file root must be a JSON object")
+        return errors
+    locations = payload.get("locations")
+    if not isinstance(locations, list) or len(locations) == 0:
+        errors.append(f"{path}: missing or empty required field 'locations'")
+        return errors
+    seen_ids: set[str] = set()
+    for i, location in enumerate(locations):
+        if not isinstance(location, dict):
+            errors.append(f"{path}: locations[{i}] must be a JSON object")
+            continue
+        location_id = location.get("id")
+        if not location_id:
+            errors.append(f"{path}: locations[{i}] missing required field 'id'")
+        elif location_id in seen_ids:
+            errors.append(f"{path}: duplicate location id '{location_id}'")
+        else:
+            seen_ids.add(location_id)
+        name_key = location.get("name_key")
+        if not name_key:
+            errors.append(f"{path}: locations[{i}] missing required field 'name_key'")
+        elif text_keys and name_key not in text_keys:
+            errors.append(f"{path}: locations[{i}] name_key '{name_key}' not found in {TEXT_EN_PATH}")
+        if not isinstance(location.get("tags"), list):
+            errors.append(f"{path}: locations[{i}] missing required field 'tags'")
+        if not isinstance(location.get("anchors"), list):
+            errors.append(f"{path}: locations[{i}] missing required field 'anchors'")
+    return errors
 
 
 def validate_object(path: Path, payload: object, text_keys: set[str]) -> list[str]:
@@ -112,6 +199,7 @@ def main() -> int:
     errors: list[str] = []
     ids_by_folder: dict[Path, dict[str, Path]] = defaultdict(dict)
     text_keys = load_text_keys()
+    need_ids = load_need_ids()
 
     for path in files:
         if not path.exists():
@@ -136,6 +224,10 @@ def main() -> int:
             errors.extend(validate_object(path, payload, text_keys))
         if path.parent == RULES_DIR and path.name == "needs.json":
             errors.extend(validate_needs(path, payload))
+        if path.parent == ITEMS_DIR:
+            errors.extend(validate_item(path, payload, text_keys, need_ids))
+        if path.parent == LOCATIONS_DIR:
+            errors.extend(validate_locations(path, payload, text_keys))
 
     for error in errors:
         print(error)

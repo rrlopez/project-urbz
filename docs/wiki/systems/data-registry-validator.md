@@ -18,10 +18,10 @@ Loads every `*.json` under `/data`, laid out per data-templates section 0 (Conve
 - Player-facing text uses localization keys resolved against `/data/text/en.json` (section 0); inline text is acceptable only in early prototypes.
 
 ## Interfaces
-- Autoload: `DataRegistry` (TBD — not yet created).
-- Existing skeleton: `tools/validate_data.py` (Phase 1 + Step 3 + Step 5) — loads JSON under /data, fails on parse errors and duplicate IDs within a folder, supports `--file <path>`; Step 3 added an `objects/` required-field check (id/name_key/actions[].id/label_key/duration_min) and a label_key-exists-in-en.json cross-check; Step 5 added `validate_needs()` for `data/rules/needs.json` (unique snake_case IDs, start/critical in 0-100, decay_per_hour >= 0). Cross-reference and per-type schema checks for other folders are still `TODO`.
-- Interim loader: `scripts/data/object_loader.gd` (`ObjectLoader`, Step 3) — loads/parses `/data/objects/<id>.json` only, no caching/registry, explicitly a stand-in until the real `DataRegistry` autoload is built in Step 7.
-- Functions: TBD.
+- Autoload `DataRegistry` (scripts/core/data_registry.gd, first in project.godot, before EventBus): recursively scans `res://data`, parses JSON (reports parse-error file/line/message), indexes entries by type (top folder) then ID, including sub-indexing `locations[].id` and `needs[].id`. Functions: `load_all(root)`, `get_entry(type, id)`, `has_entry(type, id)`, `get_ids(type)`, `get_errors()`. Signal: `data_loaded(error_count)`. Validation runs only when `OS.is_debug_build()`, logs via `push_error`, never blocks startup.
+- `DataValidator` (scripts/core/data_validator.gd): static/pure, no autoload. Checks required fields for items/locations/objects/needs and dangling refs (needs, text keys). Flag-reference checks are skipped — no flags registry file exists yet in the data templates (open question).
+- `tools/validate_data.py` (Phase 1 + Step 3 + Step 5 + Step 7) — same checks as above mirrored on the Python side: `validate_item()`, `validate_locations()`, `load_need_ids()` added in Step 7, plus the existing `objects/` and `needs.json` checks. Supports `--file <path>`.
+- Interim loader: `scripts/data/object_loader.gd` (`ObjectLoader`, Step 3) — still a stand-in for `/data/objects/<id>.json` only; migrating callers to `DataRegistry` is not yet done.
 
 ## Required tests
 - Three tiny valid sample files load correctly (Step 7 requirement).
