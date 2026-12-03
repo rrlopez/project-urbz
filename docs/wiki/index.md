@@ -9,3 +9,6 @@
 - systems/input-controls.md — movement, interaction, InputMap actions
 - systems/clock-calendar.md — game clock, day/season, lighting
 - systems/needs.md — six needs, decay, critical states (data template OPEN)
+- systems/condition-effect-engine.md — ConditionEvaluator/EffectRunner (data template OPEN)
+- systems/data-registry-validator.md — DataRegistry load + validation (data template OPEN)
+- systems/locations-anchors.md — location IDs, anchors, LocationService
