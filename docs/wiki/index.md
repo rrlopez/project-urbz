@@ -12,3 +12,6 @@
 - systems/condition-effect-engine.md — ConditionEvaluator/EffectRunner (data template OPEN)
 - systems/data-registry-validator.md — DataRegistry load + validation (data template OPEN)
 - systems/locations-anchors.md — location IDs, anchors, LocationService
+- systems/npc-schedules.md — schedule blocks, overrides, day types
+- systems/npc-traits-memory.md — NPC traits, memory tags, decay
+- systems/dialogue.md — node dialogue, choices, barks, localization
