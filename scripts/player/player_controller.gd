@@ -14,6 +14,10 @@ const GRAVITY: float = 9.8
 ## action is running). Set by ActionRunner/InteractionDetector, not read elsewhere.
 var input_locked: bool = false
 
+## Multiplier applied to walk/run/auto-walk speed; set by NeedConsequences
+## (e.g. 0.6 while energy is critical, 1.0 otherwise, D3).
+var speed_multiplier: float = 1.0
+
 var _camera: Node3D
 
 func _ready() -> void:
@@ -32,8 +36,8 @@ func move_toward_point(target_pos: Vector3, stop_distance: float, delta: float) 
 		velocity.z = 0.0
 		return true
 	var direction: Vector3 = to_target.normalized()
-	velocity.x = direction.x * tuning.walk_speed
-	velocity.z = direction.z * tuning.walk_speed
+	velocity.x = direction.x * tuning.walk_speed * speed_multiplier
+	velocity.z = direction.z * tuning.walk_speed * speed_multiplier
 	if is_on_floor():
 		velocity.y = 0.0
 	else:
@@ -50,7 +54,7 @@ func _physics_process(delta: float) -> void:
 	var direction: Vector3 = MovementMath.camera_relative_direction(raw_input, camera_yaw)
 
 	var is_running: bool = Input.is_action_pressed("run")
-	var target_speed: float = tuning.run_speed if is_running else tuning.walk_speed
+	var target_speed: float = (tuning.run_speed if is_running else tuning.walk_speed) * speed_multiplier
 	var target_velocity: Vector3 = direction * target_speed
 
 	var horizontal_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)

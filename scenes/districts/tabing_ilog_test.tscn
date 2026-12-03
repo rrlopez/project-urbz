@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/action_progress_bar.tscn" id="9_progress_bar"]
 [ext_resource type="Script" path="res://scripts/world/day_night_lighting.gd" id="10_daynight"]
 [ext_resource type="PackedScene" path="res://scenes/ui/clock_hud.tscn" id="11_clock_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/needs_hud.tscn" id="12_needs_hud"]
+[ext_resource type="Script" path="res://scripts/needs/need_consequences.gd" id="13_need_consequences"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -110,6 +112,9 @@ script = ExtResource("5_detector")
 [node name="ActionRunner" type="Node" parent="Player"]
 script = ExtResource("6_runner")
 
+[node name="NeedConsequences" type="Node" parent="Player"]
+script = ExtResource("13_need_consequences")
+
 [node name="FollowCamera" parent="." instance=ExtResource("2_camera")]
 target_path = NodePath("../Player")
 
@@ -146,3 +151,5 @@ script = ExtResource("10_daynight")
 light_path = NodePath("../DirectionalLight3D")
 
 [node name="ClockHud" parent="." instance=ExtResource("11_clock_hud")]
+
+[node name="NeedsHud" parent="." instance=ExtResource("12_needs_hud")]

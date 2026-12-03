@@ -5,3 +5,4 @@
 - step 2: camera-relative CharacterBody3D player movement (walk/run, gravity, soft wall slide), InputDevice autoload (keyboard/controller detection), F2 debug overlay, GUT movement/input tests
 - step 3: JSON-driven Interactable component (fridge/bed/shower/tv/water pump), nearest-target detection + outline + device-glyph prompt, navigable action list menu, timed actions with progress bar and hold-to-confirm, console-print effects, GUT interaction tests
 - step 4: GameClock autoload (time/speed, day/weekday/day type, season by date), day/night lighting on the existing sun, EventBus time signals, ClockHud, F1 debug panel (distinct from Step 2's F2 overlay), GUT clock tests
+- step 5: Needs autoload (hunger/energy/hygiene/fun/social/peace) decaying hourly off GameClock, ActionRunner wired to apply real need deltas on action finish, top-left NeedsHud with critical warnings, energy-critical walk/run speed consequence, GUT needs tests

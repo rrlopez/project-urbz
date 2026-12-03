@@ -3,7 +3,8 @@ extends Node
 ## Child of the player. Runs one interactable action: optional auto-walk to the
 ## target, locks player input, times the action (duration_min scaled by
 ## InteractionTuning.seconds_per_game_minute, capped at max_action_seconds),
-## emits progress, prints the (not-yet-implemented) effect, then unlocks.
+## emits progress, applies the action's needs[] deltas via EventBus on finish
+## (not on cancel), prints the still-not-yet-implemented effects, then unlocks.
 
 @export var player_path: NodePath = NodePath("..")
 @export var tuning: InteractionTuning
@@ -70,14 +71,25 @@ func _begin_timed_action() -> void:
 	get_node("/root/EventBus").action_started.emit(_target.object_id, String(_action.get("id", "")), _duration_s)
 
 func _finish_action() -> void:
+	_apply_needs()
 	_print_effect()
 	get_node("/root/EventBus").action_finished.emit(_target.object_id, String(_action.get("id", "")))
 	_busy = false
 	_player.input_locked = false
 	set_physics_process(false)
 
-## Console-print placeholder for the action's effect (needs/requires/social_chance/
-## may_give are not applied this step; see docs/wiki/open-questions.md D8).
+## Emits EventBus.need_delta_requested for each entry in the action's needs[]
+## array (D8: applied once on finish; a cancelled action never reaches here).
+func _apply_needs() -> void:
+	var event_bus: Node = get_node("/root/EventBus")
+	for entry_variant in _action.get("needs", []):
+		var delta: Dictionary = NeedsMath.effect_to_delta(entry_variant)
+		if delta.is_empty():
+			continue
+		event_bus.need_delta_requested.emit(String(delta["need"]), float(delta["amount"]))
+
+## Console-print placeholder for the action's not-yet-implemented effects
+## (requires/social_chance/may_give; see docs/wiki/open-questions.md D9).
 func _print_effect() -> void:
 	print("[effect] %s.%s needs=%s requires=%s social_chance=%s may_give=%s" % [
 		_target.object_id,

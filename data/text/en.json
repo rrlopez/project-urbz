@@ -54,5 +54,12 @@
   "debug.force_weekday": "Force Weekday",
   "debug.force_weekend": "Force Weekend",
   "debug.force_payday": "Force Payday",
-  "debug.clear_force": "Clear Forced Type"
+  "debug.clear_force": "Clear Forced Type",
+  "need.hunger": "Hunger",
+  "need.energy": "Energy",
+  "need.hygiene": "Hygiene",
+  "need.fun": "Fun",
+  "need.social": "Social",
+  "need.peace": "Peace",
+  "ui.needs.critical": "Critical"
 }

@@ -1,0 +1,11 @@
+{
+  "needs": [
+    { "id": "hunger", "start": 70, "decay_per_hour": 4, "critical": 15 },
+    { "id": "energy", "start": 80, "decay_per_hour": 3, "critical": 10 },
+    { "id": "hygiene", "start": 75, "decay_per_hour": 2, "critical": 15 },
+    { "id": "fun", "start": 60, "decay_per_hour": 2, "critical": 10 },
+    { "id": "social", "start": 60, "decay_per_hour": 2, "critical": 10 },
+    { "id": "peace", "start": 70, "decay_per_hour": 1, "critical": 20,
+      "drivers": ["open_debts", "active_timers", "being_followed"] }
+  ]
+}

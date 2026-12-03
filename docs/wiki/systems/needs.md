@@ -29,14 +29,19 @@ Six needs keep every day grounded and gate actions (e.g. cannot organize a rally
 - Placeholder objects confirmed to hook into needs: eating, sleeping, showering, TV, fetching water (water pump = `fetch_water`).
 
 ## Interfaces
-- Autoload/system: TBD (not yet created).
-- EventBus signals: TBD (likely `need_changed`, `need_critical`).
-- Functions: TBD.
+- Autoload: `Needs` (scripts/needs/needs_system.gd, `class_name NeedsAutoload`). Loads `data/rules/needs.json` directly (interim, like ObjectLoader — real DataRegistry is Step 7). Decays all six needs on `EventBus.hour_changed`; applies deltas on `EventBus.need_delta_requested(need_id, amount)`.
+- Pure math: `scripts/needs/needs_math.gd` (`NeedsMath`, static) — clamp_value (0-100), apply_decay, apply_delta, is_critical (`value <= critical`), effect_to_delta (reads both `{need, amount}` and `{need_delta: {...}}` effect shapes).
+- EventBus signals: `need_changed(id, value)`, `need_critical_changed(id, bool)` (fires only on the crossing, both directions), `need_delta_requested(id, amount)`.
+- ActionRunner (Step 3) wiring: on an action finishing (not on cancel), emits `need_delta_requested` once per entry in the action's `needs` array.
+- Consequence: `scripts/needs/need_consequences.gd` reacts only to `energy` going critical, setting `player_controller.gd`'s new `speed_multiplier` (0.6x via `resources/needs_tuning.tres`, back to 1.0 on recovery). The other five needs show the HUD's visual warning only; their consequences are still OPEN (see open-questions.md).
+- HUD: `scripts/ui/needs_hud.gd` + `scenes/ui/needs_hud.tscn`, top-left, one label+ProgressBar row per need, critical row turns red and its label blinks.
+- Needs are runtime-only state this step; they reset on launch (no save system yet).
 
 ## Required tests
 - Each need decays at its `decay_per_hour` rate.
 - `need_delta` effects (from items/object actions) refill the correct need(s).
 - Need below `critical` triggers the visual warning (and energy's walk-speed consequence).
+- tests/unit/test_needs_math.gd, test_needs_system.gd, test_action_runner_needs.gd, test_need_consequences.gd, test_needs_hud.gd.
 
 ## Source refs
 - docs/design/UGNAYAN_data_templates.md section 11 (needs.json, object actions, item effects_on_use)

@@ -19,7 +19,7 @@ Loads every `*.json` under `/data`, laid out per data-templates section 0 (Conve
 
 ## Interfaces
 - Autoload: `DataRegistry` (TBD — not yet created).
-- Existing skeleton: `tools/validate_data.py` (Phase 1 + Step 3) — loads JSON under /data, fails on parse errors and duplicate IDs within a folder, supports `--file <path>`; Step 3 added an `objects/` required-field check (id/name_key/actions[].id/label_key/duration_min) and a label_key-exists-in-en.json cross-check. Cross-reference and per-type schema checks for other folders are still `TODO`.
+- Existing skeleton: `tools/validate_data.py` (Phase 1 + Step 3 + Step 5) — loads JSON under /data, fails on parse errors and duplicate IDs within a folder, supports `--file <path>`; Step 3 added an `objects/` required-field check (id/name_key/actions[].id/label_key/duration_min) and a label_key-exists-in-en.json cross-check; Step 5 added `validate_needs()` for `data/rules/needs.json` (unique snake_case IDs, start/critical in 0-100, decay_per_hour >= 0). Cross-reference and per-type schema checks for other folders are still `TODO`.
 - Interim loader: `scripts/data/object_loader.gd` (`ObjectLoader`, Step 3) — loads/parses `/data/objects/<id>.json` only, no caching/registry, explicitly a stand-in until the real `DataRegistry` autoload is built in Step 7.
 - Functions: TBD.
 

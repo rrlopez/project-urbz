@@ -11,7 +11,9 @@ from pathlib import Path
 
 DATA_DIR = Path("data")
 OBJECTS_DIR = DATA_DIR / "objects"
+RULES_DIR = DATA_DIR / "rules"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
+SNAKE_CASE_RE = __import__("re").compile(r"^[a-z][a-z0-9_]*$")
 
 
 def collect_files(single_file: str | None) -> list[Path]:
@@ -66,6 +68,41 @@ def validate_object(path: Path, payload: object, text_keys: set[str]) -> list[st
     return errors
 
 
+def validate_needs(path: Path, payload: object) -> list[str]:
+    """Checks data/rules/needs.json against data_templates.md section 11: unique
+    snake_case ids, start/critical in 0..100, decay_per_hour >= 0."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    needs = payload.get("needs")
+    if not isinstance(needs, list) or len(needs) == 0:
+        errors.append(f"{path}: missing or empty required field 'needs'")
+        return errors
+    seen_ids: set[str] = set()
+    for i, need in enumerate(needs):
+        if not isinstance(need, dict):
+            errors.append(f"{path}: needs[{i}] must be a JSON object")
+            continue
+        need_id = need.get("id")
+        if not need_id or not isinstance(need_id, str):
+            errors.append(f"{path}: needs[{i}] missing required field 'id'")
+        elif not SNAKE_CASE_RE.match(need_id):
+            errors.append(f"{path}: needs[{i}] id '{need_id}' is not snake_case")
+        elif need_id in seen_ids:
+            errors.append(f"{path}: duplicate need id '{need_id}'")
+        else:
+            seen_ids.add(need_id)
+        for field in ("start", "critical"):
+            value = need.get(field)
+            if not isinstance(value, (int, float)) or not (0 <= value <= 100):
+                errors.append(f"{path}: needs[{i}] field '{field}' must be a number in 0..100")
+        decay = need.get("decay_per_hour")
+        if not isinstance(decay, (int, float)) or decay < 0:
+            errors.append(f"{path}: needs[{i}] field 'decay_per_hour' must be a number >= 0")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="validate a single file instead of all of data/")
@@ -97,6 +134,8 @@ def main() -> int:
 
         if path.parent == OBJECTS_DIR:
             errors.extend(validate_object(path, payload, text_keys))
+        if path.parent == RULES_DIR and path.name == "needs.json":
+            errors.extend(validate_needs(path, payload))
 
     for error in errors:
         print(error)

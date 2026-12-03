@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="NeedsTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/needs_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+energy_critical_speed_multiplier = 0.6
+critical_blink_period = 0.5

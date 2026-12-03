@@ -25,3 +25,10 @@ signal day_changed(day_index: int)
 signal day_type_changed(day_type: String)
 ## Emitted by GameClock when the pause state or speed preset changes.
 signal time_speed_changed(speed_index: int, paused: bool)
+
+## Emitted by Needs whenever a need's value changes (decay or delta).
+signal need_changed(need_id: String, value: float)
+## Emitted by Needs when a need crosses into or out of its critical threshold.
+signal need_critical_changed(need_id: String, is_critical: bool)
+## Emitted by ActionRunner on action finish, once per needs[] entry, requesting Needs apply it.
+signal need_delta_requested(need_id: String, amount: float)
