@@ -62,3 +62,20 @@ signal dialogue_choice_made(index: int)
 signal dialogue_ended(dialogue_id: String)
 ## Emitted by BarkDirector when a spawned NPC's picked bark line is ready to show.
 signal npc_bark(npc_id: String, text_key: String)
+
+## Emitted by GameState.add_trust whenever Community Trust changes.
+signal trust_changed(value: int)
+## Emitted by GameState.add_influence whenever Influence changes.
+signal influence_changed(value: int)
+## Emitted by GameState.add_faction whenever a faction's standing changes.
+signal faction_changed(id: String, value: int)
+## Emitted by GameState.add_debt whenever a new debt is recorded.
+signal debt_added(debt: Dictionary)
+## Emitted by GameState.add_clue whenever a clue is collected.
+signal clue_added(clue_id: String)
+## Emitted by GameState.set_promise whenever a promise is inserted or updated.
+signal promise_changed(promise: Dictionary)
+## Emitted by KuwadernoPanel when it opens.
+signal kuwaderno_opened()
+## Emitted by KuwadernoPanel when it closes.
+signal kuwaderno_closed()

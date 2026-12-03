@@ -18,6 +18,11 @@ func _ready() -> void:
 	_wire_button("ForcePaydayButton", "debug.force_payday", _on_force_payday_pressed)
 	_wire_button("ClearForceButton", "debug.clear_force", _on_clear_force_pressed)
 	_wire_button("ToggleNpcActivityButton", "debug.toggle_npc_activity", _on_toggle_npc_activity_pressed)
+	_wire_button("KuwadernoSamplesButton", "debug.kuwaderno_samples", _on_kuwaderno_samples_pressed)
+	_wire_button("TrustPlusButton", "debug.trust_plus", _on_trust_plus_pressed)
+	_wire_button("TrustMinusButton", "debug.trust_minus", _on_trust_minus_pressed)
+	_wire_button("InfluencePlusButton", "debug.influence_plus", _on_influence_plus_pressed)
+	_wire_button("InfluenceMinusButton", "debug.influence_minus", _on_influence_minus_pressed)
 	_add_teleport_buttons()
 	_chain_focus()
 
@@ -83,3 +88,29 @@ func _on_clear_force_pressed() -> void:
 func _on_toggle_npc_activity_pressed() -> void:
 	_npc_activity_visible = not _npc_activity_visible
 	get_node("/root/EventBus").debug_npc_activity_toggled.emit(_npc_activity_visible)
+
+## Adds the 3 sample clues + 2 sample debts (+1 pinned connection) from
+## data/debug/kuwaderno_samples.json through EffectRunner (step-11 Kuwaderno
+## demo requirement, kuwaderno.md).
+func _on_kuwaderno_samples_pressed() -> void:
+	var data: Dictionary = get_node("/root/DataRegistry").get_entry("debug", "kuwaderno_samples")
+	var effect_runner: Node = get_node("/root/EffectRunner")
+	for clue_id in data.get("clues", []):
+		effect_runner.run_one({"add_clue": String(clue_id)})
+	for debt_variant in data.get("debts", []):
+		effect_runner.run_one({"add_debt": debt_variant})
+	var state: Node = get_node("/root/GameState")
+	for connection_variant in data.get("pinned_connections", []):
+		state.pinned_connections.append(connection_variant)
+
+func _on_trust_plus_pressed() -> void:
+	get_node("/root/GameState").add_trust(10)
+
+func _on_trust_minus_pressed() -> void:
+	get_node("/root/GameState").add_trust(-10)
+
+func _on_influence_plus_pressed() -> void:
+	get_node("/root/GameState").add_influence(10)
+
+func _on_influence_minus_pressed() -> void:
+	get_node("/root/GameState").add_influence(-10)

@@ -15,16 +15,21 @@ const DAY_TYPES: PackedStringArray = [
 ## Effect keys with a live handler in EffectRunnerAutoload.
 const KNOWN_EFFECT_KEYS: PackedStringArray = [
 	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
+	"add_debt", "set_promise",
 ]
 ## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
 ## has no autoload access).
 const STUBBED_EFFECT_KEYS: PackedStringArray = [
-	"trait_delta", "relationship_delta", "add_debt", "start_quest", "set_quest_state",
+	"trait_delta", "relationship_delta", "start_quest", "set_quest_state",
 	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 ]
+## Valid `add_debt` direction values (data_templates.md section 1/2).
+const DEBT_DIRECTIONS: PackedStringArray = ["owed_to_player", "owed_by_player"]
+## Valid `add_debt` size values (data_templates.md section 2, data/rules/debt_sizes.json keys).
+const DEBT_SIZES: PackedStringArray = ["small", "medium", "large"]
 
 ## Validates the full index against sources (type/id -> file path) and
 ## text_keys (known localization keys). Returns all error strings found.
@@ -37,6 +42,7 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_npcs(index, sources, errors)
 	_validate_dialogue(index, sources, text_keys, errors)
 	_validate_barks(index, sources, text_keys, errors)
+	_validate_debt_sizes(index, sources, errors)
 	return errors
 
 ## Checks every entry under type "items": required id/name_key/type/stackable/
@@ -240,11 +246,11 @@ static func _validate_dialogue(index: Dictionary, sources: Dictionary, text_keys
 		if data.get("start") is String and not nodes_dict.has(String(data["start"])):
 			errors.append("%s: start: '%s' not found in nodes" % [file, data["start"]])
 		for node_id in nodes_dict.keys():
-			_validate_dialogue_node(file, String(node_id), nodes_dict[node_id], nodes_dict, text_keys, errors)
+			_validate_dialogue_node(file, String(node_id), nodes_dict[node_id], nodes_dict, index, text_keys, errors)
 
 ## Checks one dialogue node: a `variants[]` node validates each variant as a
 ## branch (no choices allowed there); a plain node validates itself as a branch.
-static func _validate_dialogue_node(file: String, node_id: String, node: Variant, nodes: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+static func _validate_dialogue_node(file: String, node_id: String, node: Variant, nodes: Dictionary, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
 	if not (node is Dictionary):
 		errors.append("%s: nodes.%s: must be an object" % [file, node_id])
 		return
@@ -255,14 +261,14 @@ static func _validate_dialogue_node(file: String, node_id: String, node: Variant
 			errors.append("%s: nodes.%s.variants: must be a non-empty array" % [file, node_id])
 			return
 		for i in range((variants as Array).size()):
-			_validate_dialogue_branch(file, "nodes.%s.variants[%d]" % [node_id, i], (variants as Array)[i], nodes, text_keys, errors, true)
+			_validate_dialogue_branch(file, "nodes.%s.variants[%d]" % [node_id, i], (variants as Array)[i], nodes, index, text_keys, errors, true)
 	else:
-		_validate_dialogue_branch(file, "nodes.%s" % node_id, node_dict, nodes, text_keys, errors, false)
+		_validate_dialogue_branch(file, "nodes.%s" % node_id, node_dict, nodes, index, text_keys, errors, false)
 
 ## Checks one node/variant branch: required text_key (must resolve in
 ## text_keys), and either a non-empty choices[] (node-only; each validated by
 ## _validate_dialogue_choice) or exactly one of next (must resolve in nodes)/end.
-static func _validate_dialogue_branch(file: String, field_prefix: String, branch: Variant, nodes: Dictionary, text_keys: Dictionary, errors: PackedStringArray, is_variant: bool) -> void:
+static func _validate_dialogue_branch(file: String, field_prefix: String, branch: Variant, nodes: Dictionary, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray, is_variant: bool) -> void:
 	if not (branch is Dictionary):
 		errors.append("%s: %s: must be an object" % [file, field_prefix])
 		return
@@ -276,7 +282,7 @@ static func _validate_dialogue_branch(file: String, field_prefix: String, branch
 	var has_choices: bool = choices_variant is Array and not (choices_variant as Array).is_empty()
 	if not is_variant and has_choices:
 		for i in range((choices_variant as Array).size()):
-			_validate_dialogue_choice(file, "%s.choices[%d]" % [field_prefix, i], (choices_variant as Array)[i], nodes, text_keys, errors)
+			_validate_dialogue_choice(file, "%s.choices[%d]" % [field_prefix, i], (choices_variant as Array)[i], nodes, index, text_keys, errors)
 		return
 	var has_next: bool = branch_dict.has("next")
 	var has_end: bool = bool(branch_dict.get("end", false))
@@ -286,8 +292,9 @@ static func _validate_dialogue_branch(file: String, field_prefix: String, branch
 		errors.append("%s: %s.next: '%s' not found in nodes" % [file, field_prefix, branch_dict["next"]])
 
 ## Checks one choice: required text_key (must resolve), exactly one of next
-## (must resolve in nodes)/end, and every effects[] key is known or stubbed.
-static func _validate_dialogue_choice(file: String, field_prefix: String, choice: Variant, nodes: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+## (must resolve in nodes)/end, and every effects[] key is known or stubbed
+## (an `add_debt` effect's payload is further checked by _validate_add_debt_payload).
+static func _validate_dialogue_choice(file: String, field_prefix: String, choice: Variant, nodes: Dictionary, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
 	if not (choice is Dictionary):
 		errors.append("%s: %s: must be an object" % [file, field_prefix])
 		return
@@ -306,9 +313,12 @@ static func _validate_dialogue_choice(file: String, field_prefix: String, choice
 	for effect_variant in choice_dict.get("effects", []):
 		if not (effect_variant is Dictionary) or (effect_variant as Dictionary).is_empty():
 			continue
-		var key: String = String((effect_variant as Dictionary).keys()[0])
+		var effect: Dictionary = effect_variant
+		var key: String = String(effect.keys()[0])
 		if not KNOWN_EFFECT_KEYS.has(key) and not STUBBED_EFFECT_KEYS.has(key):
 			errors.append("%s: %s.effects: unknown effect key '%s'" % [file, field_prefix, key])
+		if key == "add_debt":
+			_validate_add_debt_payload(file, "%s.effects.add_debt" % field_prefix, effect["add_debt"], index, text_keys, errors)
 
 ## Checks every entry under type "barks" (data_templates.md section 7): npc
 ## resolves against type "npcs", each barks[] entry has a positive int
@@ -340,6 +350,41 @@ static func _validate_barks(index: Dictionary, sources: Dictionary, text_keys: D
 			else:
 				for j in range((lines as Array).size()):
 					_check_text_key(file, "barks[%d].lines[%d]" % [i, j], String((lines as Array)[j]), text_keys, errors)
+
+## Checks an `add_debt` effect payload (data_templates.md section 1/2): direction
+## must be one of DEBT_DIRECTIONS, npc must resolve against type "npcs", size
+## must be one of DEBT_SIZES, and note_key (if present) must resolve in text_keys.
+static func _validate_add_debt_payload(file: String, field_prefix: String, payload: Variant, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	if not (payload is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	var payload_dict: Dictionary = payload
+	var direction: String = String(payload_dict.get("direction", ""))
+	if not DEBT_DIRECTIONS.has(direction):
+		errors.append("%s: %s.direction: '%s' is not one of %s" % [file, field_prefix, direction, DEBT_DIRECTIONS])
+	var npc: String = String(payload_dict.get("npc", ""))
+	if npc.is_empty():
+		errors.append("%s: %s.npc: missing required field" % [file, field_prefix])
+	else:
+		_check_ref(file, "%s.npc" % field_prefix, index, "npcs", npc, errors)
+	var size: String = String(payload_dict.get("size", ""))
+	if not DEBT_SIZES.has(size):
+		errors.append("%s: %s.size: '%s' is not one of %s" % [file, field_prefix, size, DEBT_SIZES])
+	if payload_dict.has("note_key"):
+		_check_text_key(file, "%s.note_key" % field_prefix, String(payload_dict["note_key"]), text_keys, errors)
+
+## Checks data/rules/debt_sizes.json (file stem "debt_sizes"): each of
+## small/medium/large must be present and a positive int.
+static func _validate_debt_sizes(index: Dictionary, sources: Dictionary, errors: PackedStringArray) -> void:
+	var rules: Dictionary = index.get("rules", {})
+	if not rules.has("debt_sizes"):
+		return
+	var data: Dictionary = rules["debt_sizes"]
+	var file: String = String(sources.get("rules/debt_sizes", "?"))
+	for size in DEBT_SIZES:
+		var value: Variant = data.get(size)
+		if not (value is int or value is float) or int(value) <= 0:
+			errors.append("%s: '%s': must be a positive int" % [file, size])
 
 ## Returns whether value is a valid "HH:MM" minute-of-day (00-23 hours, 00-59
 ## minutes), or "24:00" exactly when allow_24 is true.

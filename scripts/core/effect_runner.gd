@@ -7,7 +7,7 @@ extends Node
 
 ## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
 const STUBBED_KEYS: PackedStringArray = [
-	"trait_delta", "relationship_delta", "add_debt", "start_quest", "set_quest_state",
+	"trait_delta", "relationship_delta", "start_quest", "set_quest_state",
 	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
@@ -29,11 +29,9 @@ func run_one(effect: Dictionary) -> void:
 		"set_flag":
 			get_node("/root/GameState").set_flag(String(payload))
 		"add_trust":
-			var state: Node = get_node("/root/GameState")
-			state.trust += int(payload)
+			get_node("/root/GameState").add_trust(int(payload))
 		"add_influence":
-			var state2: Node = get_node("/root/GameState")
-			state2.influence += int(payload)
+			get_node("/root/GameState").add_influence(int(payload))
 		"faction_delta":
 			_apply_faction_delta(payload as Dictionary)
 		"city_delta":
@@ -41,7 +39,11 @@ func run_one(effect: Dictionary) -> void:
 		"give_item":
 			_apply_give_item(payload as Dictionary)
 		"add_clue":
-			get_node("/root/GameState").clues[String(payload)] = true
+			get_node("/root/GameState").add_clue(String(payload))
+		"add_debt":
+			get_node("/root/GameState").add_debt(payload as Dictionary)
+		"set_promise":
+			get_node("/root/GameState").set_promise(payload as Dictionary)
 		_:
 			if STUBBED_KEYS.has(key):
 				_stub(key, payload)
@@ -53,7 +55,7 @@ func _apply_faction_delta(payload: Dictionary) -> void:
 	var state: Node = get_node("/root/GameState")
 	var id: String = String(payload.get("id", ""))
 	var amount: int = int(payload.get("amount", 0))
-	state.factions[id] = state.get_faction(id) + amount
+	state.add_faction(id, amount)
 
 ## `city_delta`: {"var": ..., "amount": n} adds amount to that city variable.
 func _apply_city_delta(payload: Dictionary) -> void:

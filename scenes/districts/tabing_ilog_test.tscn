@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/player_placeholder.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/objects/follow_camera.tscn" id="2_camera"]
@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://scripts/needs/need_consequences.gd" id="13_need_consequences"]
 [ext_resource type="Script" path="res://scripts/world/location_area.gd" id="14_location_area"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="15_dialogue_box"]
+[ext_resource type="PackedScene" path="res://scenes/ui/reputation_hud.tscn" id="16_reputation_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/kuwaderno.tscn" id="17_kuwaderno"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -210,7 +212,11 @@ light_path = NodePath("../DirectionalLight3D")
 
 [node name="NeedsHud" parent="." instance=ExtResource("12_needs_hud")]
 
+[node name="ReputationHud" parent="." instance=ExtResource("16_reputation_hud")]
+
 [node name="DialogueBox" parent="." instance=ExtResource("15_dialogue_box")]
+
+[node name="Kuwaderno" parent="." instance=ExtResource("17_kuwaderno")]
 
 [node name="Locations" type="Node3D" parent="."]
 

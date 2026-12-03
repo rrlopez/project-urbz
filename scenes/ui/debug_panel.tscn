@@ -51,3 +51,28 @@ text = "Clear Forced Type"
 layout_mode = 2
 focus_mode = 2
 text = "Toggle NPC Activity Text"
+
+[node name="KuwadernoSamplesButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Add Kuwaderno Samples"
+
+[node name="TrustPlusButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "+10 Trust"
+
+[node name="TrustMinusButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "-10 Trust"
+
+[node name="InfluencePlusButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "+10 Influence"
+
+[node name="InfluenceMinusButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "-10 Influence"

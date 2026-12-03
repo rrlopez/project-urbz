@@ -9,7 +9,7 @@ extends Node
 
 ## Condition keys with no backing system yet; always false, with a warning.
 const STUBBED_KEYS: PackedStringArray = [
-	"npc_trait", "npc_state", "npc_relationship", "debt", "quest",
+	"npc_trait", "npc_state", "npc_relationship", "quest",
 	"stat_gte", "stat_lte", "skill_gte", "skill_lte", "has_perk",
 	"job", "job_performance_gte", "has_title",
 ]
@@ -66,6 +66,8 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 			return get_node("/root/GameState").item_count(String(value)) > 0
 		"clue":
 			return get_node("/root/GameState").clues.has(String(value))
+		"debt":
+			return _evaluate_debt(value as Dictionary)
 		"day_type":
 			return get_node("/root/GameClock").get_day_type() == String(value)
 		"time_between":
@@ -82,6 +84,14 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 				return false
 			push_error("[ConditionEvaluator] unknown condition key: %s" % key)
 			return false
+
+## `debt`: value is {"direction": "owed_to_player"|"owed_by_player", "npc": ..., "gte": n}
+## (data_templates.md section 1); true when GameState.debt_total(direction, npc) >= n.
+func _evaluate_debt(value: Dictionary) -> bool:
+	var direction: String = String(value.get("direction", ""))
+	var npc: String = String(value.get("npc", ""))
+	var total: int = get_node("/root/GameState").debt_total(direction, npc)
+	return total >= int(value.get("gte", 0))
 
 ## Shared helper for `faction`/`city`: value is {id_key: id, "gte"|"lte": n}; getter(id) returns the current value.
 func _evaluate_threshold_dict(value: Dictionary, id_key: String, getter: Callable) -> bool:

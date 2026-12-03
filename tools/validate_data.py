@@ -27,15 +27,19 @@ DAY_TYPES = {
 # Effect keys with a live handler in EffectRunnerAutoload (scripts/core/effect_runner.gd).
 KNOWN_EFFECT_KEYS = {
     "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
+    "add_debt", "set_promise",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "trait_delta", "relationship_delta", "add_debt", "start_quest", "set_quest_state",
+    "trait_delta", "relationship_delta", "start_quest", "set_quest_state",
     "set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
     "play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
     "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
     "quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 }
+# Valid `add_debt` direction/size values (data_templates.md section 1/2).
+DEBT_DIRECTIONS = {"owed_to_player", "owed_by_player"}
+DEBT_SIZES = {"small", "medium", "large"}
 
 
 def collect_files(single_file: str | None) -> list[Path]:
@@ -318,7 +322,7 @@ def load_npc_ids() -> set[str]:
 
 
 def validate_dialogue_branch(
-    path: Path, field_prefix: str, branch: object, nodes: dict, text_keys: set[str], is_variant: bool
+    path: Path, field_prefix: str, branch: object, nodes: dict, text_keys: set[str], npc_ids: set[str], is_variant: bool
 ) -> list[str]:
     """Checks one node/variant branch (data_templates.md section 7): required
     text_key (must resolve), and either a non-empty choices[] (node-only) or
@@ -336,7 +340,7 @@ def validate_dialogue_branch(
     has_choices = isinstance(choices, list) and len(choices) > 0
     if not is_variant and has_choices:
         for i, choice in enumerate(choices):
-            errors.extend(validate_dialogue_choice(path, f"{field_prefix}.choices[{i}]", choice, nodes, text_keys))
+            errors.extend(validate_dialogue_choice(path, f"{field_prefix}.choices[{i}]", choice, nodes, text_keys, npc_ids))
         return errors
     has_next = "next" in branch
     has_end = bool(branch.get("end", False))
@@ -347,10 +351,37 @@ def validate_dialogue_branch(
     return errors
 
 
-def validate_dialogue_choice(path: Path, field_prefix: str, choice: object, nodes: dict, text_keys: set[str]) -> list[str]:
+def validate_add_debt_payload(path: Path, field_prefix: str, payload: object, text_keys: set[str], npc_ids: set[str]) -> list[str]:
+    """Checks an `add_debt` effect payload (data_templates.md section 1/2):
+    direction in DEBT_DIRECTIONS, npc present in data/npcs, size in DEBT_SIZES,
+    note_key (if present) present in data/text/en.json."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    direction = payload.get("direction")
+    if direction not in DEBT_DIRECTIONS:
+        errors.append(f"{path}: {field_prefix}.direction '{direction}' is not one of {sorted(DEBT_DIRECTIONS)}")
+    npc = payload.get("npc")
+    if not npc:
+        errors.append(f"{path}: {field_prefix}.npc missing required field")
+    elif npc_ids and npc not in npc_ids:
+        errors.append(f"{path}: {field_prefix}.npc '{npc}' not found in npcs")
+    size = payload.get("size")
+    if size not in DEBT_SIZES:
+        errors.append(f"{path}: {field_prefix}.size '{size}' is not one of {sorted(DEBT_SIZES)}")
+    note_key = payload.get("note_key")
+    if note_key and text_keys and note_key not in text_keys:
+        errors.append(f"{path}: {field_prefix}.note_key '{note_key}' not found in {TEXT_EN_PATH}")
+    return errors
+
+
+def validate_dialogue_choice(
+    path: Path, field_prefix: str, choice: object, nodes: dict, text_keys: set[str], npc_ids: set[str]
+) -> list[str]:
     """Checks one choice (data_templates.md section 7): required text_key
     (must resolve), exactly one of next (must resolve in nodes)/end, and every
-    effects[] key is known or stubbed."""
+    effects[] key is known or stubbed (add_debt payloads checked further)."""
     errors: list[str] = []
     if not isinstance(choice, dict):
         errors.append(f"{path}: {field_prefix} must be an object")
@@ -372,6 +403,8 @@ def validate_dialogue_choice(path: Path, field_prefix: str, choice: object, node
         key = next(iter(effect.keys()))
         if key not in KNOWN_EFFECT_KEYS and key not in STUBBED_EFFECT_KEYS:
             errors.append(f"{path}: {field_prefix}.effects unknown effect key '{key}'")
+        if key == "add_debt":
+            errors.extend(validate_add_debt_payload(path, f"{field_prefix}.effects.add_debt", effect["add_debt"], text_keys, npc_ids))
     return errors
 
 
@@ -417,10 +450,10 @@ def validate_dialogue(path: Path, payload: object, text_keys: set[str], npc_ids:
                 continue
             for i, variant in enumerate(variants):
                 errors.extend(
-                    validate_dialogue_branch(path, f"nodes.{node_id}.variants[{i}]", variant, nodes, text_keys, True)
+                    validate_dialogue_branch(path, f"nodes.{node_id}.variants[{i}]", variant, nodes, text_keys, npc_ids, True)
                 )
         else:
-            errors.extend(validate_dialogue_branch(path, f"nodes.{node_id}", node, nodes, text_keys, False))
+            errors.extend(validate_dialogue_branch(path, f"nodes.{node_id}", node, nodes, text_keys, npc_ids, False))
     return errors
 
 
@@ -525,6 +558,19 @@ def validate_needs(path: Path, payload: object) -> list[str]:
     return errors
 
 
+def validate_debt_sizes(path: Path, payload: object) -> list[str]:
+    """Checks data/rules/debt_sizes.json: small/medium/large each present and a positive int."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    for size in sorted(DEBT_SIZES):
+        value = payload.get(size)
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+            errors.append(f"{path}: '{size}' must be a positive int")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="validate a single file instead of all of data/")
@@ -561,6 +607,8 @@ def main() -> int:
             errors.extend(validate_object(path, payload, text_keys))
         if path.parent == RULES_DIR and path.name == "needs.json":
             errors.extend(validate_needs(path, payload))
+        if path.parent == RULES_DIR and path.name == "debt_sizes.json":
+            errors.extend(validate_debt_sizes(path, payload))
         if path.parent == ITEMS_DIR:
             errors.extend(validate_item(path, payload, text_keys, need_ids))
         if path.parent == LOCATIONS_DIR:

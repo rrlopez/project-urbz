@@ -66,6 +66,9 @@ func test_reset_clears_all_state() -> void:
 	_state.factions["residents"] = 10
 	_state.city["flood_readiness"] = 40.0
 	_state.clues["some_clue"] = true
+	_state.add_debt({"direction": "owed_to_player", "npc": "lola_pacing", "size": "small"})
+	_state.set_promise({"id": "p_001", "npc": "sol_camacho", "text_key": "promise.sol.clinic_saturday"})
+	_state.pinned_connections.append({"from": "a", "to": "b"})
 	_state.next_roll()
 	_state.reset()
 	assert_false(_state.has_flag("some_flag"))
@@ -75,4 +78,7 @@ func test_reset_clears_all_state() -> void:
 	assert_eq(_state.get_faction("residents"), 0)
 	assert_eq(_state.get_city("flood_readiness"), 0.0)
 	assert_true(_state.clues.is_empty())
+	assert_true(_state.debts.is_empty())
+	assert_true(_state.promises.is_empty())
+	assert_true(_state.pinned_connections.is_empty())
 	assert_eq(_state.roll_counter, 0)

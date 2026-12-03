@@ -243,6 +243,64 @@ func test_npc_add_blocks_entry_missing_day_type_reports_error() -> void:
 			found = true
 	assert_true(found, "expected an add_blocks missing day_type error, got: %s" % [errors])
 
+func _dialogue_index_with_add_debt_payload(payload: Dictionary) -> Dictionary:
+	return {
+		"locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}},
+		"npcs": {"lola_pacing": {"id": "lola_pacing", "display_name": "Lola", "tier": "main", "faction": "residents", "home_location": "x"}},
+		"dialogue": {"bad_dialogue": {
+			"id": "bad_dialogue", "speaker": "lola_pacing", "start": "menu",
+			"nodes": {"menu": {"text_key": "item.ok", "choices": [
+				{"text_key": "item.ok", "end": true, "effects": [{"add_debt": payload}]},
+			]}},
+		}},
+	}
+
+func test_add_debt_bad_direction_reports_error() -> void:
+	var index: Dictionary = _dialogue_index_with_add_debt_payload({"direction": "not_a_direction", "npc": "lola_pacing", "size": "small"})
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("direction") and error.contains("not_a_direction"):
+			found = true
+	assert_true(found, "expected a bad direction error, got: %s" % [errors])
+
+func test_add_debt_bad_size_reports_error() -> void:
+	var index: Dictionary = _dialogue_index_with_add_debt_payload({"direction": "owed_to_player", "npc": "lola_pacing", "size": "huge"})
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("size") and error.contains("huge"):
+			found = true
+	assert_true(found, "expected a bad size error, got: %s" % [errors])
+
+func test_add_debt_unknown_npc_reports_error() -> void:
+	var index: Dictionary = _dialogue_index_with_add_debt_payload({"direction": "owed_to_player", "npc": "nobody", "size": "small"})
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("dangling reference 'nobody'"):
+			found = true
+	assert_true(found, "expected a dangling npc reference error, got: %s" % [errors])
+
+func test_add_debt_valid_payload_has_no_errors() -> void:
+	var index: Dictionary = _dialogue_index_with_add_debt_payload({"direction": "owed_to_player", "npc": "lola_pacing", "size": "small"})
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	assert_eq(errors.size(), 0, "errors: %s" % [errors])
+
+func test_debt_sizes_missing_size_reports_error() -> void:
+	var index: Dictionary = {"rules": {"debt_sizes": {"small": 1, "medium": 3}}}
+	var sources: Dictionary = {"rules/debt_sizes": "res://fake/rules/debt_sizes.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("'large'") and error.contains("positive int"):
+			found = true
+	assert_true(found, "expected a missing 'large' debt size error, got: %s" % [errors])
+
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {
 		"locations": {

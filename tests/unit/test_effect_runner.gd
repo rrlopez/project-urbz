@@ -41,6 +41,16 @@ func test_add_clue_effect() -> void:
 	_runner.run_one({"add_clue": "name_on_list"})
 	assert_true(_state.clues.has("name_on_list"))
 
+func test_add_debt_effect() -> void:
+	_runner.run_one({"add_debt": {"direction": "owed_to_player", "npc": "lola_pacing", "size": "small"}})
+	assert_eq(_state.debts.size(), 1)
+	assert_eq(_state.debts[0].npc, "lola_pacing")
+
+func test_set_promise_effect() -> void:
+	_runner.run_one({"set_promise": {"id": "p_001", "npc": "sol_camacho", "text_key": "promise.sol.clinic_saturday", "due_day": 9}})
+	assert_eq(_state.promises.size(), 1)
+	assert_eq(_state.promises[0].state, "open")
+
 func test_run_applies_effects_in_order() -> void:
 	_runner.run([
 		{"set_flag": "store_saved_from_demolition"},
@@ -55,7 +65,6 @@ func test_stub_keys_run_without_error() -> void:
 	var stub_effects: Array = [
 		{"trait_delta": {"npc": "dante_lucero", "trait": "bold", "amount": 0.2}},
 		{"relationship_delta": {"npc": "lola_pacing", "amount": 10}},
-		{"add_debt": {"direction": "owed_to_player", "npc": "dante_lucero", "size": "small"}},
 		{"start_quest": "bullying_court"},
 		{"set_quest_state": {"id": "bullying_court", "state": "done"}},
 		{"set_npc_state": {"npc": "kapitan_gar", "state": "hidden"}},

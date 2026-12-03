@@ -2,10 +2,14 @@ class_name GameStateAutoload
 extends Node
 ## Autoload. Holds and saves/loads the player's and world's runtime state:
 ## world flags, Community Trust/Influence, faction standings, city variables,
-## inventory, clues, and the seeded RNG used for `chance` conditions and
-## checks (D16.6: determinism — reload must not change outcomes). No
-## clamping ranges are invented here for trust/influence/faction/city; see
-## docs/wiki/open-questions.md.
+## inventory, clues, debts/promises/pinned connections (Kuwaderno, step 11),
+## and the seeded RNG used for `chance` conditions and checks (D16.6:
+## determinism — reload must not change outcomes). No clamping ranges are
+## invented here for trust/influence/faction/city; see docs/wiki/open-questions.md.
+
+## Fixed canon faction ids (reputation.md): Residents (Samahang Ilog), The
+## Machine (Ang Pamilya), Business, Media, Church and Civil Society.
+const FACTION_IDS: PackedStringArray = ["residents", "machine", "business", "media", "church_civil"]
 
 ## Named boolean world flags, e.g. {"met_kapitan_gar": true}.
 var flags: Dictionary = {}
@@ -21,10 +25,20 @@ var city: Dictionary = {}
 var inventory: Dictionary = {}
 ## Collected clue ids -> true.
 var clues: Dictionary = {}
+## Debts (data_templates.md section 8 save shape): Array of
+## {id, direction, npc, size, note_key, created_day, due_day}.
+var debts: Array = []
+## Promises (data_templates.md section 8 save shape): Array of
+## {id, npc, text_key, due_day, state}.
+var promises: Array = []
+## Clue-to-clue board connections: Array of {from, to} clue id pairs.
+var pinned_connections: Array = []
 ## Seed for the deterministic RNG (next_roll); default until save-load exists.
 var rng_seed: int = 1
 ## Number of rolls taken so far this session; advances the RNG seed input.
 var roll_counter: int = 0
+## Running counter for auto-generated debt ids ("d_%03d").
+var _next_debt_number: int = 1
 
 ## Sets flag_id to value (true by default) and emits EventBus.flag_set.
 func set_flag(flag_id: String, value: bool = true) -> void:
@@ -44,6 +58,21 @@ func add_item(item_id: String, qty: int) -> void:
 func item_count(item_id: String) -> int:
 	return int(inventory.get(item_id, 0))
 
+## Adds n to Community Trust and emits EventBus.trust_changed.
+func add_trust(n: int) -> void:
+	trust += n
+	get_node("/root/EventBus").trust_changed.emit(trust)
+
+## Adds n to Influence and emits EventBus.influence_changed.
+func add_influence(n: int) -> void:
+	influence += n
+	get_node("/root/EventBus").influence_changed.emit(influence)
+
+## Adds n to faction_id's standing and emits EventBus.faction_changed.
+func add_faction(faction_id: String, n: int) -> void:
+	factions[faction_id] = get_faction(faction_id) + n
+	get_node("/root/EventBus").faction_changed.emit(faction_id, factions[faction_id])
+
 ## Returns the standing of faction_id, or 0 if unknown.
 func get_faction(faction_id: String) -> int:
 	return int(factions.get(faction_id, 0))
@@ -56,6 +85,70 @@ func get_city(var_id: String) -> float:
 func set_city(var_id: String, value: float) -> void:
 	city[var_id] = value
 	get_node("/root/EventBus").city_var_changed.emit(var_id, value)
+
+## Adds clue_id to the collected clues and emits EventBus.clue_added.
+## Idempotent: adding the same clue id twice is a no-op the second time.
+func add_clue(clue_id: String) -> void:
+	clues[clue_id] = true
+	get_node("/root/EventBus").clue_added.emit(clue_id)
+
+## Adds a debt (data_templates.md section 8): payload needs direction/npc/size
+## and may include note_key/due_day. Auto-assigns id "d_%03d" and created_day
+## from GameClock's current day index, appends to `debts`, emits
+## EventBus.debt_added, and returns the new debt's id.
+func add_debt(payload: Dictionary) -> String:
+	var id: String = "d_%03d" % _next_debt_number
+	_next_debt_number += 1
+	var debt: Dictionary = {
+		"id": id,
+		"direction": String(payload.get("direction", "")),
+		"npc": String(payload.get("npc", "")),
+		"size": String(payload.get("size", "")),
+		"note_key": String(payload.get("note_key", "")),
+		"created_day": get_node("/root/GameClock").get_day_index(),
+		"due_day": payload.get("due_day", null),
+	}
+	debts.append(debt)
+	get_node("/root/EventBus").debt_added.emit(debt)
+	return id
+
+## Returns the summed peso value (via debt_value) of every debt matching
+## direction and npc.
+func debt_total(direction: String, npc: String) -> int:
+	var total: int = 0
+	for debt_variant in debts:
+		var debt: Dictionary = debt_variant
+		if String(debt.get("direction", "")) == direction and String(debt.get("npc", "")) == npc:
+			total += debt_value(String(debt.get("size", "")))
+	return total
+
+## Returns size's value from data/rules/debt_sizes.json (0 if size is unknown).
+func debt_value(size: String) -> int:
+	var sizes: Dictionary = get_node("/root/DataRegistry").get_entry("rules", "debt_sizes")
+	return int(sizes.get(size, 0))
+
+## Inserts a new promise or updates the existing one with a matching id
+## (data_templates.md section 8: id, npc, text_key, due_day, state). Emits
+## EventBus.promise_changed with the resulting promise Dictionary either way.
+func set_promise(payload: Dictionary) -> void:
+	var id: String = String(payload.get("id", ""))
+	for i in range(promises.size()):
+		var existing: Dictionary = promises[i]
+		if String(existing.get("id", "")) == id:
+			for key in payload.keys():
+				existing[key] = payload[key]
+			promises[i] = existing
+			get_node("/root/EventBus").promise_changed.emit(existing)
+			return
+	var promise: Dictionary = {
+		"id": id,
+		"npc": String(payload.get("npc", "")),
+		"text_key": String(payload.get("text_key", "")),
+		"due_day": payload.get("due_day", null),
+		"state": String(payload.get("state", "open")),
+	}
+	promises.append(promise)
+	get_node("/root/EventBus").promise_changed.emit(promise)
 
 ## Returns a deterministic, reproducible float in [0,1): seeds a fresh
 ## RandomNumberGenerator from hash([rng_seed, roll_counter]), then advances
@@ -75,5 +168,9 @@ func reset() -> void:
 	city = {}
 	inventory = {}
 	clues = {}
+	debts = []
+	promises = []
+	pinned_connections = []
 	rng_seed = 1
 	roll_counter = 0
+	_next_debt_number = 1

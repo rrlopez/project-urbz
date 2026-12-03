@@ -1,0 +1,11 @@
+{
+  "id": "kuwaderno_samples",
+  "clues": ["name_on_list", "stamp_clerk_rumor", "riverbank_crack"],
+  "debts": [
+    { "direction": "owed_to_player", "npc": "lola_pacing", "size": "small", "note_key": "debt.lola.first_week" },
+    { "direction": "owed_by_player", "npc": "jun_jun_pacheco", "size": "medium", "note_key": "debt.junjun.gas_money" }
+  ],
+  "pinned_connections": [
+    { "from": "name_on_list", "to": "stamp_clerk_rumor" }
+  ]
+}
