@@ -1,13 +1,13 @@
 # Status
 
 ## Current step
-Prompt sequence Step 7 done (data loader and validator).
+Prompt sequence Step 8 done (locations and anchors).
 
 ## Last completed
-Step 7: DataRegistry autoload (first in project.godot, before EventBus) recursively loads all /data JSON into type/ID dictionaries, with debug-only, log-only validation (DataValidator: required fields, duplicate IDs, dangling refs to needs/text-keys) that never blocks startup. Sample files data/items/pandesal_bag.json, stamped_clearance.json, data/locations/tabing_ilog.json added verbatim from the data templates. tools/validate_data.py extended with matching item/location checks to stay consistent with the in-engine validator. Broken/duplicate/dangling-ref/parse-error fixtures live under tests/fixtures/ (outside /data) so check_all.sh stays green. check_all.sh passes (191/191 tests). Reviewer found no issues.
+Step 8: Tabing-Ilog district has all six locations (sari_sari_store, poso, basketball_court, barangay_hall, tricycle_terminal, player_room) with named anchors in data/locations/tabing_ilog.json. LocationService autoload (after DataRegistry/EventBus) resolves (location_id, anchor) to a navmesh-snapped world position via NavigationServer3D.map_get_closest_point; returns Vector3.INF + warning for unknown IDs. Test scene got a baked NavigationRegion3D, six labelled placeholder boxes, and Locations/<id> LocationArea nodes with Marker3D anchors. F1 debug panel extended with one teleport button per location, wired through a new EventBus.debug_teleport_requested signal (not a direct reference). Anchor-name validation (non-empty, unique, snake_case) added to both tools/validate_data.py and the in-engine DataValidator. District-unlock logic (unlocks.json) explicitly deferred, not built. check_all.sh passes (205/205 tests, up from 191). Reviewer found no blocking issues; also fixed a pre-existing test-pollution bug in test_data_registry.gd (missing after_each() restore after fixture-pointed loads).
 
 ## Next
-Prompt 8 (locations and anchors) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
+Prompt 9 (NPC basics and schedules) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
 
 ## Known issues
 None yet.

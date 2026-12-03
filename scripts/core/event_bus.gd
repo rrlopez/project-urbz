@@ -39,3 +39,7 @@ signal flag_set(flag_id: String, value: bool)
 signal city_var_changed(var_id: String, value: float)
 ## Emitted by EffectRunner when an effect key has no live handler yet (system not built).
 signal effect_stubbed(effect_key: String)
+
+## Emitted by DebugPanel's teleport buttons; district scripts move the player
+## to LocationService.get_anchor_position(location_id) on this signal.
+signal debug_teleport_requested(location_id: String)

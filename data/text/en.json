@@ -66,5 +66,9 @@
   "item.stamped_clearance": "Stamped Clearance",
   "loc.sari_sari_store": "Sari-Sari Store",
   "loc.poso": "Water Pump",
-  "loc.court": "Basketball Court"
+  "loc.court": "Basketball Court",
+  "loc.barangay_hall": "Barangay Hall",
+  "loc.tricycle_terminal": "Tricycle Terminal",
+  "loc.player_room": "Player's Room",
+  "debug.teleport_prefix": "Teleport: %s"
 }

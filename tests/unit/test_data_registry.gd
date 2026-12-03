@@ -6,6 +6,11 @@ func before_each() -> void:
 	_registry = get_node("/root/DataRegistry")
 	_registry.load_all()
 
+## Restores the real /data content after fixture-pointed load_all() calls below,
+## so later test files (e.g. LocationService tests) see the real registry.
+func after_each() -> void:
+	_registry.load_all()
+
 func test_valid_data_loads_with_no_errors() -> void:
 	assert_eq(_registry.get_errors().size(), 0, "errors: %s" % [_registry.get_errors()])
 

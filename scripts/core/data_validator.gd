@@ -37,8 +37,9 @@ static func _validate_items(index: Dictionary, sources: Dictionary, text_keys: D
 				_check_ref(file, "effects_on_use.need_delta.need", index, "needs", String(need_delta["need"]), errors)
 
 ## Checks every entry under type "locations": required id/name_key/tags/
-## anchors, name_key must resolve in text_keys. Scene paths are not checked
-## (Open Q1: placeholder paths are acceptable).
+## anchors, name_key must resolve in text_keys, anchors non-empty with unique
+## snake_case names. Scene paths are not checked (Open Q1: placeholder paths
+## are acceptable).
 static func _validate_locations(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
 	var locations: Dictionary = index.get("locations", {})
 	for location_id in locations.keys():
@@ -51,6 +52,8 @@ static func _validate_locations(index: Dictionary, sources: Dictionary, text_key
 		_require(file, data, "tags", "Array", errors)
 		_require(file, data, "anchors", "Array", errors)
 		_check_text_key(file, "name_key", String(data.get("name_key", "")), text_keys, errors)
+		if data.get("anchors") is Array:
+			_validate_anchors(file, data["anchors"], errors)
 
 ## Checks every entry under type "objects" (data_templates.md section 11):
 ## required id/name_key/actions[].id/label_key/duration_min, label_key must
@@ -97,6 +100,38 @@ static func _validate_needs(index: Dictionary, sources: Dictionary, errors: Pack
 		_require(file, need, "start", "int", errors)
 		_require(file, need, "critical", "int", errors)
 		_require(file, need, "decay_per_hour", "int", errors)
+
+## Checks a location's anchors array: non-empty, each entry a unique
+## snake_case string.
+static func _validate_anchors(file: String, anchors: Array, errors: PackedStringArray) -> void:
+	if anchors.is_empty():
+		errors.append("%s: anchors: must be a non-empty list" % file)
+		return
+	var seen_anchors: Dictionary = {}
+	for anchor_variant in anchors:
+		var anchor: String = String(anchor_variant)
+		if not (anchor_variant is String) or not _is_snake_case(anchor):
+			errors.append("%s: anchors: '%s' is not a snake_case string" % [file, anchor])
+		elif seen_anchors.has(anchor):
+			errors.append("%s: anchors: duplicate anchor '%s'" % [file, anchor])
+		else:
+			seen_anchors[anchor] = true
+
+## Returns whether value matches ^[a-z][a-z0-9_]*$ (lowercase, digits, underscores,
+## starting with a lowercase letter).
+static func _is_snake_case(value: String) -> bool:
+	if value.is_empty():
+		return false
+	var first: String = value[0]
+	if first < "a" or first > "z":
+		return false
+	for i in range(1, value.length()):
+		var c: String = value[i]
+		var is_lower: bool = c >= "a" and c <= "z"
+		var is_digit: bool = c >= "0" and c <= "9"
+		if not is_lower and not is_digit and c != "_":
+			return false
+	return true
 
 ## Appends an error if dict[field] is missing or does not match type_name
 ## ("String"/"bool"/"int"/"Array"; "int" also accepts float, since JSON

@@ -60,11 +60,47 @@ func test_location_dangling_name_key_reports_error() -> void:
 			found = true
 	assert_true(found, "expected a dangling name_key reference error, got: %s" % [errors])
 
+func test_location_missing_anchors_reports_error() -> void:
+	var index: Dictionary = {
+		"locations": {"poso": {"id": "poso", "name_key": "loc.ok", "tags": [], "anchors": []}},
+	}
+	var sources: Dictionary = {"locations/poso": "res://fake/district.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("anchors") and error.contains("non-empty"):
+			found = true
+	assert_true(found, "expected a non-empty anchors error, got: %s" % [errors])
+
+func test_location_duplicate_anchor_reports_error() -> void:
+	var index: Dictionary = {
+		"locations": {"poso": {"id": "poso", "name_key": "loc.ok", "tags": [], "anchors": ["pump", "pump"]}},
+	}
+	var sources: Dictionary = {"locations/poso": "res://fake/district.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("duplicate anchor 'pump'"):
+			found = true
+	assert_true(found, "expected a duplicate anchor error, got: %s" % [errors])
+
+func test_location_non_snake_case_anchor_reports_error() -> void:
+	var index: Dictionary = {
+		"locations": {"poso": {"id": "poso", "name_key": "loc.ok", "tags": [], "anchors": ["Not Snake"]}},
+	}
+	var sources: Dictionary = {"locations/poso": "res://fake/district.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("not a snake_case string"):
+			found = true
+	assert_true(found, "expected a snake_case anchor error, got: %s" % [errors])
+
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {
 		"locations": {
-			"some_district": {"district": "some_district", "locations": [{"id": "poso", "name_key": "loc.ok", "tags": [], "anchors": []}]},
-			"poso": {"id": "poso", "name_key": "loc.ok", "tags": [], "anchors": []},
+			"some_district": {"district": "some_district", "locations": [{"id": "poso", "name_key": "loc.ok", "tags": [], "anchors": ["pump"]}]},
+			"poso": {"id": "poso", "name_key": "loc.ok", "tags": [], "anchors": ["pump"]},
 		},
 	}
 	var sources: Dictionary = {"locations/some_district": "res://fake/district.json", "locations/poso": "res://fake/district.json"}

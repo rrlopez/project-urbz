@@ -28,8 +28,11 @@ Interior entry example (world_layout 4.3, verified): `/data/locations/interiors.
 - Debug: teleport to any location ID; anchors must land on walkable ground (Step 8 test).
 
 ## Interfaces
-- Service: `LocationService` (TBD — not yet created). Function: resolve(location_id, anchor_name) -> world position. Exact signature TBD.
-- Debug command: teleport-to-location (TBD name).
+- Autoload `LocationService` (scripts/world/location_service.gd, registered after DataRegistry/EventBus): `register_areas(root)`, `has_location(id)`, `get_location_ids()`, `get_anchor_names(id)`, `get_anchor_position(id, anchor="") -> Vector3` (navmesh-snapped via `NavigationServer3D.map_get_closest_point`; returns `Vector3.INF` + `push_warning` for an unknown id/anchor; empty anchor = first listed).
+- `LocationArea` (scripts/world/location_area.gd): scene node class with a `location_id` export, placed under a `Locations/` node per district scene, with `Marker3D` children per anchor.
+- Debug: F1 debug panel (`debug_panel_toggle`) has one teleport button per location; pressing it emits `EventBus.debug_teleport_requested(location_id)`, which the district script (e.g. scripts/districts/tabing_ilog_test.gd) handles by moving the player to that location's anchor.
+- District scene requirement: a baked `NavigationRegion3D` must exist and be synced (empirically ~20 frames after baking) before `get_anchor_position` returns a real value — documented risk, not yet made robust against earlier calls.
+- District-unlock logic (`unlocks.json`, `is_district_unlocked`) is not built — deferred, open question.
 
 ## Required tests
 - Debug teleport to each Tabing-Ilog location ID lands the player on walkable ground at the named anchor.

@@ -118,8 +118,29 @@ def validate_locations(path: Path, payload: object, text_keys: set[str]) -> list
             errors.append(f"{path}: locations[{i}] name_key '{name_key}' not found in {TEXT_EN_PATH}")
         if not isinstance(location.get("tags"), list):
             errors.append(f"{path}: locations[{i}] missing required field 'tags'")
-        if not isinstance(location.get("anchors"), list):
+        anchors = location.get("anchors")
+        if not isinstance(anchors, list):
             errors.append(f"{path}: locations[{i}] missing required field 'anchors'")
+        else:
+            errors.extend(_validate_anchors(path, i, anchors))
+    return errors
+
+
+def _validate_anchors(path: Path, index: int, anchors: list) -> list[str]:
+    """Checks locations[i].anchors (data_templates.md section 9): non-empty,
+    each a unique snake_case string."""
+    errors: list[str] = []
+    if len(anchors) == 0:
+        errors.append(f"{path}: locations[{index}] 'anchors' must be a non-empty list")
+        return errors
+    seen_anchors: set[str] = set()
+    for j, anchor in enumerate(anchors):
+        if not isinstance(anchor, str) or not SNAKE_CASE_RE.match(anchor):
+            errors.append(f"{path}: locations[{index}] anchors[{j}] '{anchor}' is not a snake_case string")
+        elif anchor in seen_anchors:
+            errors.append(f"{path}: locations[{index}] duplicate anchor '{anchor}'")
+        else:
+            seen_anchors.add(anchor)
     return errors
 
 

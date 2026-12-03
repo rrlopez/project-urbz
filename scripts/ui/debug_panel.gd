@@ -14,6 +14,7 @@ func _ready() -> void:
 	_wire_button("ForceWeekendButton", "debug.force_weekend", _on_force_weekend_pressed)
 	_wire_button("ForcePaydayButton", "debug.force_payday", _on_force_payday_pressed)
 	_wire_button("ClearForceButton", "debug.clear_force", _on_clear_force_pressed)
+	_add_teleport_buttons()
 	_chain_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -26,6 +27,25 @@ func _wire_button(node_name: String, text_key: String, handler: Callable) -> voi
 	var button: Button = _buttons.get_node(node_name) as Button
 	button.text = ObjectLoader.get_text(text_key)
 	button.pressed.connect(handler)
+
+## Appends one teleport button per LocationService.get_location_ids() entry;
+## pressing it emits EventBus.debug_teleport_requested(location_id) (Step 8).
+func _add_teleport_buttons() -> void:
+	var location_service: Node = get_node("/root/LocationService")
+	var data_registry: Node = get_node("/root/DataRegistry")
+	var prefix: String = ObjectLoader.get_text("debug.teleport_prefix")
+	for location_id in location_service.get_location_ids():
+		var data: Dictionary = data_registry.get_entry("locations", String(location_id))
+		var display_name: String = ObjectLoader.get_text(String(data.get("name_key", location_id)))
+		var button: Button = Button.new()
+		button.name = "Teleport_%s_Button" % String(location_id)
+		button.focus_mode = Control.FOCUS_ALL
+		button.text = prefix % display_name
+		button.pressed.connect(_on_teleport_pressed.bind(String(location_id)))
+		_buttons.add_child(button)
+
+func _on_teleport_pressed(location_id: String) -> void:
+	get_node("/root/EventBus").debug_teleport_requested.emit(location_id)
 
 ## Chains Up/Down focus between the panel's buttons in order, wrapping top-to-bottom.
 func _chain_focus() -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/player_placeholder.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/objects/follow_camera.tscn" id="2_camera"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/clock_hud.tscn" id="11_clock_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/needs_hud.tscn" id="12_needs_hud"]
 [ext_resource type="Script" path="res://scripts/needs/need_consequences.gd" id="13_need_consequences"]
+[ext_resource type="Script" path="res://scripts/world/location_area.gd" id="14_location_area"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -36,6 +37,9 @@ size = Vector3(5, 4, 3)
 [sub_resource type="BoxMesh" id="BoxMesh_c"]
 size = Vector3(3, 8, 3)
 
+[sub_resource type="BoxMesh" id="BoxMesh_small"]
+size = Vector3(2, 3, 2)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_a"]
 size = Vector3(4, 6, 4)
 
@@ -44,6 +48,12 @@ size = Vector3(5, 4, 3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_c"]
 size = Vector3(3, 8, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_small"]
+size = Vector3(2, 3, 2)
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_1"]
+geometry_parsed_geometry_type = 1
 
 [node name="TabingIlogTest" type="Node3D"]
 script = ExtResource("3_script")
@@ -56,52 +66,97 @@ transform = Transform3D(0.7986, -0.4397, 0.4114, 0, 0.6845, 0.729, -0.6018, -0.5
 shadow_enabled = true
 light_energy = 1.0
 
-[node name="Ground" type="StaticBody3D" parent="."]
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_1")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
 mesh = SubResource("PlaneMesh_ground")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 shape = SubResource("BoxShape3D_ground")
 
-[node name="Buildings" type="Node3D" parent="."]
+[node name="Buildings" type="Node3D" parent="NavigationRegion3D"]
 
-[node name="BuildingA" type="StaticBody3D" parent="Buildings"]
+[node name="SariSariStoreBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3, 6)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingA"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/SariSariStoreBuilding"]
 mesh = SubResource("BoxMesh_a")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingA"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/SariSariStoreBuilding"]
 shape = SubResource("BoxShape3D_a")
 
-[node name="BuildingB" type="StaticBody3D" parent="Buildings"]
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/SariSariStoreBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+text = "Sari-Sari Store"
+
+[node name="BarangayHallBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 2, 4)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingB"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/BarangayHallBuilding"]
 mesh = SubResource("BoxMesh_b")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingB"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/BarangayHallBuilding"]
 shape = SubResource("BoxShape3D_b")
 
-[node name="BuildingC" type="StaticBody3D" parent="Buildings"]
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/BarangayHallBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+text = "Barangay Hall"
+
+[node name="TricycleTerminalBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4, -12)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingC"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/TricycleTerminalBuilding"]
 mesh = SubResource("BoxMesh_c")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingC"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/TricycleTerminalBuilding"]
 shape = SubResource("BoxShape3D_c")
 
-[node name="BuildingD" type="StaticBody3D" parent="Buildings"]
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/TricycleTerminalBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+text = "Tricycle Terminal"
+
+[node name="PlayerRoomBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 3, -10)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingD"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/PlayerRoomBuilding"]
 mesh = SubResource("BoxMesh_a")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingD"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/PlayerRoomBuilding"]
 shape = SubResource("BoxShape3D_a")
+
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/PlayerRoomBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+text = "Player's Room"
+
+[node name="PosoBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.5, 10)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/PosoBuilding"]
+mesh = SubResource("BoxMesh_small")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/PosoBuilding"]
+shape = SubResource("BoxShape3D_small")
+
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/PosoBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+text = "Poso (Water Pump)"
+
+[node name="BasketballCourtBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1.5, -18)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/BasketballCourtBuilding"]
+mesh = SubResource("BoxMesh_small")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/BasketballCourtBuilding"]
+shape = SubResource("BoxShape3D_small")
+
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/BasketballCourtBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+text = "Basketball Court"
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 camera_path = NodePath("../FollowCamera")
@@ -153,3 +208,68 @@ light_path = NodePath("../DirectionalLight3D")
 [node name="ClockHud" parent="." instance=ExtResource("11_clock_hud")]
 
 [node name="NeedsHud" parent="." instance=ExtResource("12_needs_hud")]
+
+[node name="Locations" type="Node3D" parent="."]
+
+[node name="SariSariStore" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "sari_sari_store"
+
+[node name="counter" type="Marker3D" parent="Locations/SariSariStore"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 2.5)
+
+[node name="door" type="Marker3D" parent="Locations/SariSariStore"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 2.5)
+
+[node name="bench" type="Marker3D" parent="Locations/SariSariStore"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 2.5)
+
+[node name="Poso" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "poso"
+
+[node name="queue_start" type="Marker3D" parent="Locations/Poso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7)
+
+[node name="pump" type="Marker3D" parent="Locations/Poso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.5)
+
+[node name="BasketballCourt" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "basketball_court"
+
+[node name="center" type="Marker3D" parent="Locations/BasketballCourt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -15)
+
+[node name="bleachers" type="Marker3D" parent="Locations/BasketballCourt"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -15)
+
+[node name="BarangayHall" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "barangay_hall"
+
+[node name="door" type="Marker3D" parent="Locations/BarangayHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 1)
+
+[node name="desk" type="Marker3D" parent="Locations/BarangayHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 1)
+
+[node name="TricycleTerminal" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "tricycle_terminal"
+
+[node name="queue" type="Marker3D" parent="Locations/TricycleTerminal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -8)
+
+[node name="bay" type="Marker3D" parent="Locations/TricycleTerminal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -8)
+
+[node name="PlayerRoom" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "player_room"
+
+[node name="bed" type="Marker3D" parent="Locations/PlayerRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -6.5)
+
+[node name="door" type="Marker3D" parent="Locations/PlayerRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -6.5)
