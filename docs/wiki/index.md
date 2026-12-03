@@ -24,3 +24,6 @@
 - systems/world-streaming.md — chunk grid, load radius, LOD, no loading screens
 - systems/interiors.md — seamless cutaway vs pocket-instance interiors
 - systems/collectibles.md — collectible categories, sets, missable rules
+- systems/city-state.md — six city variables, city_delta, visual thresholds
+- systems/rumors.md — gossip/radio/social spread, belief, correction
+- systems/save-load.md — save shape, slots, autosave, migration
