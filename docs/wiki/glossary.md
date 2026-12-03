@@ -14,3 +14,14 @@
 - **Bagong Look** — the reclamation megaproject (by developer Vergara Land) that threatens to displace Tabing-Ilog and Daungan.
 - **Sipag, Diskarte, Pakikisama, Talino, Tapang, Tibay** — the six core stats (Diligence, Resourcefulness, Rapport, Wit, Courage, Resilience), range 1-10.
 - **Skills** — ~17 skills (0-10), grouped as daily life, social, work, and civic/investigation; each has a linked stat. See docs/design/UGNAYAN_design_brief.md section 6A.2.
+- **Tita Nena (Filomena Baluyot)** — the player's missing aunt, a bookkeeper who uncovered the Bagong Look ghost-contractor scheme; central mystery, hiding in Daungan.
+- **Lola Pacing (Pacita Dimagiba)** — the player's landlady and sari-sari store owner; runs the credit book (favor/debt system tutor NPC).
+- **Atty. Matibag** — the fixer/lawyer tied to the ghost-contractor scheme; recurring bureaucracy-satire NPC.
+- **Daungan** — Act 1-adjacent coastal district, also threatened by Bagong Look; home of the Seafarers' Chapel where Tita Nena hides.
+- **Vergara Land** — fictional real-estate developer behind the Bagong Look reclamation project.
+- **Bahala Na (button)** — risk/luck gameplay mechanic tied to Diskarte (design brief 6A, 10A).
+- **Suki** — regular-customer discount mechanic tied to Pakikisama (design brief 10A).
+- **Mano Po** — elder-respect interaction mechanic (design brief 10A).
+- **Ate Weng (Rowena Pascual)** — Radyo Ilog host; media rumor channel and mentor NPC for the media skill.
+- **Ka Dencio (Dencio Ramos)** — veteran community organizer; mentor NPC for the organizing skill.
+- **Manong Ben** — jeepney barker NPC; unlocks fast travel between stops once his favor quest is completed.
