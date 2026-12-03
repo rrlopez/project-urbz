@@ -1,0 +1,97 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/player_placeholder.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/objects/follow_camera.tscn" id="2_camera"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.5294, 0.7294, 0.8588, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.62, 0.65, 1)
+ambient_light_energy = 0.5
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(60, 60)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(60, 0.2, 60)
+
+[sub_resource type="BoxMesh" id="BoxMesh_a"]
+size = Vector3(4, 6, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_b"]
+size = Vector3(5, 4, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_c"]
+size = Vector3(3, 8, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_a"]
+size = Vector3(4, 6, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_b"]
+size = Vector3(5, 4, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c"]
+size = Vector3(3, 8, 3)
+
+[node name="TabingIlogTest" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.7986, -0.4397, 0.4114, 0, 0.6845, 0.729, -0.6018, -0.5821, 0.5466, 0, 10, 0)
+shadow_enabled = true
+light_energy = 1.0
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="Buildings" type="Node3D" parent="."]
+
+[node name="BuildingA" type="StaticBody3D" parent="Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3, 6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingA"]
+mesh = SubResource("BoxMesh_a")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingA"]
+shape = SubResource("BoxShape3D_a")
+
+[node name="BuildingB" type="StaticBody3D" parent="Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 2, 4)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingB"]
+mesh = SubResource("BoxMesh_b")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingB"]
+shape = SubResource("BoxShape3D_b")
+
+[node name="BuildingC" type="StaticBody3D" parent="Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 4, -12)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingC"]
+mesh = SubResource("BoxMesh_c")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingC"]
+shape = SubResource("BoxShape3D_c")
+
+[node name="BuildingD" type="StaticBody3D" parent="Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 3, -10)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Buildings/BuildingD"]
+mesh = SubResource("BoxMesh_a")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Buildings/BuildingD"]
+shape = SubResource("BoxShape3D_a")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+
+[node name="FollowCamera" parent="." instance=ExtResource("2_camera")]
+target_path = NodePath("../Player")
