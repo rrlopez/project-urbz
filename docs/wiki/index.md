@@ -6,3 +6,6 @@
 - decisions/ — ADRs
 - reference/commands.md, reference/godot-api-notes.md — verified facts
 - systems/ — spec cards (added in Phase 3)
+- systems/input-controls.md — movement, interaction, InputMap actions
+- systems/clock-calendar.md — game clock, day/season, lighting
+- systems/needs.md — six needs, decay, critical states (data template OPEN)
