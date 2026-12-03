@@ -20,6 +20,8 @@ EventBus="*res://scripts/core/event_bus.gd"
 GameClock="*res://scripts/core/game_clock.gd"
 Needs="*res://scripts/needs/needs_system.gd"
 GameState="*res://scripts/core/game_state.gd"
+ConditionEvaluator="*res://scripts/core/condition_evaluator.gd"
+EffectRunner="*res://scripts/core/effect_runner.gd"
 InputDevice="*res://scripts/core/input_device.gd"
 
 [editor_plugins]

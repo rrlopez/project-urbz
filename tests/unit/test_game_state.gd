@@ -1,0 +1,78 @@
+extends GutTest
+
+var _state: GameStateAutoload
+
+func before_each() -> void:
+	_state = GameStateAutoload.new()
+	add_child_autofree(_state)
+
+func test_set_flag_and_has_flag() -> void:
+	assert_false(_state.has_flag("met_kapitan_gar"))
+	_state.set_flag("met_kapitan_gar")
+	assert_true(_state.has_flag("met_kapitan_gar"))
+
+func test_set_flag_can_clear() -> void:
+	_state.set_flag("met_kapitan_gar", true)
+	_state.set_flag("met_kapitan_gar", false)
+	assert_false(_state.has_flag("met_kapitan_gar"))
+
+func test_set_flag_emits_flag_set() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.set_flag("gar_exposed")
+	assert_signal_emitted_with_parameters(get_node("/root/EventBus"), "flag_set", ["gar_exposed", true])
+
+func test_add_item_and_item_count() -> void:
+	_state.add_item("stamped_clearance", 2)
+	assert_eq(_state.item_count("stamped_clearance"), 2)
+	_state.add_item("stamped_clearance", 1)
+	assert_eq(_state.item_count("stamped_clearance"), 3)
+
+func test_add_item_floors_at_zero() -> void:
+	_state.add_item("stamped_clearance", 1)
+	_state.add_item("stamped_clearance", -5)
+	assert_eq(_state.item_count("stamped_clearance"), 0)
+
+func test_get_faction_default_zero() -> void:
+	assert_eq(_state.get_faction("residents"), 0)
+	_state.factions["residents"] = 10
+	assert_eq(_state.get_faction("residents"), 10)
+
+func test_set_city_and_get_city() -> void:
+	_state.set_city("flood_readiness", 40.0)
+	assert_eq(_state.get_city("flood_readiness"), 40.0)
+
+func test_set_city_emits_city_var_changed() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.set_city("flood_readiness", 40.0)
+	assert_signal_emitted_with_parameters(get_node("/root/EventBus"), "city_var_changed", ["flood_readiness", 40.0])
+
+func test_next_roll_is_reproducible_after_reset_with_same_seed() -> void:
+	_state.rng_seed = 42
+	var first: float = _state.next_roll()
+	var second: float = _state.next_roll()
+	_state.reset()
+	_state.rng_seed = 42
+	var first_again: float = _state.next_roll()
+	var second_again: float = _state.next_roll()
+	assert_eq(first, first_again)
+	assert_eq(second, second_again)
+	assert_ne(first, second)
+
+func test_reset_clears_all_state() -> void:
+	_state.set_flag("some_flag")
+	_state.add_item("item_a", 2)
+	_state.trust = 5
+	_state.influence = 5
+	_state.factions["residents"] = 10
+	_state.city["flood_readiness"] = 40.0
+	_state.clues["some_clue"] = true
+	_state.next_roll()
+	_state.reset()
+	assert_false(_state.has_flag("some_flag"))
+	assert_eq(_state.item_count("item_a"), 0)
+	assert_eq(_state.trust, 0)
+	assert_eq(_state.influence, 0)
+	assert_eq(_state.get_faction("residents"), 0)
+	assert_eq(_state.get_city("flood_readiness"), 0.0)
+	assert_true(_state.clues.is_empty())
+	assert_eq(_state.roll_counter, 0)

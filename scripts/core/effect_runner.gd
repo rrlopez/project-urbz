@@ -1,0 +1,73 @@
+class_name EffectRunnerAutoload
+extends Node
+## Autoload. Runs the shared effect language (data templates section 2,
+## extended by 18.4): an ordered Array of single-key effect Dictionaries.
+## Effects for systems not built yet are stubbed (printed + EventBus.effect_stubbed)
+## instead of erroring, so content can reference them before the system exists.
+
+## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
+const STUBBED_KEYS: PackedStringArray = [
+	"trait_delta", "relationship_delta", "add_debt", "start_quest", "set_quest_state",
+	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
+	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
+	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
+	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
+]
+
+## Runs every effect in effects, in order.
+func run(effects: Array) -> void:
+	for effect_variant in effects:
+		run_one(effect_variant as Dictionary)
+
+## Runs a single single-key effect Dictionary (e.g. {"set_flag": "x"}).
+func run_one(effect: Dictionary) -> void:
+	if effect.is_empty():
+		return
+	var key: String = String(effect.keys()[0])
+	var payload: Variant = effect[key]
+	match key:
+		"set_flag":
+			get_node("/root/GameState").set_flag(String(payload))
+		"add_trust":
+			var state: Node = get_node("/root/GameState")
+			state.trust += int(payload)
+		"add_influence":
+			var state2: Node = get_node("/root/GameState")
+			state2.influence += int(payload)
+		"faction_delta":
+			_apply_faction_delta(payload as Dictionary)
+		"city_delta":
+			_apply_city_delta(payload as Dictionary)
+		"give_item":
+			_apply_give_item(payload as Dictionary)
+		"add_clue":
+			get_node("/root/GameState").clues[String(payload)] = true
+		_:
+			if STUBBED_KEYS.has(key):
+				_stub(key, payload)
+			else:
+				push_warning("[EffectRunner] unknown effect key: %s" % key)
+
+## `faction_delta`: {"id": ..., "amount": n} adds amount to that faction's standing.
+func _apply_faction_delta(payload: Dictionary) -> void:
+	var state: Node = get_node("/root/GameState")
+	var id: String = String(payload.get("id", ""))
+	var amount: int = int(payload.get("amount", 0))
+	state.factions[id] = state.get_faction(id) + amount
+
+## `city_delta`: {"var": ..., "amount": n} adds amount to that city variable.
+func _apply_city_delta(payload: Dictionary) -> void:
+	var state: Node = get_node("/root/GameState")
+	var var_id: String = String(payload.get("var", ""))
+	var amount: float = float(payload.get("amount", 0.0))
+	state.set_city(var_id, state.get_city(var_id) + amount)
+
+## `give_item`: {"id": ..., "qty": n} adds qty of the item to the inventory.
+func _apply_give_item(payload: Dictionary) -> void:
+	var state: Node = get_node("/root/GameState")
+	state.add_item(String(payload.get("id", "")), int(payload.get("qty", 0)))
+
+## Prints a placeholder for a not-yet-built effect and notifies EventBus; never errors.
+func _stub(key: String, payload: Variant) -> void:
+	print("[EffectRunner] STUB %s: %s (system not built yet)" % [key, payload])
+	get_node("/root/EventBus").effect_stubbed.emit(key)

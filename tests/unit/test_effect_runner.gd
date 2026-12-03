@@ -1,0 +1,118 @@
+extends GutTest
+
+var _runner: Node
+var _state: Node
+
+func before_each() -> void:
+	_runner = get_node("/root/EffectRunner")
+	_state = get_node("/root/GameState")
+	_state.reset()
+
+func after_each() -> void:
+	_state.reset()
+
+func test_set_flag_effect() -> void:
+	_runner.run_one({"set_flag": "store_saved_from_demolition"})
+	assert_true(_state.has_flag("store_saved_from_demolition"))
+
+func test_add_trust_effect() -> void:
+	_runner.run_one({"add_trust": 5})
+	assert_eq(_state.trust, 5)
+
+func test_add_influence_effect() -> void:
+	_runner.run_one({"add_influence": -2})
+	assert_eq(_state.influence, -2)
+
+func test_faction_delta_effect() -> void:
+	_runner.run_one({"faction_delta": {"id": "residents", "amount": 10}})
+	assert_eq(_state.get_faction("residents"), 10)
+	_runner.run_one({"faction_delta": {"id": "residents", "amount": 5}})
+	assert_eq(_state.get_faction("residents"), 15)
+
+func test_city_delta_effect() -> void:
+	_runner.run_one({"city_delta": {"var": "community_cohesion", "amount": 3}})
+	assert_eq(_state.get_city("community_cohesion"), 3.0)
+
+func test_give_item_effect() -> void:
+	_runner.run_one({"give_item": {"id": "stamped_clearance", "qty": 1}})
+	assert_eq(_state.item_count("stamped_clearance"), 1)
+
+func test_add_clue_effect() -> void:
+	_runner.run_one({"add_clue": "name_on_list"})
+	assert_true(_state.clues.has("name_on_list"))
+
+func test_run_applies_effects_in_order() -> void:
+	_runner.run([
+		{"set_flag": "store_saved_from_demolition"},
+		{"add_trust": 5},
+		{"add_influence": -2},
+	])
+	assert_true(_state.has_flag("store_saved_from_demolition"))
+	assert_eq(_state.trust, 5)
+	assert_eq(_state.influence, -2)
+
+func test_stub_keys_run_without_error() -> void:
+	var stub_effects: Array = [
+		{"trait_delta": {"npc": "dante_lucero", "trait": "bold", "amount": 0.2}},
+		{"relationship_delta": {"npc": "lola_pacing", "amount": 10}},
+		{"add_debt": {"direction": "owed_to_player", "npc": "dante_lucero", "size": "small"}},
+		{"start_quest": "bullying_court"},
+		{"set_quest_state": {"id": "bullying_court", "state": "done"}},
+		{"set_npc_state": {"npc": "kapitan_gar", "state": "hidden"}},
+		{"move_npc_home": {"npc": "lola_pacing", "location": "resettlement_site_north"}},
+		{"spawn_npc": "new_vendor_a"},
+		{"add_schedule_override": {"npc": "lola_pacing", "override_id": "late_night_open"}},
+		{"start_rumor": "rumor_gar_took_money"},
+		{"play_event": "barangay_meeting"},
+		{"unlock_district": "palengke_row"},
+		{"unlock_service": "jeepney_fast_travel"},
+		{"add_skill_xp": {"skill": "cooking", "amount": 12}},
+		{"add_stat": {"stat": "tapang", "amount": 1}},
+		{"set_skill_level": {"skill": "cooking", "level": 3}},
+		{"add_growth_points": 1},
+		{"add_perk": "lutong_bahay"},
+		{"start_job": {"id": "carinderia_dishwasher"}},
+		{"promote_job": {"track": "food_service"}},
+		{"quit_job": {"track": "food_service"}},
+		{"fire_from_job": {"track": "food_service", "reason_key": "job.fired.late"}},
+		{"add_job_performance": {"job": "carinderia_cook", "amount": 5}},
+		{"add_title": "suki_ng_palengke"},
+		{"add_pesos": 120},
+	]
+	_runner.run(stub_effects)
+	pass_test("all stub effects ran without error")
+
+func test_stub_key_emits_effect_stubbed() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_runner.run_one({"add_pesos": 50})
+	assert_signal_emitted_with_parameters(get_node("/root/EventBus"), "effect_stubbed", ["add_pesos"])
+
+func test_unknown_key_push_warns_without_error() -> void:
+	_runner.run_one({"totally_unknown_effect": 1})
+	pass_test("unknown effect key did not error")
+
+func test_check_success_vs_fail_forward_with_forced_roll() -> void:
+	var evaluator: Node = get_node("/root/ConditionEvaluator")
+	_state.rng_seed = 1
+	var success_check: Dictionary = {
+		"id": "forced_success",
+		"skill": "bureaucracy",
+		"stat": "diskarte",
+		"difficulty": -100,
+		"success": [{"add_clue": "success_clue"}],
+		"fail_forward": [{"add_clue": "fail_clue"}],
+	}
+	assert_true(evaluator.run_check(success_check, 0, 0))
+	assert_true(_state.clues.has("success_clue"))
+	_state.reset()
+	var fail_check: Dictionary = {
+		"id": "forced_fail",
+		"skill": "bureaucracy",
+		"stat": "diskarte",
+		"difficulty": 100,
+		"success": [{"add_clue": "success_clue"}],
+		"fail_forward": [{"add_clue": "fail_clue"}],
+	}
+	assert_false(evaluator.run_check(fail_check, 0, 0))
+	assert_true(_state.clues.has("fail_clue"))
+	assert_false(_state.clues.has("success_clue"))

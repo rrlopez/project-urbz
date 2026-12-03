@@ -32,3 +32,10 @@ signal need_changed(need_id: String, value: float)
 signal need_critical_changed(need_id: String, is_critical: bool)
 ## Emitted by ActionRunner on action finish, once per needs[] entry, requesting Needs apply it.
 signal need_delta_requested(need_id: String, amount: float)
+
+## Emitted by GameState when a world flag is set or cleared via set_flag.
+signal flag_set(flag_id: String, value: bool)
+## Emitted by GameState when a city variable changes via set_city.
+signal city_var_changed(var_id: String, value: float)
+## Emitted by EffectRunner when an effect key has no live handler yet (system not built).
+signal effect_stubbed(effect_key: String)
