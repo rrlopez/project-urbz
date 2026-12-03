@@ -1,13 +1,13 @@
 # Status
 
 ## Current step
-Bootstrap Phase 1
+Bootstrap Phase 2 done
 
 ## Last completed
-Phase 1 scaffold (memory, agents, skills, hooks)
+Phase 2: Godot 4.7.stable project scaffolded, InputMap actions set via engine script, 3 autoload stubs registered, GUT v9.7.1 installed and running headlessly, check_all.sh passes with a real syntax check and a real test.
 
 ## Next
-Phase 2: Godot project and verified commands
+Phase 3: build spec cards (docs/wiki/systems/) in batches.
 
 ## Known issues
 None yet.
