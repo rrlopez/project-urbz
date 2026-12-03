@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/input_debug_overlay.gd" id="1_overlay"]
+
+[node name="InputDebugOverlay" type="CanvasLayer"]
+script = ExtResource("1_overlay")
+
+[node name="Label" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 420.0
+offset_bottom = 220.0
+text = "Device: Keyboard/Mouse
+Active actions:"

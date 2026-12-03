@@ -1,7 +1,8 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/player_placeholder.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/objects/follow_camera.tscn" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/districts/tabing_ilog_test.gd" id="3_script"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -35,6 +36,7 @@ size = Vector3(5, 4, 3)
 size = Vector3(3, 8, 3)
 
 [node name="TabingIlogTest" type="Node3D"]
+script = ExtResource("3_script")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_1")
@@ -92,6 +94,7 @@ mesh = SubResource("BoxMesh_a")
 shape = SubResource("BoxShape3D_a")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
+camera_path = NodePath("../FollowCamera")
 
 [node name="FollowCamera" parent="." instance=ExtResource("2_camera")]
 target_path = NodePath("../Player")

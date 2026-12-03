@@ -40,12 +40,18 @@ move_up, move_down, move_left, move_right, run, interact, secondary, cancel, not
 | Time slower/faster | - / = | D-pad left/right |
 
 ## Interfaces
-- Autoload: `InputDevice` (stub, Phase 2) — TBD: glyph lookup, device-change signal.
-- Signal: TBD (device changed, interactable highlighted).
-- Functions: TBD.
+- Autoload: `InputDevice` (scripts/core/input_device.gd, `class_name InputDeviceAutoload`) — classifies keyboard/mouse vs controller input (`classify_event()`, static/pure), tracks last-used device (`set_device()`), emits `EventBus.input_device_changed(device)` only on actual change. Joypad motion dead zone / device-switch threshold: 0.2.
+- Signal: `EventBus.input_device_changed(device: int)` (scripts/core/event_bus.gd). Glyph lookup and interactable-highlight signal: TBD (Step 3).
+- Movement math: scripts/player/movement_math.gd (`MovementMath`, pure static functions) — `camera_relative_direction()`, `apply_deadzone()`, `approach_velocity()`.
+- Player: scripts/player/player_controller.gd (`PlayerController`, CharacterBody3D) — reads tuning from `resources/movement_tuning.tres` (`scripts/resources/movement_tuning.gd`: walk_speed 3.5, run_speed 6.0, acceleration 20.0, deceleration 25.0; placeholders, tune in playtest), run is a hold modifier, gravity + move_and_slide for soft wall/prop collision.
+- Debug overlay: scripts/ui/input_debug_overlay.gd + scenes/ui/input_debug_overlay.tscn, toggled by new `debug_toggle` action (F2, keyboard only), instantiated only when `OS.is_debug_build()` is true (wired in scripts/districts/tabing_ilog_test.gd).
+- New InputMap actions this step: `debug_toggle` (F2), `tab_previous` (Q / LB), `tab_next` (R / RB).
+- Known note: `cancel` and `pause` both bind to Esc; arbitration (menu consumes `cancel` first) is deferred until menus exist.
 
 ## Required tests
-- InputMap actions exist and are bound as above (setup script test).
+- InputMap actions exist and are bound as above (tests/unit/test_input_map.gd).
+- Movement math: camera-relative direction (verified against follow_camera.gd's forward convention), dead zone, accel/decel (tests/unit/test_movement_math.gd).
+- InputDevice: device classification and change-signal emission, including no signal on repeat (tests/unit/test_input_device.gd).
 - TBD: interactable-detection radius test; focus-navigation test per menu once built.
 
 ## Source refs
