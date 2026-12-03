@@ -35,6 +35,7 @@ func _ready() -> void:
 	event_bus.minute_changed.connect(_on_minute_changed)
 	event_bus.day_type_changed.connect(_on_day_type_changed)
 	event_bus.debug_npc_activity_toggled.connect(_on_debug_npc_activity_toggled)
+	event_bus.npc_bark.connect(_on_npc_bark)
 
 ## Instantiates every data/npcs NPC whose home_location belongs to
 ## district_id as a child of root, at its current expected block location
@@ -55,6 +56,7 @@ func spawn_district(root: Node, district_id: String) -> void:
 		npc.name = npc_id
 		root.add_child(npc)
 		npc.set_display_name(String(npc_data.get("display_name", npc_id)))
+		npc.set_npc_id(npc_id)
 		_npcs[npc_id] = npc
 		_update_npc(npc_id, true)
 
@@ -113,6 +115,16 @@ func _on_debug_npc_activity_toggled(visible: bool) -> void:
 	for npc_variant in _npcs.values():
 		if is_instance_valid(npc_variant):
 			(npc_variant as NpcCharacter).set_activity_label_visible(visible)
+
+## Handler for EventBus.npc_bark: shows the resolved bark line above npc_id's
+## head for ~4s (Decision 4), if it's currently spawned (owns the NpcCharacter
+## BarkDirector itself has no scene reference to).
+func _on_npc_bark(npc_id: String, text_key: String) -> void:
+	var npc_variant: Variant = _npcs.get(npc_id)
+	if not is_instance_valid(npc_variant):
+		return
+	var npc: NpcCharacter = npc_variant
+	npc.show_bark(ObjectLoader.get_text(text_key), 4.0)
 
 ## Recomputes npc_id's active schedule block for the current clock time,
 ## emits npc_block_changed on an actual change, and (only when npc_id belongs

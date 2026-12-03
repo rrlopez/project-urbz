@@ -49,3 +49,16 @@ signal debug_teleport_requested(location_id: String)
 signal npc_block_changed(npc_id: String, location_id: String, activity: String)
 ## Emitted by DebugPanel's NPC-activity-text toggle button.
 signal debug_npc_activity_toggled(visible: bool)
+
+## Emitted by InteractionDetector when the player presses "interact" on an NPC's TalkArea.
+signal npc_talk_requested(npc_id: String)
+## Emitted by DialogueRunner.start() once a dialogue begins.
+signal dialogue_started(dialogue_id: String)
+## Emitted by DialogueRunner whenever the current node's resolved text/choices change.
+signal dialogue_line_shown(speaker_id: String, text: String, choices: Array)
+## Emitted by DialogueRunner.choose() with the chosen choice's index.
+signal dialogue_choice_made(index: int)
+## Emitted by DialogueRunner.end() when a dialogue closes.
+signal dialogue_ended(dialogue_id: String)
+## Emitted by BarkDirector when a spawned NPC's picked bark line is ready to show.
+signal npc_bark(npc_id: String, text_key: String)

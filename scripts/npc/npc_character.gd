@@ -12,13 +12,44 @@ const GRAVITY: float = 9.8
 @onready var _nav_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var _name_label: Label3D = $NameLabel3D
 @onready var _activity_label: Label3D = $ActivityLabel3D
+@onready var _talk_area: TalkArea = $TalkArea
+@onready var _bark_label: Label3D = $BarkLabel3D
+
+var _display_name: String = ""
+var _bark_token: int = 0
 
 func _ready() -> void:
 	_activity_label.visible = false
+	_bark_label.visible = false
 
 ## Sets the NPC's display name (shown on the always-visible Label3D above its head).
 func set_display_name(text: String) -> void:
+	_display_name = text
 	_name_label.text = text
+
+## Returns the display name set via set_display_name (used by TalkArea.get_display_name()
+## and DialogueBox's speaker label).
+func get_display_name() -> String:
+	return _display_name
+
+## Sets this NPC's data id on its TalkArea child, so InteractionDetector's "interact"
+## handler knows which dialogue/bark data to use (NpcDirector.spawn_district).
+func set_npc_id(id: String) -> void:
+	_talk_area.npc_id = id
+
+## Shows an ambient bark line above the NPC's head for `seconds`, then hides it (unless
+## a newer show_bark call has already replaced it, tracked via _bark_token).
+func show_bark(text: String, seconds: float) -> void:
+	_bark_token += 1
+	var token: int = _bark_token
+	_bark_label.text = text
+	_bark_label.visible = true
+	get_tree().create_timer(seconds).timeout.connect(_on_bark_timeout.bind(token))
+
+## Hides the bark label, unless a newer bark has already started (stale timer no-op).
+func _on_bark_timeout(token: int) -> void:
+	if token == _bark_token:
+		_bark_label.visible = false
 
 ## Sets a new walk target; _physics_process paths toward it via NavigationAgent3D.
 func set_target(world_pos: Vector3) -> void:

@@ -1,0 +1,21 @@
+{
+  "id": "jun_jun_pacheco_intro",
+  "speaker": "jun_jun_pacheco",
+  "start": "greeting",
+  "nodes": {
+    "greeting": {
+      "variants": [
+        { "when": { "not_flag": "met_jun_jun_pacheco" }, "text_key": "junjun.intro.first", "next": "menu" },
+        { "when": {}, "text_key": "junjun.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "junjun.menu",
+      "choices": [
+        { "text_key": "pc.ask_route", "effects": [ { "set_flag": "met_jun_jun_pacheco" } ], "end": true },
+        { "text_key": "pc.offer_tip", "effects": [ { "relationship_delta": { "npc": "jun_jun_pacheco", "amount": 5 } } ], "end": true },
+        { "text_key": "pc.leave", "end": true }
+      ]
+    }
+  }
+}

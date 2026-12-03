@@ -46,6 +46,8 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _current_target == null:
 		return
+	if get_node("/root/DialogueRunner").is_open:
+		return
 	if event.is_action_pressed("interact"):
 		_on_interact_pressed()
 
@@ -69,8 +71,12 @@ func _set_target(new_target: Node) -> void:
 	get_node("/root/EventBus").interact_target_changed.emit(_current_target)
 
 ## Starts the target's default action directly when it has exactly one action,
-## otherwise asks the action list menu to open via EventBus.
+## otherwise asks the action list menu to open via EventBus; for an NPC's
+## TalkArea (group "interactable_npc"), emits EventBus.npc_talk_requested instead.
 func _on_interact_pressed() -> void:
+	if _current_target.is_in_group("interactable_npc"):
+		get_node("/root/EventBus").npc_talk_requested.emit(String(_current_target.get("npc_id")))
+		return
 	if not (_current_target is Interactable):
 		return
 	var interactable: Interactable = _current_target as Interactable

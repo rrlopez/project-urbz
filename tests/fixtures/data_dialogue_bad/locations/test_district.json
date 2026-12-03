@@ -1,0 +1,7 @@
+{
+  "id": "test_district",
+  "district": "test_district",
+  "locations": [
+    { "id": "test_location", "name_key": "test.greeting", "tags": [], "anchors": ["spot"] }
+  ]
+}

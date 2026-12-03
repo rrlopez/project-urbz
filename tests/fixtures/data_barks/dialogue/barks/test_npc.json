@@ -1,0 +1,6 @@
+{
+  "npc": "test_npc",
+  "barks": [
+    { "when": {}, "lines": ["bark.test.01"], "cooldown_min": 30 }
+  ]
+}

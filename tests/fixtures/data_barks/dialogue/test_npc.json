@@ -1,0 +1,6 @@
+{
+  "id": "test_npc",
+  "speaker": "test_npc",
+  "start": "greeting",
+  "nodes": { "greeting": { "text_key": "test.greeting", "end": true } }
+}

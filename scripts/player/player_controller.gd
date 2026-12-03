@@ -21,6 +21,7 @@ var speed_multiplier: float = 1.0
 var _camera: Node3D
 
 func _ready() -> void:
+	add_to_group("player")
 	if not camera_path.is_empty():
 		_camera = get_node(camera_path) as Node3D
 	if tuning == null:

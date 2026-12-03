@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/npc/npc_character.gd" id="1_character"]
+[ext_resource type="Script" path="res://scripts/npc/talk_area.gd" id="2_talk_area"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_1"]
 radius = 0.35
@@ -9,6 +10,9 @@ height = 1.6
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 radius = 0.35
 height = 1.6
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_talk"]
+radius = 1.0
 
 [node name="Npc" type="CharacterBody3D"]
 collision_layer = 0
@@ -36,3 +40,19 @@ billboard = 1
 no_depth_test = true
 modulate = Color(1, 0.9, 0.4, 1)
 text = ""
+
+[node name="BarkLabel3D" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+billboard = 1
+no_depth_test = true
+modulate = Color(0.6, 1, 0.9, 1)
+text = ""
+
+[node name="TalkArea" type="Area3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_talk_area")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TalkArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("SphereShape3D_talk")

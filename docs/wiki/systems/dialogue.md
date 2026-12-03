@@ -27,10 +27,14 @@ Barks, `/data/dialogue/barks/<npc>.json` (section 7): `{ "npc", "barks": [ { "wh
 - Demonstration case (Step 10): intro dialogue for Lola Pacing and Jun-Jun, sample voice warm/sarcastic/funny, one choice sets a flag, one choice changes a relationship value.
 
 ## Interfaces
-- System: dialogue runner (TBD name) — not yet created.
+- Autoload `DialogueRunner` (scripts/dialogue/dialogue_runner.gd): `start(dialogue_id)`, `choose(index)`, `continue_dialogue()`, `end()`. Locks player input (group `"player"` on PlayerController) and pauses GameClock while open, restoring the prior pause state on end. `cancel` ends from any node, not just `end: true`. Wires choice `requires`/conditions through `ConditionEvaluator` and `effects` through `EffectRunner`; `relationship_delta` remains `EffectRunner`'s pre-existing stub until Step 12.
+- Autoload `BarkDirector` (scripts/dialogue/bark_director.gd): per-minute, picks a bark for each active-district NPC via `BarkLogic` + `GameState.next_roll()`, emits `EventBus.npc_bark(npc_id, text_key)`; `NpcDirector` shows it via `NpcCharacter.show_bark()` (~4s, Label3D).
+- Pure logic: `DialogueLogic` (scripts/dialogue/dialogue_logic.gd) `resolve_node()`/`visible_choices()`/`resolve_text()`; `BarkLogic` (scripts/dialogue/bark_logic.gd) `pick_bark()`/`is_ready()` — both static, matcher/callable injected like `ScheduleResolver`.
+- NPC talk entry point: `TalkArea` (scripts/npc/talk_area.gd, Area3D child of the NPC scene, group `interactable_npc`) → `interaction_detector.gd` emits `EventBus.npc_talk_requested(npc_id)` instead of the action-list path; ignored while `DialogueRunner.is_open`.
+- UI: `scripts/ui/dialogue_box.gd` + `scenes/ui/dialogue_box.tscn` — speaker/text/choice buttons, focus-navigable; choices also take keyboard 1-4 (InputMap `dialogue_choice_1..4`) and controller X/Y/LB/RB while open (no permanent rebind).
 - Localization: `/data/text/en.json`.
-- Uses: `ConditionEvaluator`, `EffectRunner`.
-- Functions: TBD.
+- Data: `DataRegistry` routes `dialogue/barks/*` to its own `barks` type (avoids id collision with `dialogue`). Schema validated in both `tools/validate_data.py` and `DataValidator`.
+- EventBus signals: `npc_talk_requested`, `dialogue_started`, `dialogue_line_shown`, `dialogue_choice_made`, `dialogue_ended`, `npc_bark`.
 
 ## Required tests
 - Can talk to both demo NPCs (Lola Pacing, Jun-Jun); choices appear and apply their effects (flag set, relationship change).

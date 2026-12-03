@@ -85,10 +85,15 @@ func _process_file(path: String, data_root: String) -> void:
 		return
 	_index_entry(type, path, parsed)
 
-## Returns the first folder name under data_root for a given file path.
+## Returns the first folder name under data_root for a given file path, except
+## dialogue/barks/*.json files, which index under type "barks" instead of
+## "dialogue" so a bark file's filename-derived key (its npc id) can never
+## collide with a dialogue id in the same bucket.
 func _type_for_path(path: String, data_root: String) -> String:
 	var prefix: String = data_root.trim_suffix("/") + "/"
 	var relative: String = path.trim_prefix(prefix)
+	if relative.begins_with("dialogue/barks/"):
+		return "barks"
 	var parts: PackedStringArray = relative.split("/")
 	return parts[0] if parts.size() > 0 else ""
 

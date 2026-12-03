@@ -1,13 +1,13 @@
 # Status
 
 ## Current step
-Prompt sequence Step 9 done (NPC basics and schedules).
+Prompt sequence Step 10 done (Dialogue system).
 
 ## Last completed
-Step 9: Five JSON-driven NPCs (lola_pacing, jun_jun_pacheco, kapitan_gar, sol_camacho, ka_dencio) in data/npcs/, each with weekday/weekend schedules across the six Tabing-Ilog locations. ScheduleResolver (pure static) finds the active block for a day type/minute, with override priority (`replace_day_type` wins whole day, `add_blocks` layers on top, unmatched ignored) via ConditionEvaluator. NpcDirector autoload (after LocationService) spawns NpcCharacter (CharacterBody3D + NavigationAgent3D) scenes, walks NPCs in the active district each minute, and only tracks an expected location (snap on activation) for others. Large clock jumps snap instead of walk (burst-counts minute_changed calls per frame against a threshold, since GameClock emits one signal per in-game minute with no collapsed-delta form). F1 debug panel toggle shows floating Label3D activity text per NPC via EventBus signals. NPC schema validated in both tools/validate_data.py and DataValidator. check_all.sh passes (238/238 tests, up from 205). Reviewer found no blocking issues (one cosmetic doc-formatting slip in godot-api-notes.md, fixed).
+Step 10: Node-based dialogue (DialogueLogic/BarkLogic pure static, matcher injected like ScheduleResolver) driven by DialogueRunner and BarkDirector autoloads. Walking up to an NPC and pressing interact now opens dialogue (NPC TalkArea + `interactable_npc` group, routed via interaction_detector); DialogueRunner locks player input and pauses GameClock while open (restoring prior pause state on end), and `cancel` can exit from any node. Choices show/hide by `requires` and run `effects` through the existing ConditionEvaluator/EffectRunner; `relationship_delta` stays the pre-existing stub (real values land in Step 12). Barks pick a random matching line via GameState.next_roll() and show ~4s above the NPC (Label3D). Dialogue UI (dialogue_box.tscn) is focus-navigable; choices also take keyboard 1-4 and controller X/Y/LB/RB while open, with no permanent InputMap rebind. Demo content: lola_pacing_intro and jun_jun_pacheco_intro (warm/sarcastic/funny, one flag-setting choice, one relationship choice each) plus bark files, localized via data/text/en.json. Dialogue/bark schema validated in both tools/validate_data.py and DataValidator; DataRegistry routes `dialogue/barks/*` to its own `barks` type to avoid id collisions. check_all.sh passes (270/270 tests, up from 238). First implementer run was cut off by a rate limit mid-task; a second run verified and continued from its partial work (fixed one real bug: incomplete test fixtures under tests/fixtures/data_barks/). Reviewer found no blocking issues.
 
 ## Next
-Prompt 10 (Dialogue system) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
+Prompt 11 (Reputation, factions and Kuwaderno) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
 
 ## Known issues
 None yet.

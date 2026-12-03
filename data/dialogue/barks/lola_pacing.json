@@ -1,0 +1,7 @@
+{
+  "npc": "lola_pacing",
+  "barks": [
+    { "when": { "time_between": ["05:30", "08:00"] }, "lines": ["bark.lola.morning.01"], "cooldown_min": 60 },
+    { "when": {}, "lines": ["bark.lola.ambient.01", "bark.lola.ambient.02"], "cooldown_min": 45 }
+  ]
+}

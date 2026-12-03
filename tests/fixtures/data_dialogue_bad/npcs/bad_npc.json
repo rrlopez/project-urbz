@@ -1,0 +1,7 @@
+{
+  "id": "bad_npc",
+  "display_name": "Bad Npc",
+  "tier": "minor",
+  "faction": "residents",
+  "home_location": "test_location"
+}

@@ -15,12 +15,26 @@ RULES_DIR = DATA_DIR / "rules"
 ITEMS_DIR = DATA_DIR / "items"
 LOCATIONS_DIR = DATA_DIR / "locations"
 NPCS_DIR = DATA_DIR / "npcs"
+DIALOGUE_DIR = DATA_DIR / "dialogue"
+BARKS_DIR = DATA_DIR / "dialogue" / "barks"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
 SNAKE_CASE_RE = __import__("re").compile(r"^[a-z][a-z0-9_]*$")
 HHMM_RE = __import__("re").compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
 DAY_TYPES = {
     "weekday", "weekend", "payday", "fiesta",
     "typhoon_warning", "typhoon_landfall", "election_week", "brownout",
+}
+# Effect keys with a live handler in EffectRunnerAutoload (scripts/core/effect_runner.gd).
+KNOWN_EFFECT_KEYS = {
+    "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
+}
+# Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
+STUBBED_EFFECT_KEYS = {
+    "trait_delta", "relationship_delta", "add_debt", "start_quest", "set_quest_state",
+    "set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
+    "play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
+    "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
+    "quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 }
 
 
@@ -288,6 +302,162 @@ def validate_npc(path: Path, payload: object, text_keys: set[str], location_ids:
     return errors
 
 
+def load_npc_ids() -> set[str]:
+    """Collects every data/npcs/<id>.json id (falls back to filename stem)."""
+    ids: set[str] = set()
+    if not NPCS_DIR.exists():
+        return ids
+    for path in NPCS_DIR.glob("*.json"):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            ids.add(payload.get("id") or path.stem)
+    return ids
+
+
+def validate_dialogue_branch(
+    path: Path, field_prefix: str, branch: object, nodes: dict, text_keys: set[str], is_variant: bool
+) -> list[str]:
+    """Checks one node/variant branch (data_templates.md section 7): required
+    text_key (must resolve), and either a non-empty choices[] (node-only) or
+    exactly one of next (must resolve in nodes)/end."""
+    errors: list[str] = []
+    if not isinstance(branch, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    text_key = branch.get("text_key")
+    if not text_key:
+        errors.append(f"{path}: {field_prefix}.text_key missing required field")
+    elif text_keys and text_key not in text_keys:
+        errors.append(f"{path}: {field_prefix}.text_key '{text_key}' not found in {TEXT_EN_PATH}")
+    choices = branch.get("choices")
+    has_choices = isinstance(choices, list) and len(choices) > 0
+    if not is_variant and has_choices:
+        for i, choice in enumerate(choices):
+            errors.extend(validate_dialogue_choice(path, f"{field_prefix}.choices[{i}]", choice, nodes, text_keys))
+        return errors
+    has_next = "next" in branch
+    has_end = bool(branch.get("end", False))
+    if has_next == has_end:
+        errors.append(f"{path}: {field_prefix} must have exactly one of next or end")
+    elif has_next and branch.get("next") not in nodes:
+        errors.append(f"{path}: {field_prefix}.next '{branch.get('next')}' not found in nodes")
+    return errors
+
+
+def validate_dialogue_choice(path: Path, field_prefix: str, choice: object, nodes: dict, text_keys: set[str]) -> list[str]:
+    """Checks one choice (data_templates.md section 7): required text_key
+    (must resolve), exactly one of next (must resolve in nodes)/end, and every
+    effects[] key is known or stubbed."""
+    errors: list[str] = []
+    if not isinstance(choice, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    text_key = choice.get("text_key")
+    if not text_key:
+        errors.append(f"{path}: {field_prefix}.text_key missing required field")
+    elif text_keys and text_key not in text_keys:
+        errors.append(f"{path}: {field_prefix}.text_key '{text_key}' not found in {TEXT_EN_PATH}")
+    has_next = "next" in choice
+    has_end = bool(choice.get("end", False))
+    if has_next == has_end:
+        errors.append(f"{path}: {field_prefix} must have exactly one of next or end")
+    elif has_next and choice.get("next") not in nodes:
+        errors.append(f"{path}: {field_prefix}.next '{choice.get('next')}' not found in nodes")
+    for effect in choice.get("effects", []) or []:
+        if not isinstance(effect, dict) or not effect:
+            continue
+        key = next(iter(effect.keys()))
+        if key not in KNOWN_EFFECT_KEYS and key not in STUBBED_EFFECT_KEYS:
+            errors.append(f"{path}: {field_prefix}.effects unknown effect key '{key}'")
+    return errors
+
+
+def validate_dialogue(path: Path, payload: object, text_keys: set[str], npc_ids: set[str]) -> list[str]:
+    """Checks data/dialogue/<id>.json against data_templates.md section 7: id
+    matches the filename and is snake_case, speaker present in data/npcs,
+    start resolves in nodes, and every node (plain or variants[]) via
+    validate_dialogue_branch."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: dialogue root must be a JSON object")
+        return errors
+    dialogue_id = payload.get("id")
+    if not dialogue_id:
+        errors.append(f"{path}: missing required field 'id'")
+    else:
+        if dialogue_id != path.stem:
+            errors.append(f"{path}: id '{dialogue_id}' does not match filename '{path.stem}'")
+        if not SNAKE_CASE_RE.match(dialogue_id):
+            errors.append(f"{path}: id '{dialogue_id}' is not snake_case")
+    speaker = payload.get("speaker")
+    if not speaker:
+        errors.append(f"{path}: missing required field 'speaker'")
+    elif npc_ids and speaker not in npc_ids:
+        errors.append(f"{path}: speaker '{speaker}' not found in npcs")
+    nodes = payload.get("nodes")
+    if not isinstance(nodes, dict) or len(nodes) == 0:
+        errors.append(f"{path}: missing or empty required field 'nodes'")
+        return errors
+    start = payload.get("start")
+    if not start:
+        errors.append(f"{path}: missing required field 'start'")
+    elif start not in nodes:
+        errors.append(f"{path}: start '{start}' not found in nodes")
+    for node_id, node in nodes.items():
+        if not isinstance(node, dict):
+            errors.append(f"{path}: nodes.{node_id} must be an object")
+            continue
+        if "variants" in node:
+            variants = node["variants"]
+            if not isinstance(variants, list) or len(variants) == 0:
+                errors.append(f"{path}: nodes.{node_id}.variants must be a non-empty array")
+                continue
+            for i, variant in enumerate(variants):
+                errors.extend(
+                    validate_dialogue_branch(path, f"nodes.{node_id}.variants[{i}]", variant, nodes, text_keys, True)
+                )
+        else:
+            errors.extend(validate_dialogue_branch(path, f"nodes.{node_id}", node, nodes, text_keys, False))
+    return errors
+
+
+def validate_barks(path: Path, payload: object, text_keys: set[str], npc_ids: set[str]) -> list[str]:
+    """Checks data/dialogue/barks/<npc>.json against data_templates.md section
+    7: npc present in data/npcs, each barks[] entry has a positive int
+    cooldown_min and non-empty lines[] whose keys all resolve in en.json."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: barks root must be a JSON object")
+        return errors
+    npc = payload.get("npc")
+    if not npc:
+        errors.append(f"{path}: missing required field 'npc'")
+    elif npc_ids and npc not in npc_ids:
+        errors.append(f"{path}: npc '{npc}' not found in npcs")
+    barks = payload.get("barks")
+    if not isinstance(barks, list) or len(barks) == 0:
+        errors.append(f"{path}: missing or empty required field 'barks'")
+        return errors
+    for i, entry in enumerate(barks):
+        if not isinstance(entry, dict):
+            errors.append(f"{path}: barks[{i}] must be an object")
+            continue
+        cooldown = entry.get("cooldown_min")
+        if not isinstance(cooldown, (int, float)) or isinstance(cooldown, bool) or int(cooldown) <= 0:
+            errors.append(f"{path}: barks[{i}].cooldown_min must be a positive int")
+        lines = entry.get("lines")
+        if not isinstance(lines, list) or len(lines) == 0:
+            errors.append(f"{path}: barks[{i}].lines missing or empty required field")
+        else:
+            for j, line_key in enumerate(lines):
+                if text_keys and line_key not in text_keys:
+                    errors.append(f"{path}: barks[{i}].lines[{j}] '{line_key}' not found in {TEXT_EN_PATH}")
+    return errors
+
+
 def validate_object(path: Path, payload: object, text_keys: set[str]) -> list[str]:
     """Checks an interactable object file against data_templates.md section 11:
     required id/name_key/actions[].id/label_key/duration_min, label_key present
@@ -366,6 +536,7 @@ def main() -> int:
     text_keys = load_text_keys()
     need_ids = load_need_ids()
     location_ids = load_location_ids()
+    npc_ids = load_npc_ids()
 
     for path in files:
         if not path.exists():
@@ -396,6 +567,10 @@ def main() -> int:
             errors.extend(validate_locations(path, payload, text_keys))
         if path.parent == NPCS_DIR:
             errors.extend(validate_npc(path, payload, text_keys, location_ids))
+        if path.parent == BARKS_DIR:
+            errors.extend(validate_barks(path, payload, text_keys, npc_ids))
+        elif path.parent == DIALOGUE_DIR:
+            errors.extend(validate_dialogue(path, payload, text_keys, npc_ids))
 
     for error in errors:
         print(error)

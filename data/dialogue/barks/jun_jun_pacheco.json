@@ -1,0 +1,7 @@
+{
+  "npc": "jun_jun_pacheco",
+  "barks": [
+    { "when": { "time_between": ["05:00", "12:00"] }, "lines": ["bark.junjun.morning.01"], "cooldown_min": 60 },
+    { "when": {}, "lines": ["bark.junjun.ambient.01", "bark.junjun.ambient.02"], "cooldown_min": 45 }
+  ]
+}

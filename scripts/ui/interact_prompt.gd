@@ -33,12 +33,17 @@ func _on_device_changed(device: int) -> void:
 	if _target != null:
 		_refresh_text()
 
-## Rebuilds the "[glyph] label" text from the current target's actions.
+## Rebuilds the "[glyph] label" text from the current target's actions, or
+## "[glyph] Talk to <name>" for an NPC's TalkArea (group "interactable_npc").
 func _refresh_text() -> void:
+	var glyph: String = InputGlyphs.glyph_for("interact", _device)
+	if _target.is_in_group("interactable_npc"):
+		var npc_name: String = String(_target.call("get_display_name"))
+		text = "[%s] %s %s" % [glyph, ObjectLoader.get_text("ui.dialogue.talk_to"), npc_name]
+		return
 	if not (_target is Interactable):
 		return
 	var interactable: Interactable = _target as Interactable
-	var glyph: String = InputGlyphs.glyph_for("interact", _device)
 	var actions: Array = interactable.get_actions()
 	var label: String = interactable.get_display_name()
 	if actions.size() == 1:

@@ -1,0 +1,14 @@
+{
+  "id": "bad_npc_intro",
+  "speaker": "bad_npc",
+  "start": "greeting",
+  "nodes": {
+    "greeting": { "next": "nowhere" },
+    "menu": {
+      "text_key": "test.greeting",
+      "choices": [
+        { "text_key": "test.greeting", "next": "greeting", "end": true }
+      ]
+    }
+  }
+}

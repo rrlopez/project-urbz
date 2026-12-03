@@ -63,6 +63,33 @@ func test_dangling_need_ref_reports_error() -> void:
 		assert_push_error(error)
 	assert_true(found, "expected a dangling need reference error, got: %s" % [errors])
 
+## dialogue/barks/<npc>.json indexes under type "barks" (keyed by filename,
+## the npc id), not "dialogue", so it can never collide with a same-id
+## dialogue file sitting next to it (docs/wiki/plans/step-10.md risk).
+func test_dialogue_barks_index_under_barks_type_not_dialogue() -> void:
+	_registry.load_all("res://tests/fixtures/data_barks")
+	assert_true(_registry.has_entry("barks", "test_npc"))
+	assert_true(_registry.has_entry("dialogue", "test_npc"))
+	var barks_data: Dictionary = _registry.get_entry("barks", "test_npc")
+	assert_eq(barks_data.npc, "test_npc")
+	var dialogue_data: Dictionary = _registry.get_entry("dialogue", "test_npc")
+	assert_eq(dialogue_data.speaker, "test_npc")
+	var errors: PackedStringArray = _registry.get_errors()
+	for error in errors:
+		assert_false(error.contains("duplicate id"), "unexpected duplicate id error: %s" % error)
+
+## DataValidator catches a dialogue missing a required text_key, a dangling
+## `next`, and a choice with both next and end set (step-10 plan validation rules).
+func test_dialogue_bad_fixture_reports_schema_errors() -> void:
+	_registry.load_all("res://tests/fixtures/data_dialogue_bad")
+	var errors: PackedStringArray = _registry.get_errors()
+	for error in errors:
+		assert_push_error(error)
+	var joined: String = "\n".join(errors)
+	assert_true(joined.contains("text_key"), "expected a missing text_key error, got: %s" % [errors])
+	assert_true(joined.contains("not found in nodes"), "expected a dangling next error, got: %s" % [errors])
+	assert_true(joined.contains("exactly one of next or end"), "expected a next/end conflict error, got: %s" % [errors])
+
 func test_parse_error_reports_line_and_message() -> void:
 	_registry.load_all("res://tests/fixtures/data_parse_error")
 	var errors: PackedStringArray = _registry.get_errors()

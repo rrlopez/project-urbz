@@ -12,6 +12,20 @@ const DAY_TYPES: PackedStringArray = [
 	"typhoon_warning", "typhoon_landfall", "election_week", "brownout",
 ]
 
+## Effect keys with a live handler in EffectRunnerAutoload.
+const KNOWN_EFFECT_KEYS: PackedStringArray = [
+	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
+]
+## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
+## has no autoload access).
+const STUBBED_EFFECT_KEYS: PackedStringArray = [
+	"trait_delta", "relationship_delta", "add_debt", "start_quest", "set_quest_state",
+	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
+	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
+	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
+	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
+]
+
 ## Validates the full index against sources (type/id -> file path) and
 ## text_keys (known localization keys). Returns all error strings found.
 static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictionary) -> PackedStringArray:
@@ -21,6 +35,8 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_objects(index, sources, text_keys, errors)
 	_validate_needs(index, sources, errors)
 	_validate_npcs(index, sources, errors)
+	_validate_dialogue(index, sources, text_keys, errors)
+	_validate_barks(index, sources, text_keys, errors)
 	return errors
 
 ## Checks every entry under type "items": required id/name_key/type/stackable/
@@ -198,6 +214,132 @@ static func _validate_overrides(file: String, overrides: Array, index: Dictionar
 			if not DAY_TYPES.has(String(override.get("replace_day_type", ""))):
 				errors.append("%s: schedule_overrides.%s.replace_day_type: not a known day type" % [file, override_id])
 			_validate_blocks(file, "schedule_overrides.%s.blocks" % override_id, override.get("blocks", []), index, errors)
+
+## Checks every entry under type "dialogue" (data_templates.md section 7): id
+## matches the filename and is snake_case, speaker resolves against type
+## "npcs", start resolves in nodes, and every node (plain or variants[]).
+static func _validate_dialogue(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var dialogues: Dictionary = index.get("dialogue", {})
+	for dialogue_id in dialogues.keys():
+		var data: Dictionary = dialogues[dialogue_id]
+		var file: String = String(sources.get("dialogue/%s" % dialogue_id, "?"))
+		var expected_id: String = file.get_file().get_basename()
+		if file != "?" and String(dialogue_id) != expected_id:
+			errors.append("%s: id: '%s' does not match filename '%s'" % [file, dialogue_id, expected_id])
+		if not _is_snake_case(String(dialogue_id)):
+			errors.append("%s: id: '%s' is not snake_case" % [file, dialogue_id])
+		_require(file, data, "speaker", "String", errors)
+		_require(file, data, "start", "String", errors)
+		if data.get("speaker") is String:
+			_check_ref(file, "speaker", index, "npcs", String(data["speaker"]), errors)
+		var nodes: Variant = data.get("nodes")
+		if not (nodes is Dictionary) or (nodes as Dictionary).is_empty():
+			errors.append("%s: nodes: missing or empty required field" % file)
+			continue
+		var nodes_dict: Dictionary = nodes
+		if data.get("start") is String and not nodes_dict.has(String(data["start"])):
+			errors.append("%s: start: '%s' not found in nodes" % [file, data["start"]])
+		for node_id in nodes_dict.keys():
+			_validate_dialogue_node(file, String(node_id), nodes_dict[node_id], nodes_dict, text_keys, errors)
+
+## Checks one dialogue node: a `variants[]` node validates each variant as a
+## branch (no choices allowed there); a plain node validates itself as a branch.
+static func _validate_dialogue_node(file: String, node_id: String, node: Variant, nodes: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	if not (node is Dictionary):
+		errors.append("%s: nodes.%s: must be an object" % [file, node_id])
+		return
+	var node_dict: Dictionary = node
+	if node_dict.has("variants"):
+		var variants: Variant = node_dict["variants"]
+		if not (variants is Array) or (variants as Array).is_empty():
+			errors.append("%s: nodes.%s.variants: must be a non-empty array" % [file, node_id])
+			return
+		for i in range((variants as Array).size()):
+			_validate_dialogue_branch(file, "nodes.%s.variants[%d]" % [node_id, i], (variants as Array)[i], nodes, text_keys, errors, true)
+	else:
+		_validate_dialogue_branch(file, "nodes.%s" % node_id, node_dict, nodes, text_keys, errors, false)
+
+## Checks one node/variant branch: required text_key (must resolve in
+## text_keys), and either a non-empty choices[] (node-only; each validated by
+## _validate_dialogue_choice) or exactly one of next (must resolve in nodes)/end.
+static func _validate_dialogue_branch(file: String, field_prefix: String, branch: Variant, nodes: Dictionary, text_keys: Dictionary, errors: PackedStringArray, is_variant: bool) -> void:
+	if not (branch is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	var branch_dict: Dictionary = branch
+	var text_key: String = String(branch_dict.get("text_key", ""))
+	if text_key.is_empty():
+		errors.append("%s: %s.text_key: missing required field" % [file, field_prefix])
+	else:
+		_check_text_key(file, "%s.text_key" % field_prefix, text_key, text_keys, errors)
+	var choices_variant: Variant = branch_dict.get("choices", [])
+	var has_choices: bool = choices_variant is Array and not (choices_variant as Array).is_empty()
+	if not is_variant and has_choices:
+		for i in range((choices_variant as Array).size()):
+			_validate_dialogue_choice(file, "%s.choices[%d]" % [field_prefix, i], (choices_variant as Array)[i], nodes, text_keys, errors)
+		return
+	var has_next: bool = branch_dict.has("next")
+	var has_end: bool = bool(branch_dict.get("end", false))
+	if has_next == has_end:
+		errors.append("%s: %s: must have exactly one of next or end" % [file, field_prefix])
+	elif has_next and not nodes.has(String(branch_dict["next"])):
+		errors.append("%s: %s.next: '%s' not found in nodes" % [file, field_prefix, branch_dict["next"]])
+
+## Checks one choice: required text_key (must resolve), exactly one of next
+## (must resolve in nodes)/end, and every effects[] key is known or stubbed.
+static func _validate_dialogue_choice(file: String, field_prefix: String, choice: Variant, nodes: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	if not (choice is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	var choice_dict: Dictionary = choice
+	var text_key: String = String(choice_dict.get("text_key", ""))
+	if text_key.is_empty():
+		errors.append("%s: %s.text_key: missing required field" % [file, field_prefix])
+	else:
+		_check_text_key(file, "%s.text_key" % field_prefix, text_key, text_keys, errors)
+	var has_next: bool = choice_dict.has("next")
+	var has_end: bool = bool(choice_dict.get("end", false))
+	if has_next == has_end:
+		errors.append("%s: %s: must have exactly one of next or end" % [file, field_prefix])
+	elif has_next and not nodes.has(String(choice_dict["next"])):
+		errors.append("%s: %s.next: '%s' not found in nodes" % [file, field_prefix, choice_dict["next"]])
+	for effect_variant in choice_dict.get("effects", []):
+		if not (effect_variant is Dictionary) or (effect_variant as Dictionary).is_empty():
+			continue
+		var key: String = String((effect_variant as Dictionary).keys()[0])
+		if not KNOWN_EFFECT_KEYS.has(key) and not STUBBED_EFFECT_KEYS.has(key):
+			errors.append("%s: %s.effects: unknown effect key '%s'" % [file, field_prefix, key])
+
+## Checks every entry under type "barks" (data_templates.md section 7): npc
+## resolves against type "npcs", each barks[] entry has a positive int
+## cooldown_min and non-empty lines[] whose keys all resolve in text_keys.
+static func _validate_barks(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var barks_bucket: Dictionary = index.get("barks", {})
+	for npc_id in barks_bucket.keys():
+		var data: Dictionary = barks_bucket[npc_id]
+		var file: String = String(sources.get("barks/%s" % npc_id, "?"))
+		_require(file, data, "npc", "String", errors)
+		if data.get("npc") is String:
+			_check_ref(file, "npc", index, "npcs", String(data["npc"]), errors)
+		var barks: Variant = data.get("barks")
+		if not (barks is Array) or (barks as Array).is_empty():
+			errors.append("%s: barks: missing or empty required field" % file)
+			continue
+		for i in range((barks as Array).size()):
+			var entry_variant: Variant = (barks as Array)[i]
+			if not (entry_variant is Dictionary):
+				errors.append("%s: barks[%d]: must be an object" % [file, i])
+				continue
+			var entry: Dictionary = entry_variant
+			var cooldown: Variant = entry.get("cooldown_min")
+			if not ((cooldown is int or cooldown is float) and int(cooldown) > 0):
+				errors.append("%s: barks[%d].cooldown_min: must be a positive int" % [file, i])
+			var lines: Variant = entry.get("lines")
+			if not (lines is Array) or (lines as Array).is_empty():
+				errors.append("%s: barks[%d].lines: missing or empty required field" % [file, i])
+			else:
+				for j in range((lines as Array).size()):
+					_check_text_key(file, "barks[%d].lines[%d]" % [i, j], String((lines as Array)[j]), text_keys, errors)
 
 ## Returns whether value is a valid "HH:MM" minute-of-day (00-23 hours, 00-59
 ## minutes), or "24:00" exactly when allow_24 is true.
