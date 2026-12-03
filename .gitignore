@@ -1,0 +1,11 @@
+# Godot
+.godot/
+*.import
+
+# Claude Code local-only
+.claude/settings.local.json
+CLAUDE.local.md
+
+# OS
+.DS_Store
+Thumbs.db

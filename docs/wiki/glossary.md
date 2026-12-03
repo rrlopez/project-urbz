@@ -1,0 +1,16 @@
+# Glossary
+- **Santa Luningning (Luning)** — fictional Philippine coastal megacity, the game's setting (design brief sec. "Setting").
+- **Kuwaderno** — the player's in-game notebook: clues, relationships, debts, Tita Nena's pages, stats spending (Sarili tab).
+- **Trust** — reputation axis with ordinary residents/factions; unlocks districts and routes.
+- **Influence** — reputation axis with power/institutions; unlocks districts and routes alongside Trust.
+- **Utang na loob** — a debt of gratitude; tracked as part of the Kuwaderno's debts (who owes you / whom you owe).
+- **Barangay** — the smallest local government unit; Barangay Tabing-Ilog is the Act 1 home district.
+- **Sari-sari (store)** — small neighborhood convenience store; Lola Pacing's store is a key Act 1 location.
+- **Poso** — a communal water pump; a social hub location in Tabing-Ilog.
+- **Pinoy Note** — a short, funny cultural-reference annotation (layer two) unlocked in the Kuwaderno for skills/items like Haggling and Tsismis.
+- **Growth Points** — currency earned from skill milestones, job promotions and major quests; spent on stats in the Kuwaderno's Sarili tab.
+- **Samahang Ilog** — the Residents faction (one of 5 factions whose standing the player tracks).
+- **Ang Pamilya** — "The Machine" faction: the patronage/political establishment.
+- **Bagong Look** — the reclamation megaproject (by developer Vergara Land) that threatens to displace Tabing-Ilog and Daungan.
+- **Sipag, Diskarte, Pakikisama, Talino, Tapang, Tibay** — the six core stats (Diligence, Resourcefulness, Rapport, Wit, Courage, Resilience), range 1-10.
+- **Skills** — ~17 skills (0-10), grouped as daily life, social, work, and civic/investigation; each has a linked stat. See docs/design/UGNAYAN_design_brief.md section 6A.2.

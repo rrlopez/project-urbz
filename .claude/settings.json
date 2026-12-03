@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(python3 tools/*)",
+      "Bash(bash tools/*)",
+      "Bash(godot:*)",
+      "Bash(godot4:*)"
+    ],
+    "ask": [
+      "Edit(docs/design/**)",
+      "Write(docs/design/**)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "python3 tools/hooks/post_edit_check.py" }
+        ]
+      }
+    ]
+  }
+}

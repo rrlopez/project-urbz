@@ -1,0 +1,2 @@
+# Open questions
+- [ ] (2026-12-03) `docs/design/UGNAYAN_data_templates.md` is listed in BOOTSTRAP.md as one of the five design files but is not present in `docs/design/`. All data-authoring rules, agents and skills reference it. Needs to be supplied by the user before any `/add-npc`, `/add-quest`, `/add-skill-job` or `/add-cultural-ref` work, or before Phase 3 spec cards that cite data template sections. (source: BOOTSTRAP.md section 1, Phase 1 setup)
