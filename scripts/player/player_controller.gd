@@ -10,6 +10,10 @@ const GRAVITY: float = 9.8
 @export var tuning: MovementTuning
 @export var camera_path: NodePath
 
+## When true, _physics_process ignores player input (e.g. while an interaction
+## action is running). Set by ActionRunner/InteractionDetector, not read elsewhere.
+var input_locked: bool = false
+
 var _camera: Node3D
 
 func _ready() -> void:
@@ -18,7 +22,28 @@ func _ready() -> void:
 	if tuning == null:
 		tuning = load("res://resources/movement_tuning.tres") as MovementTuning
 
+## Moves the player directly toward target_pos (XZ plane) at walk_speed; used by
+## the auto-walk-to-interact helper. Returns true once within stop_distance.
+func move_toward_point(target_pos: Vector3, stop_distance: float, delta: float) -> bool:
+	var to_target: Vector3 = Vector3(target_pos.x - global_position.x, 0.0, target_pos.z - global_position.z)
+	var distance: float = to_target.length()
+	if distance <= stop_distance:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return true
+	var direction: Vector3 = to_target.normalized()
+	velocity.x = direction.x * tuning.walk_speed
+	velocity.z = direction.z * tuning.walk_speed
+	if is_on_floor():
+		velocity.y = 0.0
+	else:
+		velocity.y -= GRAVITY * delta
+	move_and_slide()
+	return false
+
 func _physics_process(delta: float) -> void:
+	if input_locked:
+		return
 	var raw_input: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	raw_input = MovementMath.apply_deadzone(raw_input, ANALOG_DEADZONE)
 	var camera_yaw: float = _camera.global_rotation.y if _camera != null else 0.0

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InteractionTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/interaction_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+detection_radius = 2.0
+detection_fov_deg = 120.0
+auto_walk_threshold = 1.2
+auto_walk_stop_distance = 1.0
+seconds_per_game_minute = 0.25
+max_action_seconds = 5.0
+hold_to_confirm_seconds = 1.0

@@ -10,6 +10,8 @@ from collections import defaultdict
 from pathlib import Path
 
 DATA_DIR = Path("data")
+OBJECTS_DIR = DATA_DIR / "objects"
+TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
 
 
 def collect_files(single_file: str | None) -> list[Path]:
@@ -20,6 +22,50 @@ def collect_files(single_file: str | None) -> list[Path]:
     return sorted(DATA_DIR.rglob("*.json"))
 
 
+def load_text_keys() -> set[str]:
+    if not TEXT_EN_PATH.exists():
+        return set()
+    try:
+        payload = json.loads(TEXT_EN_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return set()
+    if not isinstance(payload, dict):
+        return set()
+    return set(payload.keys())
+
+
+def validate_object(path: Path, payload: object, text_keys: set[str]) -> list[str]:
+    """Checks an interactable object file against data_templates.md section 11:
+    required id/name_key/actions[].id/label_key/duration_min, label_key present
+    in data/text/en.json."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: object root must be a JSON object")
+        return errors
+    if not payload.get("id"):
+        errors.append(f"{path}: missing required field 'id'")
+    if not payload.get("name_key"):
+        errors.append(f"{path}: missing required field 'name_key'")
+    actions = payload.get("actions")
+    if not isinstance(actions, list) or len(actions) == 0:
+        errors.append(f"{path}: missing or empty required field 'actions'")
+        return errors
+    for i, action in enumerate(actions):
+        if not isinstance(action, dict):
+            errors.append(f"{path}: actions[{i}] must be a JSON object")
+            continue
+        if not action.get("id"):
+            errors.append(f"{path}: actions[{i}] missing required field 'id'")
+        label_key = action.get("label_key")
+        if not label_key:
+            errors.append(f"{path}: actions[{i}] missing required field 'label_key'")
+        elif text_keys and label_key not in text_keys:
+            errors.append(f"{path}: actions[{i}] label_key '{label_key}' not found in {TEXT_EN_PATH}")
+        if "duration_min" not in action:
+            errors.append(f"{path}: actions[{i}] missing required field 'duration_min'")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="validate a single file instead of all of data/")
@@ -28,6 +74,7 @@ def main() -> int:
     files = collect_files(args.file)
     errors: list[str] = []
     ids_by_folder: dict[Path, dict[str, Path]] = defaultdict(dict)
+    text_keys = load_text_keys()
 
     for path in files:
         if not path.exists():
@@ -47,6 +94,9 @@ def main() -> int:
                 errors.append(f"{path}: duplicate id '{item_id}' (also in {seen[item_id]})")
             else:
                 seen[item_id] = path
+
+        if path.parent == OBJECTS_DIR:
+            errors.extend(validate_object(path, payload, text_keys))
 
     for error in errors:
         print(error)

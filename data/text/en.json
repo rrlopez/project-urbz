@@ -1,0 +1,15 @@
+{
+  "obj.fridge": "Fridge",
+  "obj.bed": "Bed",
+  "obj.shower": "Shower",
+  "obj.tv": "TV",
+  "obj.poso": "Water Pump",
+  "act.eat": "Eat",
+  "act.sleep": "Sleep",
+  "act.shower": "Shower",
+  "act.watch_tv": "Watch TV",
+  "act.fetch_water": "Fetch Water",
+  "act.eavesdrop": "Eavesdrop",
+  "ui.hold_to_confirm": "Hold to confirm",
+  "ui.cancel": "Cancel"
+}

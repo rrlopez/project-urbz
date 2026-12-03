@@ -1,0 +1,8 @@
+{
+  "id": "water_pump_poso",
+  "name_key": "obj.poso",
+  "actions": [
+    { "id": "fetch_water", "label_key": "act.fetch_water", "duration_min": 10, "needs": [ { "need": "hygiene", "amount": 5 } ], "social_chance": 0.4 },
+    { "id": "eavesdrop", "label_key": "act.eavesdrop", "duration_min": 15, "requires": { "time_between": ["06:00", "09:00"] }, "may_give": ["rumor"] }
+  ]
+}

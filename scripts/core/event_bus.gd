@@ -3,3 +3,14 @@ extends Node
 
 ## Emitted by InputDevice when the last-used input device changes (keyboard/mouse vs controller).
 signal input_device_changed(device: int)
+
+## Emitted by InteractionDetector when the nearest in-range interactable changes (null when none).
+signal interact_target_changed(target: Node)
+## Emitted by InteractionDetector/ActionListMenu when the player requests the action list for target.
+signal action_list_requested(target: Node)
+## Emitted by ActionRunner when a timed action begins.
+signal action_started(object_id: String, action_id: String, duration_s: float)
+## Emitted by ActionRunner every frame an action is running, with elapsed/duration ratio.
+signal action_progress(ratio: float)
+## Emitted by ActionRunner when a timed action completes.
+signal action_finished(object_id: String, action_id: String)

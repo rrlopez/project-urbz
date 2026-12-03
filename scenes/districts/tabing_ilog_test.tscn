@@ -1,8 +1,14 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/player_placeholder.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/objects/follow_camera.tscn" id="2_camera"]
 [ext_resource type="Script" path="res://scripts/districts/tabing_ilog_test.gd" id="3_script"]
+[ext_resource type="PackedScene" path="res://scenes/interaction/interactable.tscn" id="4_interactable"]
+[ext_resource type="Script" path="res://scripts/interaction/interaction_detector.gd" id="5_detector"]
+[ext_resource type="Script" path="res://scripts/interaction/action_runner.gd" id="6_runner"]
+[ext_resource type="PackedScene" path="res://scenes/ui/interact_prompt.tscn" id="7_prompt"]
+[ext_resource type="PackedScene" path="res://scenes/ui/action_list_menu.tscn" id="8_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/action_progress_bar.tscn" id="9_progress_bar"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -96,5 +102,39 @@ shape = SubResource("BoxShape3D_a")
 [node name="Player" parent="." instance=ExtResource("1_player")]
 camera_path = NodePath("../FollowCamera")
 
+[node name="InteractionDetector" type="Area3D" parent="Player"]
+script = ExtResource("5_detector")
+
+[node name="ActionRunner" type="Node" parent="Player"]
+script = ExtResource("6_runner")
+
 [node name="FollowCamera" parent="." instance=ExtResource("2_camera")]
 target_path = NodePath("../Player")
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="Fridge" parent="Interactables" instance=ExtResource("4_interactable")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 3.5)
+object_id = "fridge"
+
+[node name="Bed" parent="Interactables" instance=ExtResource("4_interactable")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 4.5)
+object_id = "bed"
+
+[node name="Shower" parent="Interactables" instance=ExtResource("4_interactable")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -9.5)
+object_id = "shower"
+
+[node name="Tv" parent="Interactables" instance=ExtResource("4_interactable")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0, -8)
+object_id = "tv"
+
+[node name="WaterPumpPoso" parent="Interactables" instance=ExtResource("4_interactable")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+object_id = "water_pump_poso"
+
+[node name="InteractPrompt" parent="." instance=ExtResource("7_prompt")]
+
+[node name="ActionListMenu" parent="." instance=ExtResource("8_menu")]
+
+[node name="ActionProgressBar" parent="." instance=ExtResource("9_progress_bar")]

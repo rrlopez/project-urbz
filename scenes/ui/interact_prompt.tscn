@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/interact_prompt.gd" id="1_prompt"]
+
+[node name="InteractPrompt" type="Label3D"]
+script = ExtResource("1_prompt")
+pixel_size = 0.01
+font_size = 48
+outline_size = 8

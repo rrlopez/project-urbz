@@ -1,0 +1,7 @@
+{
+  "id": "shower",
+  "name_key": "obj.shower",
+  "actions": [
+    { "id": "shower", "label_key": "act.shower", "duration_min": 10, "needs": [ { "need": "hygiene", "amount": 40 } ] }
+  ]
+}

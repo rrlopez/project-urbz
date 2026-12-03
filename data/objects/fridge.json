@@ -1,0 +1,7 @@
+{
+  "id": "fridge",
+  "name_key": "obj.fridge",
+  "actions": [
+    { "id": "eat", "label_key": "act.eat", "duration_min": 15, "needs": [ { "need": "hunger", "amount": 30 } ] }
+  ]
+}

@@ -41,7 +41,8 @@ move_up, move_down, move_left, move_right, run, interact, secondary, cancel, not
 
 ## Interfaces
 - Autoload: `InputDevice` (scripts/core/input_device.gd, `class_name InputDeviceAutoload`) — classifies keyboard/mouse vs controller input (`classify_event()`, static/pure), tracks last-used device (`set_device()`), emits `EventBus.input_device_changed(device)` only on actual change. Joypad motion dead zone / device-switch threshold: 0.2.
-- Signal: `EventBus.input_device_changed(device: int)` (scripts/core/event_bus.gd). Glyph lookup and interactable-highlight signal: TBD (Step 3).
+- Signal: `EventBus.input_device_changed(device: int)` (scripts/core/event_bus.gd).
+- Interaction (Step 3): `EventBus.interact_target_changed(target)`, `action_list_requested(target)`, `action_started(object_id, action_id, duration_s)`, `action_progress(ratio)`, `action_finished(object_id, action_id)`. Nearest-target math in `scripts/interaction/interaction_math.gd` (`InteractionMath`, static); detection via `scripts/interaction/interaction_detector.gd` on the player, 2.0m radius / 120deg forward cone (`resources/interaction_tuning.tres`). Glyphs: `scripts/ui/input_glyphs.gd` (`InputGlyphs`, static), text-only (keyboard key label via `OS.get_keycode_string`, generic controller face-button names), no icon table yet. Action list menu: `scripts/ui/action_list_menu.gd` (focus-navigable, mouse hover/click, `cancel` consumed via `set_input_as_handled` before `pause` can see it). Action execution: `scripts/interaction/action_runner.gd` (lock via `player_controller.gd`'s `input_locked` flag, optional auto-walk via `move_toward_point()`, timed progress, hold-to-confirm for `risky: true` actions, console-print effects — no real DataRegistry/condition-effect-engine/needs wiring yet).
 - Movement math: scripts/player/movement_math.gd (`MovementMath`, pure static functions) — `camera_relative_direction()`, `apply_deadzone()`, `approach_velocity()`.
 - Player: scripts/player/player_controller.gd (`PlayerController`, CharacterBody3D) — reads tuning from `resources/movement_tuning.tres` (`scripts/resources/movement_tuning.gd`: walk_speed 3.5, run_speed 6.0, acceleration 20.0, deceleration 25.0; placeholders, tune in playtest), run is a hold modifier, gravity + move_and_slide for soft wall/prop collision.
 - Debug overlay: scripts/ui/input_debug_overlay.gd + scenes/ui/input_debug_overlay.tscn, toggled by new `debug_toggle` action (F2, keyboard only), instantiated only when `OS.is_debug_build()` is true (wired in scripts/districts/tabing_ilog_test.gd).
@@ -52,7 +53,7 @@ move_up, move_down, move_left, move_right, run, interact, secondary, cancel, not
 - InputMap actions exist and are bound as above (tests/unit/test_input_map.gd).
 - Movement math: camera-relative direction (verified against follow_camera.gd's forward convention), dead zone, accel/decel (tests/unit/test_movement_math.gd).
 - InputDevice: device classification and change-signal emission, including no signal on repeat (tests/unit/test_input_device.gd).
-- TBD: interactable-detection radius test; focus-navigation test per menu once built.
+- Interaction (Step 3): tests/unit/test_interaction_math.gd (nearest-target, cone/radius exclusion, hold-progress), test_input_glyphs.gd, test_object_loader.gd, test_action_list_menu.gd (focus wrap, cancel closes).
 
 ## Source refs
 - docs/design/UGNAYAN_design_brief.md section 3A

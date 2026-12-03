@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/action_progress_bar.gd" id="1_bar"]
+
+[node name="ActionProgressBar" type="CanvasLayer"]
+script = ExtResource("1_bar")
+
+[node name="ProgressBar" type="ProgressBar" parent="."]
+offset_left = 560.0
+offset_top = 620.0
+offset_right = 880.0
+offset_bottom = 648.0
+min_value = 0.0
+max_value = 100.0
+value = 0.0

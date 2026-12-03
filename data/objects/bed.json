@@ -1,0 +1,7 @@
+{
+  "id": "bed",
+  "name_key": "obj.bed",
+  "actions": [
+    { "id": "sleep", "label_key": "act.sleep", "duration_min": 480, "needs": [ { "need": "energy", "amount": 80 } ] }
+  ]
+}

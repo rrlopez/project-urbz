@@ -1,0 +1,7 @@
+{
+  "id": "tv",
+  "name_key": "obj.tv",
+  "actions": [
+    { "id": "watch_tv", "label_key": "act.watch_tv", "duration_min": 30, "needs": [ { "need": "fun", "amount": 20 } ] }
+  ]
+}
