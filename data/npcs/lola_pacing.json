@@ -1,0 +1,22 @@
+{
+  "id": "lola_pacing",
+  "display_name": "Lola Pacing",
+  "tier": "main",
+  "faction": "residents",
+  "home_location": "sari_sari_store",
+  "schedules": {
+    "weekday": [
+      { "from": "05:30", "to": "08:00", "location": "sari_sari_store", "activity": "open_store", "mood": "grumpy" },
+      { "from": "08:00", "to": "09:00", "location": "poso", "activity": "gossip", "mood": "chatty" },
+      { "from": "09:00", "to": "18:00", "location": "sari_sari_store", "activity": "tend_store", "mood": "neutral" },
+      { "from": "18:00", "to": "21:00", "location": "sari_sari_store", "activity": "watch_teleserye", "mood": "relaxed" },
+      { "from": "21:00", "to": "05:30", "location": "sari_sari_store", "activity": "sleep", "mood": "asleep" }
+    ],
+    "weekend": [
+      { "from": "07:00", "to": "09:00", "location": "sari_sari_store", "activity": "open_store", "mood": "grumpy" },
+      { "from": "09:00", "to": "10:00", "location": "poso", "activity": "gossip", "mood": "chatty" },
+      { "from": "10:00", "to": "20:00", "location": "sari_sari_store", "activity": "tend_store", "mood": "neutral" },
+      { "from": "20:00", "to": "07:00", "location": "sari_sari_store", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

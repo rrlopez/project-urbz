@@ -96,6 +96,153 @@ func test_location_non_snake_case_anchor_reports_error() -> void:
 			found = true
 	assert_true(found, "expected a snake_case anchor error, got: %s" % [errors])
 
+func test_valid_npc_has_no_errors() -> void:
+	var index: Dictionary = {
+		"locations": {"sari_sari_store": {"id": "sari_sari_store", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}},
+		"npcs": {"lola_pacing": {
+			"id": "lola_pacing", "display_name": "Lola Pacing", "tier": "main", "faction": "residents",
+			"home_location": "sari_sari_store",
+			"schedules": {"weekday": [{"from": "05:30", "to": "24:00", "location": "sari_sari_store", "activity": "tend_store"}]},
+		}},
+	}
+	var sources: Dictionary = {"npcs/lola_pacing": "res://fake/npcs/lola_pacing.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	assert_eq(errors.size(), 0, "errors: %s" % [errors])
+
+func test_npc_id_not_matching_filename_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"lola_pacing": {"id": "lola_pacing", "display_name": "Lola", "tier": "main", "faction": "residents", "home_location": "x"}}}
+	var sources: Dictionary = {"npcs/lola_pacing": "res://fake/npcs/wrong_name.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("does not match filename"):
+			found = true
+	assert_true(found, "expected a filename-mismatch error, got: %s" % [errors])
+
+func test_npc_missing_required_field_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {"id": "bad_npc", "display_name": "Bad"}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("home_location") and error.contains("missing required field"):
+			found = true
+	assert_true(found, "expected a missing 'home_location' error, got: %s" % [errors])
+
+func test_npc_dangling_home_location_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "no_such_place",
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("dangling reference 'no_such_place'"):
+			found = true
+	assert_true(found, "expected a dangling home_location reference error, got: %s" % [errors])
+
+func test_npc_unknown_day_type_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "x",
+		"schedules": {"not_a_day_type": [{"from": "00:00", "to": "24:00", "location": "x", "activity": "sleep"}]},
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("'not_a_day_type' is not a known day type"):
+			found = true
+	assert_true(found, "expected an unknown day type error, got: %s" % [errors])
+
+func test_npc_block_bad_time_format_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "x",
+		"schedules": {"weekday": [{"from": "5:30am", "to": "24:00", "location": "x", "activity": "sleep"}]},
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("is not HH:MM"):
+			found = true
+	assert_true(found, "expected a bad time-format error, got: %s" % [errors])
+
+func test_npc_override_duplicate_id_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "x",
+		"schedule_overrides": [
+			{"id": "dup", "priority": 1, "replace_day_type": "weekday", "blocks": [{"from": "00:00", "to": "24:00", "location": "x", "activity": "sleep"}]},
+			{"id": "dup", "priority": 2, "replace_day_type": "weekend", "blocks": [{"from": "00:00", "to": "24:00", "location": "x", "activity": "sleep"}]},
+		],
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("duplicate override id 'dup'"):
+			found = true
+	assert_true(found, "expected a duplicate override id error, got: %s" % [errors])
+
+func test_npc_override_missing_priority_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "x",
+		"schedule_overrides": [
+			{"id": "o1", "replace_day_type": "weekday", "blocks": [{"from": "00:00", "to": "24:00", "location": "x", "activity": "sleep"}]},
+		],
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("priority: missing or not an int"):
+			found = true
+	assert_true(found, "expected a missing priority error, got: %s" % [errors])
+
+func test_npc_override_with_both_add_and_replace_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "x",
+		"schedule_overrides": [
+			{"id": "o1", "priority": 1,
+				"replace_day_type": "weekday", "blocks": [{"from": "00:00", "to": "24:00", "location": "x", "activity": "sleep"}],
+				"add_blocks": [{"day_type": "weekday", "from": "00:00", "to": "24:00", "location": "x", "activity": "sleep"}]},
+		],
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("must have exactly one of add_blocks or"):
+			found = true
+	assert_true(found, "expected an add_blocks/replace_day_type exclusivity error, got: %s" % [errors])
+
+func test_npc_override_neither_add_nor_replace_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "x",
+		"schedule_overrides": [{"id": "o1", "priority": 1}],
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("must have exactly one of add_blocks or"):
+			found = true
+	assert_true(found, "expected an add_blocks/replace_day_type exclusivity error, got: %s" % [errors])
+
+func test_npc_add_blocks_entry_missing_day_type_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"bad_npc": {
+		"id": "bad_npc", "display_name": "Bad", "tier": "main", "faction": "residents", "home_location": "x",
+		"schedule_overrides": [
+			{"id": "o1", "priority": 1, "add_blocks": [{"from": "00:00", "to": "24:00", "location": "x", "activity": "sleep"}]},
+		],
+	}}}
+	var sources: Dictionary = {"npcs/bad_npc": "res://fake/npcs/bad_npc.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("add_blocks: missing required field 'day_type'"):
+			found = true
+	assert_true(found, "expected an add_blocks missing day_type error, got: %s" % [errors])
+
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {
 		"locations": {

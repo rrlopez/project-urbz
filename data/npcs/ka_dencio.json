@@ -1,0 +1,21 @@
+{
+  "id": "ka_dencio",
+  "display_name": "Ka Dencio",
+  "tier": "supporting",
+  "faction": "residents",
+  "home_location": "basketball_court",
+  "schedules": {
+    "weekday": [
+      { "from": "06:00", "to": "08:00", "location": "basketball_court", "activity": "sweep_court", "mood": "steady" },
+      { "from": "08:00", "to": "12:00", "location": "basketball_court", "activity": "coach_kids", "mood": "proud" },
+      { "from": "12:00", "to": "13:00", "location": "sari_sari_store", "activity": "lunch", "mood": "hungry" },
+      { "from": "13:00", "to": "18:00", "location": "basketball_court", "activity": "coach_kids", "mood": "proud" },
+      { "from": "18:00", "to": "21:00", "location": "tricycle_terminal", "activity": "chat", "mood": "relaxed" },
+      { "from": "21:00", "to": "06:00", "location": "basketball_court", "activity": "sleep", "mood": "asleep" }
+    ],
+    "weekend": [
+      { "from": "08:00", "to": "20:00", "location": "basketball_court", "activity": "coach_kids", "mood": "proud" },
+      { "from": "20:00", "to": "08:00", "location": "basketball_court", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

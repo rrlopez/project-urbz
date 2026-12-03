@@ -6,6 +6,9 @@ extends CanvasLayer
 
 @onready var _buttons: VBoxContainer = $Panel/VBox
 
+## Current state of the NPC activity Label3D toggle (hidden by default, npc-schedules.md).
+var _npc_activity_visible: bool = false
+
 func _ready() -> void:
 	visible = false
 	_wire_button("JumpHourButton", "debug.jump_hour", _on_jump_hour_pressed)
@@ -14,6 +17,7 @@ func _ready() -> void:
 	_wire_button("ForceWeekendButton", "debug.force_weekend", _on_force_weekend_pressed)
 	_wire_button("ForcePaydayButton", "debug.force_payday", _on_force_payday_pressed)
 	_wire_button("ClearForceButton", "debug.clear_force", _on_clear_force_pressed)
+	_wire_button("ToggleNpcActivityButton", "debug.toggle_npc_activity", _on_toggle_npc_activity_pressed)
 	_add_teleport_buttons()
 	_chain_focus()
 
@@ -74,3 +78,8 @@ func _on_force_payday_pressed() -> void:
 
 func _on_clear_force_pressed() -> void:
 	get_node("/root/GameClock").force_day_type("")
+
+## Toggles the NPC activity Label3D visibility (Step 9 debug requirement) via EventBus.
+func _on_toggle_npc_activity_pressed() -> void:
+	_npc_activity_visible = not _npc_activity_visible
+	get_node("/root/EventBus").debug_npc_activity_toggled.emit(_npc_activity_visible)

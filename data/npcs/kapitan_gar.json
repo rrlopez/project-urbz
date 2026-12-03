@@ -1,0 +1,23 @@
+{
+  "id": "kapitan_gar",
+  "display_name": "Kapitan Gar",
+  "tier": "main",
+  "faction": "local_government",
+  "home_location": "barangay_hall",
+  "schedules": {
+    "weekday": [
+      { "from": "07:00", "to": "09:00", "location": "barangay_hall", "activity": "open_office", "mood": "brisk" },
+      { "from": "09:00", "to": "12:00", "location": "barangay_hall", "activity": "hold_office_hours", "mood": "neutral" },
+      { "from": "12:00", "to": "13:00", "location": "sari_sari_store", "activity": "lunch", "mood": "hungry" },
+      { "from": "13:00", "to": "17:00", "location": "barangay_hall", "activity": "hold_office_hours", "mood": "neutral" },
+      { "from": "17:00", "to": "19:00", "location": "basketball_court", "activity": "mingle", "mood": "charming" },
+      { "from": "19:00", "to": "07:00", "location": "barangay_hall", "activity": "sleep", "mood": "asleep" }
+    ],
+    "weekend": [
+      { "from": "08:00", "to": "10:00", "location": "basketball_court", "activity": "mingle", "mood": "charming" },
+      { "from": "10:00", "to": "16:00", "location": "barangay_hall", "activity": "hold_office_hours", "mood": "neutral" },
+      { "from": "16:00", "to": "20:00", "location": "tricycle_terminal", "activity": "glad_hand", "mood": "charming" },
+      { "from": "20:00", "to": "08:00", "location": "barangay_hall", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

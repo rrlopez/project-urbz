@@ -1,0 +1,22 @@
+{
+  "id": "jun_jun_pacheco",
+  "display_name": "Jun-Jun Pacheco",
+  "tier": "supporting",
+  "faction": "tricycle_operators",
+  "home_location": "tricycle_terminal",
+  "schedules": {
+    "weekday": [
+      { "from": "05:00", "to": "12:00", "location": "tricycle_terminal", "activity": "drive_route", "mood": "focused" },
+      { "from": "12:00", "to": "13:00", "location": "sari_sari_store", "activity": "lunch_break", "mood": "hungry" },
+      { "from": "13:00", "to": "19:00", "location": "tricycle_terminal", "activity": "drive_route", "mood": "focused" },
+      { "from": "19:00", "to": "21:00", "location": "basketball_court", "activity": "play_basketball", "mood": "playful" },
+      { "from": "21:00", "to": "05:00", "location": "tricycle_terminal", "activity": "sleep", "mood": "asleep" }
+    ],
+    "weekend": [
+      { "from": "07:00", "to": "11:00", "location": "tricycle_terminal", "activity": "drive_route", "mood": "focused" },
+      { "from": "11:00", "to": "14:00", "location": "basketball_court", "activity": "play_basketball", "mood": "playful" },
+      { "from": "14:00", "to": "18:00", "location": "tricycle_terminal", "activity": "drive_route", "mood": "focused" },
+      { "from": "18:00", "to": "07:00", "location": "tricycle_terminal", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

@@ -13,6 +13,7 @@ const NAVMESH_SYNC_WAIT_FRAMES: int = 20
 
 @onready var _navigation_region: NavigationRegion3D = $NavigationRegion3D
 @onready var _locations: Node3D = $Locations
+@onready var _npcs: Node3D = $Npcs
 @onready var _player: CharacterBody3D = $Player
 
 func _ready() -> void:
@@ -21,7 +22,8 @@ func _ready() -> void:
 		add_child(DebugPanelScene.instantiate())
 	get_node("/root/LocationService").register_areas(_locations)
 	get_node("/root/EventBus").debug_teleport_requested.connect(_on_debug_teleport_requested)
-	_bake_navigation()
+	await _bake_navigation()
+	get_node("/root/NpcDirector").spawn_district(_npcs, "tabing_ilog")
 
 ## Bakes the NavigationRegion3D's navmesh one frame after _ready (a freshly
 ## added NavigationRegion3D must be in the tree for a full frame before its

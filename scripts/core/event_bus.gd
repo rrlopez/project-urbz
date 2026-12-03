@@ -43,3 +43,9 @@ signal effect_stubbed(effect_key: String)
 ## Emitted by DebugPanel's teleport buttons; district scripts move the player
 ## to LocationService.get_anchor_position(location_id) on this signal.
 signal debug_teleport_requested(location_id: String)
+
+## Emitted by NpcDirector whenever an NPC's resolved schedule block's location
+## or activity changes (new block, override, or day-type change).
+signal npc_block_changed(npc_id: String, location_id: String, activity: String)
+## Emitted by DebugPanel's NPC-activity-text toggle button.
+signal debug_npc_activity_toggled(visible: bool)

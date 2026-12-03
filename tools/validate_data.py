@@ -14,8 +14,14 @@ OBJECTS_DIR = DATA_DIR / "objects"
 RULES_DIR = DATA_DIR / "rules"
 ITEMS_DIR = DATA_DIR / "items"
 LOCATIONS_DIR = DATA_DIR / "locations"
+NPCS_DIR = DATA_DIR / "npcs"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
 SNAKE_CASE_RE = __import__("re").compile(r"^[a-z][a-z0-9_]*$")
+HHMM_RE = __import__("re").compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+DAY_TYPES = {
+    "weekday", "weekend", "payday", "fiesta",
+    "typhoon_warning", "typhoon_landfall", "election_week", "brownout",
+}
 
 
 def collect_files(single_file: str | None) -> list[Path]:
@@ -144,6 +150,144 @@ def _validate_anchors(path: Path, index: int, anchors: list) -> list[str]:
     return errors
 
 
+def load_location_ids() -> set[str]:
+    """Collects every locations[].id across all data/locations/<district>.json files."""
+    ids: set[str] = set()
+    if not LOCATIONS_DIR.exists():
+        return ids
+    for path in LOCATIONS_DIR.glob("*.json"):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            for location in payload.get("locations", []) or []:
+                if isinstance(location, dict) and location.get("id"):
+                    ids.add(location["id"])
+    return ids
+
+
+def is_hhmm(value: object, allow_24: bool = False) -> bool:
+    """Checks "HH:MM" (00-23:00-59), or "24:00" exactly when allow_24 is true."""
+    if not isinstance(value, str):
+        return False
+    if allow_24 and value == "24:00":
+        return True
+    return bool(HHMM_RE.match(value))
+
+
+def validate_blocks(path: Path, field_prefix: str, blocks: object, location_ids: set[str]) -> list[str]:
+    """Checks one schedule-block array (schedules[day_type] or an override's
+    blocks/add_blocks, data_templates.md section 3): each entry needs from/to
+    (HH:MM, "to" may be "24:00"), a location present in data/locations, and a
+    snake_case activity."""
+    errors: list[str] = []
+    if not isinstance(blocks, list):
+        errors.append(f"{path}: {field_prefix} must be a list")
+        return errors
+    for i, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            errors.append(f"{path}: {field_prefix}[{i}] must be an object")
+            continue
+        for field in ("from", "to", "location", "activity"):
+            if not block.get(field):
+                errors.append(f"{path}: {field_prefix}[{i}] missing required field '{field}'")
+        if block.get("from") and not is_hhmm(block["from"]):
+            errors.append(f"{path}: {field_prefix}[{i}].from '{block['from']}' is not HH:MM")
+        if block.get("to") and not is_hhmm(block["to"], allow_24=True):
+            errors.append(f"{path}: {field_prefix}[{i}].to '{block['to']}' is not HH:MM (or 24:00)")
+        location = block.get("location")
+        if location and location_ids and location not in location_ids:
+            errors.append(f"{path}: {field_prefix}[{i}].location '{location}' not found in locations")
+        activity = block.get("activity")
+        if activity and (not isinstance(activity, str) or not SNAKE_CASE_RE.match(activity)):
+            errors.append(f"{path}: {field_prefix}[{i}].activity '{activity}' is not snake_case")
+    return errors
+
+
+def validate_overrides(path: Path, overrides: object, location_ids: set[str]) -> list[str]:
+    """Checks one NPC's schedule_overrides array (data_templates.md section 3):
+    id unique within the array, int priority, exactly one of add_blocks /
+    (replace_day_type + blocks), and add_blocks entries each have a day_type."""
+    errors: list[str] = []
+    if not isinstance(overrides, list):
+        errors.append(f"{path}: schedule_overrides must be a list")
+        return errors
+    seen_ids: set[str] = set()
+    for i, override in enumerate(overrides):
+        if not isinstance(override, dict):
+            errors.append(f"{path}: schedule_overrides[{i}] must be an object")
+            continue
+        override_id = override.get("id")
+        if not override_id:
+            errors.append(f"{path}: schedule_overrides[{i}] missing required field 'id'")
+        elif override_id in seen_ids:
+            errors.append(f"{path}: duplicate schedule_overrides id '{override_id}'")
+        else:
+            seen_ids.add(override_id)
+        if not isinstance(override.get("priority"), (int, float)):
+            errors.append(f"{path}: schedule_overrides[{i}] missing required field 'priority'")
+        has_add = "add_blocks" in override
+        has_replace = "replace_day_type" in override and "blocks" in override
+        if has_add == has_replace:
+            errors.append(
+                f"{path}: schedule_overrides[{i}] must have exactly one of add_blocks or (replace_day_type + blocks)"
+            )
+        if has_add:
+            add_blocks = override.get("add_blocks", []) or []
+            for j, add_block in enumerate(add_blocks):
+                if isinstance(add_block, dict) and not add_block.get("day_type"):
+                    errors.append(f"{path}: schedule_overrides[{i}].add_blocks[{j}] missing required field 'day_type'")
+            errors.extend(validate_blocks(path, f"schedule_overrides[{i}].add_blocks", add_blocks, location_ids))
+        if has_replace:
+            if override.get("replace_day_type") not in DAY_TYPES:
+                errors.append(
+                    f"{path}: schedule_overrides[{i}].replace_day_type "
+                    f"'{override.get('replace_day_type')}' is not a known day type"
+                )
+            errors.extend(validate_blocks(path, f"schedule_overrides[{i}].blocks", override.get("blocks", []) or [], location_ids))
+    return errors
+
+
+def validate_npc(path: Path, payload: object, text_keys: set[str], location_ids: set[str]) -> list[str]:
+    """Checks data/npcs/<id>.json against data_templates.md section 3: id
+    matches the filename and is snake_case, required display_name/tier/
+    faction/home_location (home_location must be a known location),
+    schedules keyed by a known day type with valid blocks, and
+    schedule_overrides (see validate_overrides)."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: npc root must be a JSON object")
+        return errors
+    npc_id = payload.get("id")
+    if not npc_id:
+        errors.append(f"{path}: missing required field 'id'")
+    else:
+        if npc_id != path.stem:
+            errors.append(f"{path}: id '{npc_id}' does not match filename '{path.stem}'")
+        if not SNAKE_CASE_RE.match(npc_id):
+            errors.append(f"{path}: id '{npc_id}' is not snake_case")
+    for field in ("display_name", "tier", "faction", "home_location"):
+        if not payload.get(field):
+            errors.append(f"{path}: missing required field '{field}'")
+    home_location = payload.get("home_location")
+    if home_location and location_ids and home_location not in location_ids:
+        errors.append(f"{path}: home_location '{home_location}' not found in locations")
+    schedules = payload.get("schedules")
+    if schedules is not None:
+        if not isinstance(schedules, dict):
+            errors.append(f"{path}: schedules must be an object")
+        else:
+            for day_type, blocks in schedules.items():
+                if day_type not in DAY_TYPES:
+                    errors.append(f"{path}: schedules key '{day_type}' is not a known day type")
+                errors.extend(validate_blocks(path, f"schedules.{day_type}", blocks, location_ids))
+    overrides = payload.get("schedule_overrides")
+    if overrides is not None:
+        errors.extend(validate_overrides(path, overrides, location_ids))
+    return errors
+
+
 def validate_object(path: Path, payload: object, text_keys: set[str]) -> list[str]:
     """Checks an interactable object file against data_templates.md section 11:
     required id/name_key/actions[].id/label_key/duration_min, label_key present
@@ -221,6 +365,7 @@ def main() -> int:
     ids_by_folder: dict[Path, dict[str, Path]] = defaultdict(dict)
     text_keys = load_text_keys()
     need_ids = load_need_ids()
+    location_ids = load_location_ids()
 
     for path in files:
         if not path.exists():
@@ -249,6 +394,8 @@ def main() -> int:
             errors.extend(validate_item(path, payload, text_keys, need_ids))
         if path.parent == LOCATIONS_DIR:
             errors.extend(validate_locations(path, payload, text_keys))
+        if path.parent == NPCS_DIR:
+            errors.extend(validate_npc(path, payload, text_keys, location_ids))
 
     for error in errors:
         print(error)

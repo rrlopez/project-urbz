@@ -1,0 +1,83 @@
+extends GutTest
+## Loads the real tabing_ilog_test district scene (real data/npcs + real
+## navmesh) and exercises a fresh NpcDirectorAutoload instance against it, so
+## the real singleton's state (listening on the same EventBus) is untouched
+## (same pattern as test_game_clock.gd's fresh GameClockAutoload). The real
+## GameClock autoload is paused for the duration so its own per-frame ticking
+## doesn't race the scene/director teardown between tests.
+
+var _scene: Node3D
+var _director: NpcDirectorAutoload
+var _original_total_minutes: int
+var _original_paused: bool
+
+func before_each() -> void:
+	var game_clock: Node = get_node("/root/GameClock")
+	_original_paused = game_clock.paused
+	_original_total_minutes = game_clock.total_minutes
+	game_clock.paused = true
+
+	_scene = load("res://scenes/districts/tabing_ilog_test.tscn").instantiate()
+	add_child_autofree(_scene)
+	for _i in range(25):
+		await get_tree().process_frame
+
+	_director = NpcDirectorAutoload.new()
+	add_child_autofree(_director)
+	_director.spawn_district(_scene.get_node("Npcs"), "tabing_ilog")
+
+func after_each() -> void:
+	var game_clock: Node = get_node("/root/GameClock")
+	game_clock.total_minutes = _original_total_minutes
+	game_clock.force_day_type("")
+	game_clock.paused = _original_paused
+
+func test_spawn_district_creates_one_npc_per_data_file() -> void:
+	var data_registry: Node = get_node("/root/DataRegistry")
+	assert_eq(_director._npcs.size(), data_registry.get_ids("npcs").size())
+
+func test_npc_district_resolves_from_home_location() -> void:
+	assert_eq(_director.npc_district("lola_pacing"), "tabing_ilog")
+	assert_eq(_director.npc_district("does_not_exist"), "")
+
+func test_npc_block_changed_emitted_when_active_block_changes() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	var game_clock: Node = get_node("/root/GameClock")
+	game_clock.total_minutes = 6 * 60 # Day 1 = Monday = weekday; ka_dencio sweeps the court
+	_director._update_npc("ka_dencio", false)
+	game_clock.total_minutes = 12 * 60 # ka_dencio breaks for lunch at the store
+	_director._update_npc("ka_dencio", false)
+	assert_signal_emitted_with_parameters(get_node("/root/EventBus"), "npc_block_changed", ["ka_dencio", "sari_sari_store", "lunch"])
+
+func test_many_minute_changed_calls_without_a_frame_snap_the_active_npc() -> void:
+	var game_clock: Node = get_node("/root/GameClock")
+	game_clock.total_minutes = 6 * 60 # ka_dencio at basketball_court
+	for _i in range(6):
+		_director._on_minute_changed(0)
+	game_clock.total_minutes = 12 * 60 # ka_dencio's expected location is now sari_sari_store
+	_director._on_minute_changed(0) # 7th call since the last _process flush: over the snap threshold
+
+	var ka_dencio: NpcCharacter = _director._npcs["ka_dencio"]
+	var expected: Vector3 = get_node("/root/LocationService").get_anchor_position("sari_sari_store")
+	assert_almost_eq(ka_dencio.global_position.x, expected.x, 0.5)
+	assert_almost_eq(ka_dencio.global_position.z, expected.z, 0.5)
+
+func test_inactive_district_npc_is_not_moved_until_reactivated() -> void:
+	_director.set_active_district("some_other_district")
+	var game_clock: Node = get_node("/root/GameClock")
+	game_clock.total_minutes = 12 * 60
+	_director._update_npc("ka_dencio", false) # inactive: expected location tracked, no movement attempted
+
+	_director.set_active_district("tabing_ilog") # reactivation forces a snap
+	var ka_dencio: NpcCharacter = _director._npcs["ka_dencio"]
+	var expected: Vector3 = get_node("/root/LocationService").get_anchor_position("sari_sari_store")
+	assert_almost_eq(ka_dencio.global_position.x, expected.x, 0.5)
+	assert_almost_eq(ka_dencio.global_position.z, expected.z, 0.5)
+
+func test_debug_npc_activity_toggled_shows_and_hides_activity_labels() -> void:
+	var ka_dencio: NpcCharacter = _director._npcs["ka_dencio"]
+	assert_false(ka_dencio.get_node("ActivityLabel3D").visible)
+	get_node("/root/EventBus").debug_npc_activity_toggled.emit(true)
+	assert_true(ka_dencio.get_node("ActivityLabel3D").visible)
+	get_node("/root/EventBus").debug_npc_activity_toggled.emit(false)
+	assert_false(ka_dencio.get_node("ActivityLabel3D").visible)

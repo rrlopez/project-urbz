@@ -34,9 +34,11 @@ NPCs driven by JSON schedules keyed by day type, with overrides, so the city fee
 - Debug: floating text above NPC head shows current activity (toggle).
 
 ## Interfaces
-- Autoload/system: schedule resolver (TBD name) — given time + day type, finds the active block and walks the NPC to that location/anchor (uses systems/locations-anchors.md).
-- Uses: `ConditionEvaluator` for override `when` conditions.
-- Functions: TBD.
+- `ScheduleResolver` (scripts/npc/schedule_resolver.gd, pure static, no autoload): `parse_hhmm`, `block_contains_minute` (handles midnight wrap and `"24:00"`), `active_block(blocks, minute)`, `resolve_blocks(npc_data, day_type, matcher: Callable)` — falls back to the NPC's own `weekday` schedule when the requested day type is missing; returns `{}` from `active_block` on a gap.
+- `NpcDirector` autoload (scripts/npc/npc_director.gd, registered after `LocationService`): `spawn_district(district_id)` (despawns/respawns, so reloading a scene doesn't leak stale NPCs), `npc_district(id)`, `set_active_district(id)` (snaps all NPCs of that district into place). Recomputes each NPC's block on `minute_changed`/`day_type_changed`; walks NPCs in the active district via `NpcCharacter.set_target`, snaps the rest or on a detected clock jump (burst-counts `minute_changed` calls received before the next `_process` frame against `snap_threshold_minutes`). On a gap, falls back to the NPC's `home_location` with empty activity.
+- `NpcCharacter` (scripts/npc/npc_character.gd, CharacterBody3D + NavigationAgent3D, scenes/npc/npc.tscn): `set_target(pos)`, `snap_to(pos)`, `set_activity_text(t)`, `set_activity_label_visible(v)`.
+- Uses: `ConditionEvaluator.evaluate` for override `when` conditions; `LocationService.get_anchor_position` (empty anchor always, since schedule blocks have no `anchor` field — falls back to the location's first anchor).
+- Signals: `EventBus.npc_block_changed(npc_id, location_id, activity)`, `EventBus.debug_npc_activity_toggled(visible)`.
 
 ## Required tests
 - NPCs move between locations through the day (Step 9 test).

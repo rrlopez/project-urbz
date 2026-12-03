@@ -1,13 +1,13 @@
 # Status
 
 ## Current step
-Prompt sequence Step 8 done (locations and anchors).
+Prompt sequence Step 9 done (NPC basics and schedules).
 
 ## Last completed
-Step 8: Tabing-Ilog district has all six locations (sari_sari_store, poso, basketball_court, barangay_hall, tricycle_terminal, player_room) with named anchors in data/locations/tabing_ilog.json. LocationService autoload (after DataRegistry/EventBus) resolves (location_id, anchor) to a navmesh-snapped world position via NavigationServer3D.map_get_closest_point; returns Vector3.INF + warning for unknown IDs. Test scene got a baked NavigationRegion3D, six labelled placeholder boxes, and Locations/<id> LocationArea nodes with Marker3D anchors. F1 debug panel extended with one teleport button per location, wired through a new EventBus.debug_teleport_requested signal (not a direct reference). Anchor-name validation (non-empty, unique, snake_case) added to both tools/validate_data.py and the in-engine DataValidator. District-unlock logic (unlocks.json) explicitly deferred, not built. check_all.sh passes (205/205 tests, up from 191). Reviewer found no blocking issues; also fixed a pre-existing test-pollution bug in test_data_registry.gd (missing after_each() restore after fixture-pointed loads).
+Step 9: Five JSON-driven NPCs (lola_pacing, jun_jun_pacheco, kapitan_gar, sol_camacho, ka_dencio) in data/npcs/, each with weekday/weekend schedules across the six Tabing-Ilog locations. ScheduleResolver (pure static) finds the active block for a day type/minute, with override priority (`replace_day_type` wins whole day, `add_blocks` layers on top, unmatched ignored) via ConditionEvaluator. NpcDirector autoload (after LocationService) spawns NpcCharacter (CharacterBody3D + NavigationAgent3D) scenes, walks NPCs in the active district each minute, and only tracks an expected location (snap on activation) for others. Large clock jumps snap instead of walk (burst-counts minute_changed calls per frame against a threshold, since GameClock emits one signal per in-game minute with no collapsed-delta form). F1 debug panel toggle shows floating Label3D activity text per NPC via EventBus signals. NPC schema validated in both tools/validate_data.py and DataValidator. check_all.sh passes (238/238 tests, up from 205). Reviewer found no blocking issues (one cosmetic doc-formatting slip in godot-api-notes.md, fixed).
 
 ## Next
-Prompt 9 (NPC basics and schedules) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
+Prompt 10 (Dialogue system) — continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md.
 
 ## Known issues
 None yet.
@@ -16,4 +16,4 @@ None yet.
 None.
 
 ## Open design decisions pending
-See docs/wiki/open-questions.md: camera tuning, whether tabing_ilog_test becomes the main scene, placeholder defaults from Steps 2-5 (input tuning, interaction detection/auto-walk/duration scaling, the additive `risky` data-template field, clock pacing/calendar/season boundaries, needs decay/consequence placeholders beyond energy), and new Step 6 items (`need_lt` modifier key, pesos/wallet field, trust/influence/faction/city clamping ranges, debt_sizes.json, RNG seed source pending save system, "late_year" season condition value) — all to tune/decide in playtest or with the user.
+See docs/wiki/open-questions.md (now cross-referenced with file paths for every unresolved item): camera tuning, main-scene choice, placeholder defaults from Steps 2-5, Step 6 items (`need_lt`, pesos/wallet field, trust/influence/faction/city clamping, debt_sizes.json, RNG seed, `late_year` season value), Step 8 items (district layout/scale, anchor names for 3 locations, store pocket-interior scene, unlocks.json, player_room as outdoor placeholder), and new Step 9 items (NPC walk speed / snap-on-jump threshold placeholders) — all to tune/decide in playtest or with the user.
