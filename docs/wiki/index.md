@@ -21,3 +21,6 @@
 - systems/stats-skills.md — six stats, 17 skills, perks, Growth Points
 - systems/jobs.md — career tracks, performance, vacancy system
 - systems/culture-refs.md — layer-one/layer-two gags, Pinoy Notes, guardrails
+- systems/world-streaming.md — chunk grid, load radius, LOD, no loading screens
+- systems/interiors.md — seamless cutaway vs pocket-instance interiors
+- systems/collectibles.md — collectible categories, sets, missable rules
