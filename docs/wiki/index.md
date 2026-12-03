@@ -18,3 +18,6 @@
 - systems/reputation.md — Trust, Influence, faction standings
 - systems/kuwaderno.md — case-board notebook: debts, clues, promises
 - systems/quests-webs.md — node webs, routes, equal-weight rule (data template OPEN)
+- systems/stats-skills.md — six stats, 17 skills, perks, Growth Points
+- systems/jobs.md — career tracks, performance, vacancy system
+- systems/culture-refs.md — layer-one/layer-two gags, Pinoy Notes, guardrails
