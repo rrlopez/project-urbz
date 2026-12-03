@@ -4,42 +4,31 @@
 Career tracks with ranks, pay, performance and faction lean — how the player earns and climbs, and another set of options into the narrative web (never a mandatory grind or locked door).
 
 ## Data files and schema sections
-Job schema at data-templates section 18 (job-track portion) — OPEN: file missing (see open-questions.md). Starter tracks table below is verified from design brief 6A.4 directly.
+`/data/jobs/<track>.json`, schema at data-templates section 18.7: `track`, `boss_npc`, `location`, `faction_lean`, `economy_link` (`var`, `hire_threshold`, `hours_cut_below`), `ranks` (array of `{ id, rank, requires, shift, pay_per_shift, skill_xp_per_shift, need_cost_per_shift, work_actions, per_shift_effects, promotion_from, promotion_rules: { min_avg_performance, over_shifts, needs_vacancy }, on_promote }`), `performance` (`base: 50`, `per_shift_modifiers`, `boss_opinion_weight: 0.2`), `work_events` (chance-based, with `choices`/`check`), `conflicts_of_interest`, `on_fired`, `on_promote`. Vacancy system `/data/rules/vacancies.json` (section 13): `when_vacant_for_days`, `fill_from`, `select_by`. Job-wide rules `/data/jobs/rules.json` (18.7): `max_main_jobs: 1`, `max_gigs: 1`. Gigs: `/data/jobs/gigs/<id>.json` — pay, duration, skill XP, requirements, no ranks.
 
 ## Rules and numbers
-- Each job: location, shift schedule, pay, boss NPC, work actions, skill XP, random work events with choices, a performance meter.
-- Performance (0-100, updated per shift) depends on: skill levels, stats, needs state (tired/hungry lowers it — see systems/needs.md), punctuality, work-event choices, boss's opinion.
-- Promotions need: sustained performance, minimum skills, a relationship with the boss, and an open vacancy (vacancy system — see systems/npc-schedules.md "Appearing and disappearing").
-- One main job + one gig slot at a time (time is the limiting resource).
+- Each job: location, shift schedule, pay, boss NPC, work actions, skill XP, random work events with choices, a performance meter 0-100 updated per shift.
+- Performance modifiers (18.7 example): `stat_bonus` per point, `skill_bonus` per level, `-15` if energy `< 30`, `-8` if hunger `< 20`, `-10` if late today; `boss_opinion_weight: 0.2`.
+- Promotion needs: sustained performance (`min_avg_performance`, `over_shifts`), minimum skills, a relationship with the boss, and `needs_vacancy: true` resolved by the vacancy system (section 13) — the player competes with an NPC candidate.
+- One main job + one gig slot at a time (`max_main_jobs: 1`, `max_gigs: 1`).
 - Pay feeds rent, food, debts, project costs; payday events matter (see systems/clock-calendar.md day_type = payday).
-- Economy ties: if `economic_health` drops, hours are cut, stalls close, jobs vanish; city improvement creates new jobs (see systems/city-state.md, batch 7).
-- Every job leans toward a faction and shapes Trust or Influence (see systems/reputation.md) — e.g. developer's office raises Influence but may cost Resident standing; clinic volunteering raises Trust, pays little.
-- Conflict-of-interest events: player may be asked to act against other loyalties (hide a document, join an eviction survey); refusal can mean demotion/firing, compliance has consequences elsewhere.
-- Firing, quitting, promotion are remembered by NPCs via memory tags on boss/coworkers (see systems/npc-traits-memory.md) and can change their routines/traits.
-- The job itself is an interactive loop (short mini-actions: cook orders, sort fish, drive routes, answer calls, take photos) with skill-based improvement and funny customers, not a progress bar.
-- Starter career tracks (entry → mid → top, faction lean, endgame role):
-  - Food service: Dishwasher (Lucero's) → Cook → Stall partner/owner — Residents/Business — Business owner
-  - Market: Porter → Vendor → Vendors' Assoc. officer — Residents — Barangay leader/organizer
-  - Transport: Tricycle helper → Driver → Union organizer — Residents/Machine — Organizer/fixer
-  - Port: Fish-port sorter → Broker's assistant → Broker — Business/Machine — Fixer/business owner
-  - BPO: Call-center agent → Team lead → Operations manager — Business — Business owner
-  - Health: Clinic volunteer → Barangay health worker → Health coordinator — Residents/Civil society — Organizer/councilor
-  - Media: Radio intern → Host/reporter → Producer/editor — Media — Journalist
-  - Campus: Copy-shop clerk → Campus paper staff → Editor — Media/Civil society — Journalist
-  - Politics: Campaign errand runner → Campaign staff → Coordinator/chief of staff — Machine — Councilor/mayor/fixer
-  - Developer: Office clerk (Vergara Land) → Community-relations officer → Project manager — Business — Fixer/business owner
-  - Gigs (any time): deliveries, errands, tutoring, odd jobs; better gigs via skills; no track.
+- Economy ties: `economic_health` below `hire_threshold` cuts hours (`hours_cut_below`); city improvement opens jobs (see systems/city-state.md).
+- Every job leans toward a faction and shapes Trust or Influence via `faction_lean` and `per_shift_effects` (see systems/reputation.md).
+- `conflicts_of_interest` events: player may be asked to act against other loyalties; refusal can mean demotion/firing, compliance has consequences elsewhere.
+- Firing/quitting fire `on_fired`/`on_quit` effects, typically a memory tag on the boss/coworker (see systems/npc-traits-memory.md) and can change their routines/traits.
+- Starter career tracks (design brief 6A.4): food service, market, transport, port, BPO, health, media, campus, politics, developer, plus gigs. The slice only needs `food_service` and one gig (section 18.7).
 
 ## Interfaces
-- GameState: current main job, current gig, performance per job (TBD fields).
-- Uses: vacancy system (npc-schedules), faction/trust effects (reputation), skill checks (stats-skills).
+- GameState: current main job, current gig, `performance` + `recent_shifts` per job, `days_employed`, `history` (per 18.9 player save shape).
+- Uses: vacancy system (section 13), faction/trust effects (reputation), skill checks (stats-skills).
 - Functions: TBD.
 
 ## Required tests
-- Performance correctly weights skill/stat/needs/punctuality/boss-opinion inputs (pending exact weighting, OPEN).
+- Performance correctly weights the 18.7 per_shift_modifiers (skill/stat/needs/punctuality) plus `boss_opinion_weight`.
 - Promotion blocked without open vacancy even if performance/skills/relationship are met.
-- Firing/quitting sets a memory tag on the boss NPC.
+- Firing/quitting sets a memory tag on the boss NPC via `on_fired`/`on_quit`.
+- `economic_health` dropping below `hire_threshold` cuts hours per `economy_link`.
 
 ## Source refs
+- docs/design/UGNAYAN_data_templates.md sections 13 (vacancies), 18.7 (jobs/gigs/rules)
 - docs/design/UGNAYAN_design_brief.md section 6A.4
-- docs/design/UGNAYAN_data_templates.md section 18 — MISSING, see open-questions.md
