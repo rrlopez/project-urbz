@@ -4,21 +4,22 @@
 DataRegistry autoload loads all /data JSON at startup into dictionaries by type and ID. A validator checks required fields, referenced-ID existence, and duplicate IDs, so bad content fails fast instead of crashing in play.
 
 ## Data files and schema sections
-Loads every `*.json` under `/data`. Required-field lists per file type come from `docs/design/UGNAYAN_data_templates.md` — OPEN: file missing from docs/design (see open-questions.md).
+Loads every `*.json` under `/data`, laid out per data-templates section 0 (Conventions / folder layout): `npcs/`, `schedules/`, `quests/`, `dialogue/`, `items/`, `events/`, `culture/`, `stats/`, `skills/`, `jobs/`, `titles/`, `locations/`, `city_state.json`, `factions.json`, `rules/`, `text/en.json`. Required-field lists per file type follow each system's own spec card (schema sections cited there).
 
 ## Rules and numbers
+- IDs: `snake_case`, unique per file type, never reused (section 0; `.claude/rules/data-json.md`). Reference other content by ID only.
 - Loads all JSON files in /data at startup into dictionaries keyed by type and ID (prompt sequence Step 7).
-- Validator checks (Step 7):
-  - Required fields for each file type (per data templates — OPEN until file supplied).
+- Validator checks (Step 7, section 0):
+  - Required fields for each file type (per that system's schema section).
   - All referenced IDs exist: npcs, locations, items, quests, clues, flags where definable.
-  - Duplicate IDs.
+  - Duplicate IDs within a type.
 - Errors print clearly with file name and field.
 - Validator runs on startup in debug builds.
-- IDs are snake_case, unique, never reused (`.claude/rules/data-json.md`).
+- Player-facing text uses localization keys resolved against `/data/text/en.json` (section 0); inline text is acceptable only in early prototypes.
 
 ## Interfaces
 - Autoload: `DataRegistry` (TBD — not yet created).
-- Existing skeleton: `tools/validate_data.py` (Phase 1) — loads JSON under /data, fails on parse errors and duplicate IDs within a folder, supports `--file <path>`; cross-reference and schema checks are still `TODO` per data-templates section (same OPEN dependency).
+- Existing skeleton: `tools/validate_data.py` (Phase 1) — loads JSON under /data, fails on parse errors and duplicate IDs within a folder, supports `--file <path>`; cross-reference and per-type schema checks are still `TODO`.
 - Functions: TBD.
 
 ## Required tests
@@ -28,7 +29,7 @@ Loads every `*.json` under `/data`. Required-field lists per file type come from
 - Dangling-reference detection (npc/location/item/quest/clue/flag IDs that don't exist).
 
 ## Source refs
+- docs/design/UGNAYAN_data_templates.md section 0 (Conventions, folder layout)
 - docs/design/UGNAYAN_prompt_sequence.md Prompt 7 (Data loader and validator)
 - tools/validate_data.py (existing skeleton, Phase 1)
-- docs/design/UGNAYAN_data_templates.md — MISSING, see open-questions.md
 - .claude/rules/data-json.md
