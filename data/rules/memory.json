@@ -1,0 +1,8 @@
+{
+  "_comment": "Placeholder values, to tune in playtests. See docs/wiki/systems/npc-traits-memory.md.",
+  "decay_per_week": {
+    "private": 0.25,
+    "public": 0.1
+  },
+  "min_weight": 0.0
+}

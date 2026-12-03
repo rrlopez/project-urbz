@@ -8,3 +8,6 @@ Use `forward_plus` (Godot's default for desktop). It has the best shader/lightin
 
 ## Consequences
 Set in `project.godot` under `[rendering] renderer/rendering_method="forward_plus"`. No mobile/low-end GPU support guaranteed yet; add a Mobile-renderer export profile later if needed.
+
+- Web export implication (verified 2026-12-03, Godot 4.7 docs, https://docs.godotengine.org/en/4.7/tutorials/rendering/renderers.html and https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html): Forward+ and Mobile are not supported on the web platform; Compatibility (WebGL 2) is the only choice, and Godot does not support WebGPU yet. A browser demo cannot use `forward_plus` as-is. Compatibility lacks SDFGI, VoxelGI, SSR, volumetric fog, decals, SSS, and directional PCSS (see api notes).
+- Scope is ambiguous: this ADR does not say whether it covers web. It is flagged for the user to decide. Options to consider: (a) keep Forward+ for desktop and add a separate web-light profile that uses Compatibility (design doc `UGNAYAN_world_layout.md` section 3.6 already asks for a web-light flag); (b) switch the whole project to Compatibility. The decision above is unchanged pending the user's call.
