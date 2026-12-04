@@ -152,7 +152,7 @@ shape = SubResource("BoxShape3D_a")
 [node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/SariSariStoreBuilding"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
 billboard = 1
-pixel_size = 0.02
+pixel_size = 0.01
 outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 text = "Sari-Sari Store"
@@ -170,7 +170,7 @@ shape = SubResource("BoxShape3D_b")
 [node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/BarangayHallBuilding"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 billboard = 1
-pixel_size = 0.02
+pixel_size = 0.01
 outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 text = "Barangay Hall"
@@ -188,7 +188,7 @@ shape = SubResource("BoxShape3D_c")
 [node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/TricycleTerminalBuilding"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
 billboard = 1
-pixel_size = 0.02
+pixel_size = 0.01
 outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 text = "Tricycle Terminal"
@@ -206,7 +206,7 @@ shape = SubResource("BoxShape3D_a")
 [node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/PlayerRoomBuilding"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
 billboard = 1
-pixel_size = 0.02
+pixel_size = 0.01
 outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 text = "Player's Room"
@@ -224,7 +224,7 @@ shape = SubResource("BoxShape3D_small")
 [node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/PosoBuilding"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 billboard = 1
-pixel_size = 0.02
+pixel_size = 0.01
 outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 text = "Poso (Water Pump)"
@@ -242,7 +242,7 @@ shape = SubResource("BoxShape3D_small")
 [node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/BasketballCourtBuilding"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 billboard = 1
-pixel_size = 0.02
+pixel_size = 0.01
 outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 text = "Basketball Court"

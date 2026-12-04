@@ -4,6 +4,7 @@
 - open-questions.md — things not specified in design docs
 - known-issues.md — consolidated checklist of known gaps/placeholders (status.md + open-questions.md)
 - slice-audit.md — Step 21 audit: stubs, validator sync, drift, save gaps, open-questions classification
+- slice-acceptance.md — human-run vertical slice acceptance checklist (intro, clearance routes, Barangay Meeting outcomes, save/load)
 - glossary.md — project terms
 - decisions/ — ADRs
 - reference/commands.md, reference/godot-api-notes.md — verified facts
