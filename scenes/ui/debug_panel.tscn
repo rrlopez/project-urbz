@@ -107,6 +107,31 @@ layout_mode = 2
 focus_mode = 2
 text = "Run Daily Rules Now"
 
+[node name="FloodCloggedButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "City: Flood Readiness Low"
+
+[node name="FloodClearedButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "City: Flood Readiness High"
+
+[node name="CohesionMuralsButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "City: Cohesion High"
+
+[node name="HousingOrangeButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "City: Housing Low"
+
+[node name="CityResetButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "City: Reset Vars"
+
 [node name="NpcTraitsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 autowrap_mode = 2

@@ -1,0 +1,17 @@
+{
+  "id": "city_state",
+  "vars": {
+    "housing_security": 55,
+    "flood_readiness": 30,
+    "corruption_level": 70,
+    "community_cohesion": 50,
+    "economic_health": 45,
+    "information_climate": 40
+  },
+  "visual_thresholds": [
+    { "var": "flood_readiness", "lte": 20, "world_state": "drains_clogged_visible" },
+    { "var": "flood_readiness", "gte": 60, "world_state": "drains_cleared_new_pumps" },
+    { "var": "community_cohesion", "gte": 70, "world_state": "murals_and_festival_lights" },
+    { "var": "housing_security", "lte": 25, "world_state": "orange_marks_spreading" }
+  ]
+}

@@ -31,6 +31,11 @@ func _ready() -> void:
 	_wire_button("GarScandalButton", "debug.gar_scandal", _on_gar_scandal_pressed)
 	_wire_button("DebugTyphoonButton", "debug.typhoon", _on_debug_typhoon_pressed)
 	_wire_button("RunLifecycleTickButton", "debug.run_lifecycle_tick", _on_run_lifecycle_tick_pressed)
+	_wire_button("FloodCloggedButton", "debug.city_flood_clogged", _on_flood_clogged_pressed)
+	_wire_button("FloodClearedButton", "debug.city_flood_cleared", _on_flood_cleared_pressed)
+	_wire_button("CohesionMuralsButton", "debug.city_cohesion_murals", _on_cohesion_murals_pressed)
+	_wire_button("HousingOrangeButton", "debug.city_housing_orange", _on_housing_orange_pressed)
+	_wire_button("CityResetButton", "debug.city_reset", _on_city_reset_pressed)
 	_add_teleport_buttons()
 	_chain_focus()
 	_refresh_npc_label()
@@ -171,6 +176,47 @@ func _on_debug_typhoon_pressed() -> void:
 ## rules/vacancies) without waiting for a real day_changed crossing.
 func _on_run_lifecycle_tick_pressed() -> void:
 	get_node("/root/EventBus").debug_lifecycle_tick_requested.emit()
+
+## Looks up a data/debug/city_demos.json demos[] entry by id.
+func _city_demo(demo_id: String) -> Dictionary:
+	var data: Dictionary = get_node("/root/DataRegistry").get_entry("debug", "city_demos")
+	for entry_variant in (data.get("demos", []) as Array):
+		var entry: Dictionary = entry_variant
+		if String(entry.get("id", "")) == demo_id:
+			return entry
+	return {}
+
+## Applies one data/debug/city_demos.json demo entry's var/value via
+## GameState.set_city (city-state.md Step 16 debug requirement: a one-click
+## threshold crossing).
+func _apply_city_demo(demo_id: String) -> void:
+	var entry: Dictionary = _city_demo(demo_id)
+	if entry.is_empty():
+		return
+	get_node("/root/GameState").set_city(String(entry.get("var", "")), float(entry.get("value", 0.0)))
+
+func _on_flood_clogged_pressed() -> void:
+	_apply_city_demo("flood_clogged")
+
+func _on_flood_cleared_pressed() -> void:
+	_apply_city_demo("flood_cleared")
+
+func _on_cohesion_murals_pressed() -> void:
+	_apply_city_demo("cohesion_murals")
+
+func _on_housing_orange_pressed() -> void:
+	_apply_city_demo("housing_orange")
+
+## Re-seeds every city variable from data/city_state/city_state.json and
+## emits city_var_changed for each, even if unchanged (GameState.set_city's
+## dedupe would otherwise skip a no-op reset), so the HUD/world visuals
+## refresh immediately.
+func _on_city_reset_pressed() -> void:
+	var state: Node = get_node("/root/GameState")
+	state.seed_city_from_data()
+	var event_bus: Node = get_node("/root/EventBus")
+	for var_id in state.city.keys():
+		event_bus.city_var_changed.emit(String(var_id), float(state.city[var_id]))
 
 ## Refreshes on any trait/memory change, in case it affects the currently shown NPC.
 func _on_npc_trait_or_memory_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:

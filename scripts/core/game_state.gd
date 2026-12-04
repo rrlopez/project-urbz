@@ -104,6 +104,7 @@ var filled_vacancies: Dictionary = {}
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
 func _ready() -> void:
+	seed_city_from_data()
 	get_node("/root/EventBus").day_changed.connect(_on_day_changed)
 
 ## Applies one day of memory decay (data/rules/memory.json rates).
@@ -151,10 +152,27 @@ func get_faction(faction_id: String) -> int:
 func get_city(var_id: String) -> float:
 	return float(city.get(var_id, 0.0))
 
-## Sets city variable var_id to value and emits EventBus.city_var_changed.
+## Sets city variable var_id to value, clamped to 0-100, and emits
+## EventBus.city_var_changed (skipped if the clamped value is unchanged).
 func set_city(var_id: String, value: float) -> void:
-	city[var_id] = value
-	get_node("/root/EventBus").city_var_changed.emit(var_id, value)
+	var clamped: float = clampf(value, 0.0, 100.0)
+	if city.has(var_id) and float(city[var_id]) == clamped:
+		return
+	city[var_id] = clamped
+	get_node("/root/EventBus").city_var_changed.emit(var_id, clamped)
+
+## Seeds `city` from data/city_state/city_state.json's `vars` (data_templates.md
+## section 12); pushes a warning and leaves `city` empty if that entry is
+## missing. Does not emit city_var_changed (seeding is not a player-visible
+## change). Called from `_ready` and `reset()`.
+func seed_city_from_data() -> void:
+	var data: Dictionary = get_node("/root/DataRegistry").get_entry("city_state", "city_state")
+	var vars_field: Variant = data.get("vars")
+	if not (vars_field is Dictionary):
+		push_warning("[GameState] seed_city_from_data: 'city_state' entry missing or has no 'vars'")
+		city = {}
+		return
+	city = (vars_field as Dictionary).duplicate()
 
 ## Adds clue_id to the collected clues and emits EventBus.clue_added.
 ## Idempotent: adding the same clue id twice is a no-op the second time.
@@ -403,6 +421,7 @@ func reset() -> void:
 	influence = 0
 	factions = {}
 	city = {}
+	seed_city_from_data()
 	inventory = {}
 	clues = {}
 	debts = []

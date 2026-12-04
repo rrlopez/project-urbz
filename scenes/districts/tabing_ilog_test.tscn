@@ -17,6 +17,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="15_dialogue_box"]
 [ext_resource type="PackedScene" path="res://scenes/ui/reputation_hud.tscn" id="16_reputation_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/kuwaderno.tscn" id="17_kuwaderno"]
+[ext_resource type="Script" path="res://scripts/world/city_variant_node.gd" id="18_city_variant"]
+[ext_resource type="PackedScene" path="res://scenes/ui/city_status_hud.tscn" id="19_city_status_hud"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -57,6 +59,37 @@ size = Vector3(2, 3, 2)
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_1"]
 geometry_parsed_geometry_type = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_drain"]
+size = Vector3(1.5, 0.3, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_drain_clogged"]
+albedo_color = Color(0.3, 0.22, 0.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_drain_cleared"]
+albedo_color = Color(0.2, 0.5, 0.8, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_orange_marks"]
+size = Vector3(1.2, 1.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="Material_orange_marks"]
+albedo_color = Color(1.0, 0.5, 0.0, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_mural"]
+size = Vector2(3, 2)
+
+[sub_resource type="StandardMaterial3D" id="Material_mural"]
+albedo_color = Color(0.9, 0.3, 0.6, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_festival_light"]
+radius = 0.2
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Material_festival_light"]
+albedo_color = Color(1.0, 0.9, 0.3, 1)
+emission_enabled = true
+emission = Color(1.0, 0.9, 0.3, 1)
+emission_energy_multiplier = 2.0
 
 [node name="TabingIlogTest" type="Node3D"]
 script = ExtResource("3_script")
@@ -161,6 +194,54 @@ shape = SubResource("BoxShape3D_small")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 text = "Basketball Court"
 
+[node name="CityVariants" type="Node3D" parent="."]
+
+[node name="DrainsClogged" type="Node3D" parent="CityVariants"]
+script = ExtResource("18_city_variant")
+world_state = "drains_clogged_visible"
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CityVariants/DrainsClogged"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.15, 11)
+mesh = SubResource("BoxMesh_drain")
+surface_material_override/0 = SubResource("Material_drain_clogged")
+
+[node name="DrainsCleared" type="Node3D" parent="CityVariants"]
+script = ExtResource("18_city_variant")
+world_state = "drains_cleared_new_pumps"
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CityVariants/DrainsCleared"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.15, 11)
+mesh = SubResource("BoxMesh_drain")
+surface_material_override/0 = SubResource("Material_drain_cleared")
+
+[node name="OrangeMarks" type="Node3D" parent="CityVariants"]
+script = ExtResource("18_city_variant")
+world_state = "orange_marks_spreading"
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CityVariants/OrangeMarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3, 4.05)
+mesh = SubResource("BoxMesh_orange_marks")
+surface_material_override/0 = SubResource("Material_orange_marks")
+
+[node name="MuralsFestivalLights" type="Node3D" parent="CityVariants"]
+script = ExtResource("18_city_variant")
+world_state = "murals_and_festival_lights"
+
+[node name="Mural" type="MeshInstance3D" parent="CityVariants/MuralsFestivalLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 2, 2.05)
+mesh = SubResource("QuadMesh_mural")
+surface_material_override/0 = SubResource("Material_mural")
+
+[node name="FestivalLightA" type="MeshInstance3D" parent="CityVariants/MuralsFestivalLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 5, 5)
+mesh = SubResource("SphereMesh_festival_light")
+surface_material_override/0 = SubResource("Material_festival_light")
+
+[node name="FestivalLightB" type="MeshInstance3D" parent="CityVariants/MuralsFestivalLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 5, 7)
+mesh = SubResource("SphereMesh_festival_light")
+surface_material_override/0 = SubResource("Material_festival_light")
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 camera_path = NodePath("../FollowCamera")
 
@@ -213,6 +294,8 @@ light_path = NodePath("../DirectionalLight3D")
 [node name="NeedsHud" parent="." instance=ExtResource("12_needs_hud")]
 
 [node name="ReputationHud" parent="." instance=ExtResource("16_reputation_hud")]
+
+[node name="CityStatusHud" parent="." instance=ExtResource("19_city_status_hud")]
 
 [node name="DialogueBox" parent="." instance=ExtResource("15_dialogue_box")]
 

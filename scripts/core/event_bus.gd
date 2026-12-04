@@ -114,3 +114,7 @@ signal npc_home_changed(npc_id: String, location_id: String)
 ## immediate NpcLifecycle tick (life events/world rules/vacancies) without
 ## waiting for a real day_changed crossing.
 signal debug_lifecycle_tick_requested()
+
+## Emitted by CityVisuals.recompute() when a world_state's active/inactive
+## status changes (systems/city-state.md `visual_thresholds`).
+signal city_world_state_changed(world_state: String, active: bool)

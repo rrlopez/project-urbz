@@ -18,7 +18,14 @@ NPCS_DIR = DATA_DIR / "npcs"
 DIALOGUE_DIR = DATA_DIR / "dialogue"
 BARKS_DIR = DATA_DIR / "dialogue" / "barks"
 QUESTS_DIR = DATA_DIR / "quests"
+CITY_STATE_DIR = DATA_DIR / "city_state"
+DEBUG_DIR = DATA_DIR / "debug"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
+# The six city variable ids (data_templates.md section 12; systems/city-state.md).
+CITY_VAR_IDS = {
+    "housing_security", "flood_readiness", "corruption_level",
+    "community_cohesion", "economic_health", "information_climate",
+}
 SNAKE_CASE_RE = __import__("re").compile(r"^[a-z][a-z0-9_]*$")
 HHMM_RE = __import__("re").compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
 DAY_TYPES = {
@@ -1278,6 +1285,92 @@ def validate_vacancies(path: Path, payload: object, npc_ids: set[str]) -> list[s
     return errors
 
 
+def validate_city_state(path: Path, payload: object) -> list[str]:
+    """Checks data/city_state/city_state.json (data_templates.md section 12,
+    systems/city-state.md): `vars` has exactly the six known city variable
+    ids, each a number in 0-100; each `visual_thresholds[]` entry's `var` is
+    a known city variable, has exactly one of gte/lte (a number in 0-100),
+    and a snake_case `world_state`."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    city_vars = payload.get("vars")
+    if not isinstance(city_vars, dict):
+        errors.append(f"{path}: missing or invalid required field 'vars'")
+    else:
+        if set(city_vars.keys()) != CITY_VAR_IDS:
+            errors.append(f"{path}: vars must have exactly the ids {sorted(CITY_VAR_IDS)}")
+        for var_id, value in city_vars.items():
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not (0 <= value <= 100):
+                errors.append(f"{path}: vars.{var_id} must be a number in 0..100")
+    thresholds = payload.get("visual_thresholds")
+    if not isinstance(thresholds, list):
+        errors.append(f"{path}: missing or invalid required field 'visual_thresholds'")
+        return errors
+    for i, threshold in enumerate(thresholds):
+        if not isinstance(threshold, dict):
+            errors.append(f"{path}: visual_thresholds[{i}] must be an object")
+            continue
+        var_id = threshold.get("var")
+        if not var_id or var_id not in CITY_VAR_IDS:
+            errors.append(f"{path}: visual_thresholds[{i}].var '{var_id}' is not a known city variable")
+        has_gte = "gte" in threshold
+        has_lte = "lte" in threshold
+        if has_gte == has_lte:
+            errors.append(f"{path}: visual_thresholds[{i}] must have exactly one of gte/lte")
+        else:
+            bound = threshold.get("gte") if has_gte else threshold.get("lte")
+            if not isinstance(bound, (int, float)) or isinstance(bound, bool) or not (0 <= bound <= 100):
+                errors.append(f"{path}: visual_thresholds[{i}] gte/lte must be a number in 0..100")
+        world_state = threshold.get("world_state")
+        if not world_state or not SNAKE_CASE_RE.match(str(world_state)):
+            errors.append(f"{path}: visual_thresholds[{i}].world_state '{world_state}' is not a snake_case string")
+    return errors
+
+
+def validate_city_demos(path: Path, payload: object, text_keys: set[str]) -> list[str]:
+    """Checks data/debug/city_demos.json (step16-plan.md): `demos` is a
+    non-empty Array of {id, text_key, var, value} entries (unique ids);
+    `var`/`value` are optional (the `city_reset` entry has neither), but when
+    present `var` is a known city variable and `value` is a number in 0-100;
+    `text_key` is required and must resolve in data/text/en.json."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    demos = payload.get("demos")
+    if not isinstance(demos, list) or len(demos) == 0:
+        errors.append(f"{path}: missing or empty required field 'demos'")
+        return errors
+    seen_ids: set[str] = set()
+    for i, entry in enumerate(demos):
+        if not isinstance(entry, dict):
+            errors.append(f"{path}: demos[{i}] must be an object")
+            continue
+        entry_id = entry.get("id")
+        if not entry_id:
+            errors.append(f"{path}: demos[{i}] missing required field 'id'")
+        elif entry_id in seen_ids:
+            errors.append(f"{path}: duplicate demos id '{entry_id}'")
+        else:
+            seen_ids.add(entry_id)
+        var_id = entry.get("var")
+        if var_id is not None and var_id not in CITY_VAR_IDS:
+            errors.append(f"{path}: demos[{i}].var '{var_id}' is not a known city variable")
+        entry_value = entry.get("value")
+        if entry_value is not None and (
+            not isinstance(entry_value, (int, float)) or isinstance(entry_value, bool) or not (0 <= entry_value <= 100)
+        ):
+            errors.append(f"{path}: demos[{i}].value must be a number in 0..100")
+        text_key = entry.get("text_key")
+        if not text_key:
+            errors.append(f"{path}: demos[{i}] missing required field 'text_key'")
+        elif text_keys and text_key not in text_keys:
+            errors.append(f"{path}: demos[{i}].text_key '{text_key}' not found in {TEXT_EN_PATH}")
+    return errors
+
+
 def load_npc_schedule_override_ids() -> dict[str, set[str]]:
     """Maps every NPC id to the set of its own `schedule_overrides[].id`s
     (data_templates.md section 3), for checking `add_schedule_override` targets."""
@@ -1390,6 +1483,10 @@ def main() -> int:
             errors.extend(validate_world_rules(path, payload, text_keys, npc_ids, trait_ids))
         if path.parent == RULES_DIR and path.name == "vacancies.json":
             errors.extend(validate_vacancies(path, payload, npc_ids))
+        if path.parent == CITY_STATE_DIR and path.name == "city_state.json":
+            errors.extend(validate_city_state(path, payload))
+        if path.parent == DEBUG_DIR and path.name == "city_demos.json":
+            errors.extend(validate_city_demos(path, payload, text_keys))
         if path.parent == ITEMS_DIR:
             errors.extend(validate_item(path, payload, text_keys, need_ids))
         if path.parent == LOCATIONS_DIR:

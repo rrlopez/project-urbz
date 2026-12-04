@@ -30,8 +30,9 @@ func test_faction_delta_effect() -> void:
 	assert_eq(_state.get_faction("residents"), 15)
 
 func test_city_delta_effect() -> void:
+	# community_cohesion seeds at 50.0 (data/city_state/city_state.json, Step 16).
 	_runner.run_one({"city_delta": {"var": "community_cohesion", "amount": 3}})
-	assert_eq(_state.get_city("community_cohesion"), 3.0)
+	assert_eq(_state.get_city("community_cohesion"), 53.0)
 
 func test_give_item_effect() -> void:
 	_runner.run_one({"give_item": {"id": "stamped_clearance", "qty": 1}})

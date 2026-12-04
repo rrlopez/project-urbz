@@ -88,3 +88,27 @@ func test_run_lifecycle_tick_button_emits_event_bus_signal() -> void:
 	watch_signals(event_bus)
 	(_panel.get_node("Panel/VBox/RunLifecycleTickButton") as Button).pressed.emit()
 	assert_signal_emitted(event_bus, "debug_lifecycle_tick_requested")
+
+func test_city_demo_buttons_set_city_vars() -> void:
+	var state: Node = get_node("/root/GameState")
+	state.reset()
+	(_panel.get_node("Panel/VBox/FloodCloggedButton") as Button).pressed.emit()
+	assert_eq(state.get_city("flood_readiness"), 15.0)
+	(_panel.get_node("Panel/VBox/FloodClearedButton") as Button).pressed.emit()
+	assert_eq(state.get_city("flood_readiness"), 65.0)
+	(_panel.get_node("Panel/VBox/CohesionMuralsButton") as Button).pressed.emit()
+	assert_eq(state.get_city("community_cohesion"), 75.0)
+	(_panel.get_node("Panel/VBox/HousingOrangeButton") as Button).pressed.emit()
+	assert_eq(state.get_city("housing_security"), 20.0)
+	state.reset()
+
+func test_city_reset_button_re_emits_seeded_values() -> void:
+	var state: Node = get_node("/root/GameState")
+	state.reset()
+	(_panel.get_node("Panel/VBox/FloodCloggedButton") as Button).pressed.emit()
+	var event_bus: Node = get_node("/root/EventBus")
+	watch_signals(event_bus)
+	(_panel.get_node("Panel/VBox/CityResetButton") as Button).pressed.emit()
+	assert_eq(state.get_city("flood_readiness"), 30.0)
+	assert_signal_emit_count(event_bus, "city_var_changed", 6)
+	state.reset()

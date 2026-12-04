@@ -1,0 +1,10 @@
+{
+  "id": "city_demos",
+  "demos": [
+    { "id": "flood_clogged", "text_key": "debug.city_flood_clogged", "var": "flood_readiness", "value": 15 },
+    { "id": "flood_cleared", "text_key": "debug.city_flood_cleared", "var": "flood_readiness", "value": 65 },
+    { "id": "cohesion_murals", "text_key": "debug.city_cohesion_murals", "var": "community_cohesion", "value": 75 },
+    { "id": "housing_orange", "text_key": "debug.city_housing_orange", "var": "housing_security", "value": 20 },
+    { "id": "city_reset", "text_key": "debug.city_reset" }
+  ]
+}

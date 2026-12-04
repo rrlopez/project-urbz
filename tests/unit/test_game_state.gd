@@ -79,7 +79,9 @@ func test_reset_clears_all_state() -> void:
 	assert_eq(_state.trust, 0)
 	assert_eq(_state.influence, 0)
 	assert_eq(_state.get_faction("residents"), 0)
-	assert_eq(_state.get_city("flood_readiness"), 0.0)
+	# Step 16: city vars reset to their data/city_state/city_state.json seed
+	# (30.0), not to 0.0 (see test_city_state.gd test_reset_seeds_city_from_data).
+	assert_eq(_state.get_city("flood_readiness"), 30.0)
 	assert_true(_state.clues.is_empty())
 	assert_true(_state.debts.is_empty())
 	assert_true(_state.promises.is_empty())

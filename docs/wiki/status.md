@@ -1,38 +1,33 @@
 # Status
 
 ## Current step
-Prompt sequence Step 15 done (NPC lifecycle: states, life events, world rules, vacancies).
+Prompt sequence Step 16 done (city state and visible world change).
 
 ## Last completed
-Step 15: new autoload `NpcLifecycle` (scripts/npc/npc_lifecycle.gd) + pure helper
-`scripts/npc/lifecycle_logic.gd` run once per `day_changed`: per-NPC `life_events`
-(once each), global `world_rules.json` rules (`cooldown_days`/`once`), vacancy fills
-(`vacancies.json`: `when_vacant_for_days`/`fill_from`/`select_by`), and `until_flag`
-returns to `active` (immediate on `flag_set` + a daily sweep). De-stubbed the
-`npc_state` condition and `set_npc_state`/`move_npc_home`/`spawn_npc` effects in
-ConditionEvaluator/EffectRunner/both validators. New GameState fields `npc_states`,
-`npc_home_overrides`, `spawned_npcs`, `world_rules_fired`, `life_events_fired`,
-`vacancy_days`, `filled_vacancies` (+ get/set_npc_state, set_npc_home, spawn_npc/
-is_spawned); EventBus gained `npc_state_changed`/`npc_spawned`/`npc_home_changed`/
-`debug_lifecycle_tick_requested`. `NpcDirector` now gates scheduling on
-`state == "active"` and spawns/despawns individual NPCs on those signals. New optional
-NPC field `absence_bark_key` (not in the design doc) drives a bark from a same-district
-NPC when one goes non-active. Authored `data/rules/world_rules.json`
-(`new_migrants_after_typhoon`), `data/rules/vacancies.json` (`barangay_captain` role),
-life_events on `lola_pacing`/`kapitan_gar`, and new NPCs `kapitan_replacement_a`,
-`migrant_family_a`/`migrant_family_b` (minimal placeholders, no schedules yet). F1
-debug panel gained 5 buttons (Lola hospitalized/recovers, Gar scandal, debug typhoon,
-run daily rules now) driven by `data/debug/lifecycle_demos.json`, making all three
-Prompt 15 demo cases reachable end to end. `bash tools/check_all.sh` passes
-(469/469 tests, up from 439/439).
+Step 16: seeded `GameState.city` from new `data/city_state/city_state.json` (six
+variables, four `visual_thresholds`) via `seed_city_from_data()` (called from
+`_ready()`/`reset()`); `set_city` now clamps 0-100 and skips the emit when a
+value doesn't actually change. New autoload `CityVisuals` recomputes active
+`world_state`s on `EventBus.city_var_changed` and emits the new
+`city_world_state_changed(world_state, active)` signal only on transitions
+(`is_active`/`active_world_states`/static `evaluate_thresholds` for tests). New
+`CityVariantNode` (Node3D, `@export world_state`/`show_when_active`) shows/hides
+itself off that signal; `tabing_ilog_test.tscn` got four placeholder primitive-mesh
+variants (clogged/cleared drains, orange marks, murals+festival lights) under a
+`CityVariants` node, plus a new display-only `CityStatusHud` (six labels, below
+ReputationHud). F1 debug panel gained 5 buttons (jump a variable across each named
+threshold + a reset) driven by `data/debug/city_demos.json`. `validate_data.py`
+gained `validate_city_state`/`validate_city_demos`. `bash tools/check_all.sh`
+passes (490/490 tests, up from 469/469).
 
 ## Next
-Continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md (Prompt 16 onward).
+Continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md (Prompt 17 onward: discoverable NPC + rumors).
 
 ## Known issues
 - Kuwaderno's Debts/Promises/People tabs render rows as plain non-focusable Labels; fix before any step adds per-row interaction. See open-questions.md.
 - `avoid_public_blocks` trait modifier is not wired into schedule resolution (no "public" block field yet); `go_to`/`use_object` quest objectives and `bullying_court`'s `fail_state.followup_quest` (needs Step 17+ rumors) have no real in-game trigger/target; warn or test-drive directly, never crash.
 - New migrant-family NPCs are minimal placeholders (no characterization/dialogue/schedules yet); flagged for a stereotype review once they get real content. See open-questions.md.
+- Crowd-density visual variant and a "neutral" between-thresholds drain state are undecided; current scene variants only cover the four worked threshold examples. See open-questions.md.
 
 ## Blocked
 None.
