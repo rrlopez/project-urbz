@@ -5,6 +5,7 @@
   "nodes": {
     "greeting": {
       "variants": [
+        { "when": { "flag": "act2_path_resistance" }, "text_key": "lola.greet.resistance", "next": "menu" },
         { "when": { "memory": { "npc": "lola_pacing", "tag": "helped_store" } }, "text_key": "lola.greet.grateful", "next": "menu" },
         { "when": { "not_flag": "met_lola_pacing" }, "text_key": "lola.intro.first", "next": "menu" },
         { "when": {}, "text_key": "lola.greet.default", "next": "menu" }

@@ -271,5 +271,29 @@
 
   "debug.start_barker_rumor": "Rumor: Start Barker Rumor",
   "debug.correct_barker_rumor": "Rumor: Correct Barker Rumor",
-  "debug.force_time_1500_weekday": "Force 15:00 Weekday"
+  "debug.force_time_1500_weekday": "Force 15:00 Weekday",
+
+  "barangay_meeting.opening": "The barangay hall spills onto the basketball court -- folding chairs, a karaoke mic that only half-works, and a projector screen flapping in the wind. Kapitan Gar stalls with a joke about taxes while, behind him, a Vergara Land laptop freezes on a slide that says 'COMMUNITY FIRST!' in a font too cheerful to trust.",
+  "barangay_meeting.choices": "Everyone's looking at you now, parang you're supposed to say something smart.",
+  "barangay_meeting.choice.rally": "Rally the block: 'Hindi kami aalis. Period.'",
+  "barangay_meeting.choice.broker": "Offer to help broker reasonable terms.",
+  "barangay_meeting.choice.ka_dencio_speaks": "Let Ka Dencio speak for the block.",
+  "barangay_meeting.choice.expose_clue": "Bring up what you found in the clearance mess.",
+  "barangay_meeting.choice.just_listen": "Just listen and see how it plays out.",
+
+  "gar.greet.deal_brokered": "Kapitan Gar beams a little too wide. 'See? Everybody wins, diba? Vergara Land is very reasonable once you talk to them properly.'",
+  "gar.greet.default": "Kapitan Gar, mid-handshake with someone you don't recognize. 'Ah, taga-rito! Anything I can help with?'",
+  "gar.menu": "What do you need, kapitan?",
+  "dencio.greet.resistance": "Ka Dencio's got a clipboard now, not a broom. 'We're organizing every night this week. You're either helping or you're in the way -- which one, ha?'",
+  "dencio.greet.chaos": "Ka Dencio looks tired, like he broke up three arguments before lunch. 'Pare, that meeting is still the talk of the court. People are saying all kinds of things.'",
+  "dencio.greet.default": "Ka Dencio, mid-whistle-blow at a kid palming the ball. 'Oy! ...Ah, sorry. Ano yan?'",
+  "dencio.menu": "Ano, uuwi ka na or you want to shoot a few?",
+  "lola.greet.resistance": "Lola Pacing sets down her ladle like it's a gavel. 'Kami, hindi aalis. You heard it from Ka Dencio's megaphone, pero galing din sa akin yun.'",
+
+  "rumor.meeting_brawl.text": "Sabi nila, nagkagulo sa barangay meeting -- may nabagsak na chair, may sumigaw, may na-live sa Facebook. Totoo kaya, or dinagdagan lang?",
+
+  "debug.force_web_act1_clearance_done": "Event: Force Web Act1 Clearance Done",
+  "debug.force_time_1859_weekday": "Force 18:59 Weekday",
+  "debug.trust_preset_20": "Event: Trust Preset 20",
+  "debug.influence_preset_20": "Event: Influence Preset 20"
 }

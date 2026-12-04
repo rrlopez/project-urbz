@@ -1,0 +1,6 @@
+{
+  "id": "event_demos",
+  "force_web_act1_clearance_done": [ { "set_quest_state": { "id": "web_act1_clearance", "state": "done" } } ],
+  "trust_preset_20": [ { "add_trust": 20 } ],
+  "influence_preset_20": [ { "add_influence": 20 } ]
+}

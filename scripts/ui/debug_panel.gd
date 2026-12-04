@@ -39,6 +39,10 @@ func _ready() -> void:
 	_wire_button("StartBarkerRumorButton", "debug.start_barker_rumor", _on_start_barker_rumor_pressed)
 	_wire_button("CorrectBarkerRumorButton", "debug.correct_barker_rumor", _on_correct_barker_rumor_pressed)
 	_wire_button("ForceTime1500WeekdayButton", "debug.force_time_1500_weekday", _on_force_time_1500_weekday_pressed)
+	_wire_button("ForceWebAct1ClearanceDoneButton", "debug.force_web_act1_clearance_done", _on_force_web_act1_clearance_done_pressed)
+	_wire_button("ForceTime1859WeekdayButton", "debug.force_time_1859_weekday", _on_force_time_1859_weekday_pressed)
+	_wire_button("TrustPreset20Button", "debug.trust_preset_20", _on_trust_preset_20_pressed)
+	_wire_button("InfluencePreset20Button", "debug.influence_preset_20", _on_influence_preset_20_pressed)
 	_add_teleport_buttons()
 	_chain_focus()
 	_refresh_npc_label()
@@ -239,6 +243,35 @@ func _on_force_time_1500_weekday_pressed() -> void:
 	var diff: int = (900 - int(clock.get_minute_of_day()) + 1440) % 1440
 	if diff > 0:
 		clock.advance_minutes(diff)
+
+## Looks up a data/debug/event_demos.json entry by key.
+func _event_demo(key: String) -> Array:
+	var data: Dictionary = get_node("/root/DataRegistry").get_entry("debug", "event_demos")
+	return data.get(key, [])
+
+## Force-completes `web_act1_clearance` (Step 18 debug requirement: skip
+## straight to the barangay_meeting trigger's quest condition).
+func _on_force_web_act1_clearance_done_pressed() -> void:
+	get_node("/root/EffectRunner").run(_event_demo("force_web_act1_clearance_done"))
+
+## Forces weekday and jumps the clock to exactly 18:59 (wrapping to the next
+## day if already past 18:59), one minute before barangay_meeting's 19:00 convene time.
+func _on_force_time_1859_weekday_pressed() -> void:
+	var clock: Node = get_node("/root/GameClock")
+	clock.force_day_type("weekday")
+	var diff: int = (1139 - int(clock.get_minute_of_day()) + 1440) % 1440
+	if diff > 0:
+		clock.advance_minutes(diff)
+
+## Sets Community Trust to a preset high enough to pass barangay_meeting's
+## community_resists outcome threshold (trust_gte 20).
+func _on_trust_preset_20_pressed() -> void:
+	get_node("/root/EffectRunner").run(_event_demo("trust_preset_20"))
+
+## Sets Influence to a preset high enough to pass barangay_meeting's
+## deal_brokered outcome threshold (influence_gte 20).
+func _on_influence_preset_20_pressed() -> void:
+	get_node("/root/EffectRunner").run(_event_demo("influence_preset_20"))
 
 ## Refreshes on any trait/memory change, in case it affects the currently shown NPC.
 func _on_npc_trait_or_memory_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:

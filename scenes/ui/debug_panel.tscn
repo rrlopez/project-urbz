@@ -147,6 +147,26 @@ layout_mode = 2
 focus_mode = 2
 text = "Force 15:00 Weekday"
 
+[node name="ForceWebAct1ClearanceDoneButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Event: Force Web Act1 Clearance Done"
+
+[node name="ForceTime1859WeekdayButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Force 18:59 Weekday"
+
+[node name="TrustPreset20Button" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Event: Trust Preset 20"
+
+[node name="InfluencePreset20Button" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Event: Influence Preset 20"
+
 [node name="NpcTraitsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 autowrap_mode = 2

@@ -662,6 +662,70 @@ func test_npc_services_stop_dangling_reports_error() -> void:
 			found = true
 	assert_true(found, "expected a dangling services stop error, got: %s" % [errors])
 
+func _valid_event() -> Dictionary:
+	return {
+		"id": "ev_a", "type": "scripted_event", "location": "somewhere", "time": "19:00",
+		"participants": ["jun_jun_pacheco"],
+		"outcomes": [
+			{"id": "a", "when": {"trust_gte": 20}, "effects": []},
+			{"id": "b", "when": {}, "effects": []},
+		],
+	}
+
+func test_valid_event_has_no_errors() -> void:
+	var index: Dictionary = {"locations": {"somewhere": _VALID_LOCATION}, "npcs": {"jun_jun_pacheco": _valid_npc()}, "events": {"ev_a": _valid_event()}}
+	var sources: Dictionary = {"events/ev_a": "res://fake/ev_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	assert_eq(errors.size(), 0, "errors: %s" % [errors])
+
+func test_event_dangling_location_reports_error() -> void:
+	var data: Dictionary = _valid_event()
+	data["location"] = "no_such_place"
+	var index: Dictionary = {"npcs": {"jun_jun_pacheco": _valid_npc()}, "events": {"ev_a": data}}
+	var sources: Dictionary = {"events/ev_a": "res://fake/ev_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("dangling reference 'no_such_place'"):
+			found = true
+	assert_true(found, "expected a dangling location error, got: %s" % [errors])
+
+func test_event_bad_time_format_reports_error() -> void:
+	var data: Dictionary = _valid_event()
+	data["time"] = "7pm"
+	var index: Dictionary = {"locations": {"somewhere": _VALID_LOCATION}, "npcs": {"jun_jun_pacheco": _valid_npc()}, "events": {"ev_a": data}}
+	var sources: Dictionary = {"events/ev_a": "res://fake/ev_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("is not HH:MM"):
+			found = true
+	assert_true(found, "expected a bad time-format error, got: %s" % [errors])
+
+func test_event_last_outcome_when_not_empty_reports_error() -> void:
+	var data: Dictionary = _valid_event()
+	data["outcomes"] = [{"id": "a", "when": {"trust_gte": 20}, "effects": []}]
+	var index: Dictionary = {"locations": {"somewhere": _VALID_LOCATION}, "npcs": {"jun_jun_pacheco": _valid_npc()}, "events": {"ev_a": data}}
+	var sources: Dictionary = {"events/ev_a": "res://fake/ev_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("catch-all default"):
+			found = true
+	assert_true(found, "expected a last-outcome-when error, got: %s" % [errors])
+
+func test_event_dangling_participant_reports_error() -> void:
+	var data: Dictionary = _valid_event()
+	data["participants"] = ["no_such_npc"]
+	var index: Dictionary = {"locations": {"somewhere": _VALID_LOCATION}, "events": {"ev_a": data}}
+	var sources: Dictionary = {"events/ev_a": "res://fake/ev_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("dangling reference 'no_such_npc'"):
+			found = true
+	assert_true(found, "expected a dangling participant error, got: %s" % [errors])
+
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {
 		"locations": {

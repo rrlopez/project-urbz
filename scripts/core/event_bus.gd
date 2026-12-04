@@ -132,3 +132,11 @@ signal service_unlocked(id: String)
 ## Emitted by FastTravel.travel whenever the player uses fast travel to stop_id;
 ## district scripts handle the actual teleport the same way as debug_teleport_requested.
 signal fast_travel_requested(stop_id: String)
+
+## Emitted by EffectRunner's `play_event` effect; EventRunner listens and
+## starts that scripted event (avoids EffectRunner holding a direct reference).
+signal play_event_requested(id: String)
+## Emitted by EventRunner.play_event when a scripted event's convene/dialogue begins.
+signal scripted_event_started(id: String)
+## Emitted by EventRunner once a scripted event's outcome has resolved and its effects ran.
+signal scripted_event_resolved(id: String, outcome_id: String)

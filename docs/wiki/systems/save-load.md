@@ -31,6 +31,9 @@ Stats/skills/jobs additions, section 18.9: `stats`, `growth_points`, `skills`, `
   matches the section 15 sketch's top-level `rumors: []` field, just not yet written/read by a SaveManager) and `GameState.unlocked_services`
   (Array[String], e.g. `["jeepney_fast_travel"]`; no section 15 field exists for it yet). Both reset to empty in `GameState.reset()`, ready
   for Step 19's SaveManager to pick up the same way it will for `quest_progress`/`npc_relationships`/etc.
+- Step 18 addition not yet in the save shape above: `GameState.events_fired` (Array[String] of scripted event ids, e.g. `["barangay_meeting"]`,
+  data_templates.md section 13) — no section 15 field exists for it yet either. Resets to empty in `GameState.reset()`, same deferred-to-Step-19
+  treatment as the Step 17 fields above. See scripts/events/event_runner.gd, docs/wiki/systems/scripted-events.md.
 
 ## Interfaces
 - Autoload: `SaveManager` (TBD — not yet created).

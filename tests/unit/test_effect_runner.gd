@@ -9,6 +9,9 @@ func before_each() -> void:
 	_state.reset()
 
 func after_each() -> void:
+	var dialogue_runner: Node = get_node("/root/DialogueRunner")
+	if bool(dialogue_runner.get("is_open")):
+		dialogue_runner.end()
 	_state.reset()
 
 func test_set_flag_effect() -> void:
@@ -91,9 +94,13 @@ func test_spawn_npc_effect_is_live() -> void:
 	assert_true(_state.is_spawned("migrant_family_a"))
 	assert_eq(_state.get_npc_state("migrant_family_a"), "active")
 
+func test_play_event_effect_emits_play_event_requested() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_runner.run_one({"play_event": "barangay_meeting"})
+	assert_signal_emitted_with_parameters(get_node("/root/EventBus"), "play_event_requested", ["barangay_meeting"])
+
 func test_stub_keys_run_without_error() -> void:
 	var stub_effects: Array = [
-		{"play_event": "barangay_meeting"},
 		{"unlock_district": "palengke_row"},
 		{"add_skill_xp": {"skill": "cooking", "amount": 12}},
 		{"add_stat": {"stat": "tapang", "amount": 1}},

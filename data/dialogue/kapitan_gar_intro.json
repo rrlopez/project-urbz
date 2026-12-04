@@ -1,0 +1,19 @@
+{
+  "id": "kapitan_gar_intro",
+  "speaker": "kapitan_gar",
+  "start": "greeting",
+  "nodes": {
+    "greeting": {
+      "variants": [
+        { "when": { "flag": "act2_path_deal" }, "text_key": "gar.greet.deal_brokered", "next": "menu" },
+        { "when": {}, "text_key": "gar.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "gar.menu",
+      "choices": [
+        { "text_key": "pc.leave", "end": true }
+      ]
+    }
+  }
+}

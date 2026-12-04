@@ -74,6 +74,7 @@ func test_reset_clears_all_state() -> void:
 	_state.side_quest_ripples_fired["bullying_court"] = [0]
 	_state.start_rumor("rumor_x")
 	_state.unlock_service("jeepney_fast_travel")
+	_state.events_fired.append("barangay_meeting")
 	_state.next_roll()
 	_state.reset()
 	assert_false(_state.has_flag("some_flag"))
@@ -93,6 +94,7 @@ func test_reset_clears_all_state() -> void:
 	assert_true(_state.side_quest_ripples_fired.is_empty())
 	assert_true(_state.rumors.is_empty())
 	assert_true(_state.unlocked_services.is_empty())
+	assert_true(_state.events_fired.is_empty())
 	assert_eq(_state.roll_counter, 0)
 
 func test_start_rumor_is_idempotent_and_emits_signal() -> void:

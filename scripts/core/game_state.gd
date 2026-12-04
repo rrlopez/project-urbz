@@ -107,6 +107,10 @@ var rumors: Array = []
 ## section 3 `services`, e.g. "jeepney_fast_travel"). Not yet part of the
 ## section 15 save shape — see docs/wiki/open-questions.md.
 var unlocked_services: Array = []
+## Ids of scripted events (data/events/<id>.json, data_templates.md section
+## 13) already played via `EventRunner.play_event`, so one can never fire
+## twice. Not yet part of the section 15 save shape — see docs/wiki/open-questions.md.
+var events_fired: Array[String] = []
 
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
@@ -521,6 +525,7 @@ func reset() -> void:
 	filled_vacancies = {}
 	rumors = []
 	unlocked_services = []
+	events_fired = []
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1

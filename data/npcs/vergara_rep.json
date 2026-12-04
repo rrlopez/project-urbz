@@ -1,0 +1,22 @@
+{
+  "id": "vergara_rep",
+  "display_name": "Cristy Bautista-Reyes",
+  "tier": "supporting",
+  "faction": "vergara_land",
+  "home_location": "barangay_hall",
+  "schedule_overrides": [
+    {
+      "id": "barangay_meeting_convene",
+      "priority": 10,
+      "add_blocks": [
+        { "day_type": "weekday", "from": "18:00", "to": "20:00", "location": "basketball_court", "activity": "pitch_vergara_land" }
+      ]
+    }
+  ],
+  "schedules": {
+    "weekday": [
+      { "from": "09:00", "to": "17:00", "location": "barangay_hall", "activity": "liaise", "mood": "polished" },
+      { "from": "17:00", "to": "09:00", "location": "barangay_hall", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

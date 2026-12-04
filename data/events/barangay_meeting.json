@@ -1,0 +1,43 @@
+{
+  "id": "barangay_meeting",
+  "type": "scripted_event",
+  "trigger": { "all": [ { "quest": { "id": "web_act1_clearance", "state": "done" } }, { "day_type": "weekday" } ] },
+  "location": "basketball_court",
+  "time": "19:00",
+  "participants": ["kapitan_gar", "ka_dencio", "vergara_rep", "lola_pacing"],
+  "player_options_depend_on": ["trust", "influence", "faction.residents", "clues_collected"],
+  "outcomes": [
+    {
+      "id": "community_resists",
+      "when": { "trust_gte": 20 },
+      "effects": [
+        { "set_flag": "act2_path_resistance" },
+        { "city_delta": { "var": "community_cohesion", "amount": 10 } },
+        { "faction_delta": { "id": "residents", "amount": 5 } },
+        { "add_schedule_override": { "npc": "ka_dencio", "override_id": "organize_evenings" } }
+      ]
+    },
+    {
+      "id": "deal_brokered",
+      "when": { "influence_gte": 20 },
+      "effects": [
+        { "set_flag": "act2_path_deal" },
+        { "city_delta": { "var": "economic_health", "amount": 10 } },
+        { "city_delta": { "var": "housing_security", "amount": -10 } },
+        { "city_delta": { "var": "community_cohesion", "amount": -10 } },
+        { "move_npc_home": { "npc": "vergara_rep", "location": "barangay_hall" } },
+        { "faction_delta": { "id": "residents", "amount": -5 } }
+      ]
+    },
+    {
+      "id": "chaos",
+      "when": {},
+      "effects": [
+        { "set_flag": "act2_path_chaos" },
+        { "city_delta": { "var": "community_cohesion", "amount": -10 } },
+        { "set_npc_state": { "npc": "kapitan_gar", "state": "hidden", "until_flag": "gar_resurfaces" } },
+        { "start_rumor": "rumor_meeting_brawl" }
+      ]
+    }
+  ]
+}

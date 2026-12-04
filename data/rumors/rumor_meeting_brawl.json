@@ -1,0 +1,9 @@
+{
+  "id": "rumor_meeting_brawl",
+  "text_key": "rumor.meeting_brawl.text",
+  "truth": "exaggerated",
+  "start_locations": ["basketball_court"],
+  "spread_rate": 0.5,
+  "channels": { "gossip": 1.0, "social_media": 0.6 },
+  "effects_when_believed": [ { "city_delta": { "var": "information_climate", "amount": -5 } } ]
+}

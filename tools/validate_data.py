@@ -21,6 +21,7 @@ QUESTS_DIR = DATA_DIR / "quests"
 CITY_STATE_DIR = DATA_DIR / "city_state"
 DEBUG_DIR = DATA_DIR / "debug"
 RUMORS_DIR = DATA_DIR / "rumors"
+EVENTS_DIR = DATA_DIR / "events"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
 # Valid rumor `channels` keys (data_templates.md section 14 example: gossip/radio/social_media).
 RUMOR_CHANNEL_IDS = {"gossip", "radio", "social_media"}
@@ -40,11 +41,11 @@ KNOWN_EFFECT_KEYS = {
     "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
     "add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
     "relationship_delta", "add_schedule_override", "set_npc_state", "move_npc_home", "spawn_npc",
-    "start_rumor", "unlock_service",
+    "start_rumor", "unlock_service", "play_event",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "play_event", "unlock_district", "add_skill_xp", "add_stat",
+    "unlock_district", "add_skill_xp", "add_stat",
     "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
     "quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 }
@@ -400,6 +401,70 @@ def validate_rumor(path: Path, payload: object, text_keys: set[str], npc_ids: se
     can_be_corrected_by = payload.get("can_be_corrected_by")
     if can_be_corrected_by is not None and not isinstance(can_be_corrected_by, list):
         errors.append(f"{path}: can_be_corrected_by must be an array")
+    return errors
+
+
+def validate_event(
+    path: Path, payload: object, text_keys: set[str], npc_ids: set[str], location_ids: set[str], trait_ids: set[str]
+) -> list[str]:
+    """Checks data/events/<id>.json (data_templates.md section 13;
+    systems/scripted-events.md): id matches the filename and is snake_case,
+    type == 'scripted_event', location present in data/locations, time a
+    valid HH:MM, participants a non-empty array present in data/npcs,
+    outcomes a non-empty array whose last entry's `when` is empty/missing
+    (the catch-all default) with known effects[], and trigger's `check`s
+    carry fail_forward."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    event_id = payload.get("id")
+    if not event_id:
+        errors.append(f"{path}: missing required field 'id'")
+    else:
+        if event_id != path.stem:
+            errors.append(f"{path}: id '{event_id}' does not match filename '{path.stem}'")
+        if not SNAKE_CASE_RE.match(event_id):
+            errors.append(f"{path}: id '{event_id}' is not snake_case")
+    if payload.get("type") != "scripted_event":
+        errors.append(f"{path}: type must be 'scripted_event'")
+    location = payload.get("location")
+    if not location:
+        errors.append(f"{path}: missing required field 'location'")
+    elif location_ids and location not in location_ids:
+        errors.append(f"{path}: location '{location}' not found in locations")
+    time_value = payload.get("time")
+    if not is_hhmm(time_value):
+        errors.append(f"{path}: time '{time_value}' is not HH:MM")
+    participants = payload.get("participants")
+    if not isinstance(participants, list) or len(participants) == 0:
+        errors.append(f"{path}: missing or empty required field 'participants'")
+    else:
+        for participant in participants:
+            if npc_ids and participant not in npc_ids:
+                errors.append(f"{path}: participants '{participant}' not found in npcs")
+    outcomes = payload.get("outcomes")
+    if not isinstance(outcomes, list) or len(outcomes) == 0:
+        errors.append(f"{path}: missing or empty required field 'outcomes'")
+    else:
+        last_outcome = outcomes[-1]
+        last_when = last_outcome.get("when") if isinstance(last_outcome, dict) else None
+        if last_when not in (None, {}):
+            errors.append(f"{path}: outcomes[-1].when must be empty (the catch-all default)")
+        for i, outcome in enumerate(outcomes):
+            if not isinstance(outcome, dict):
+                errors.append(f"{path}: outcomes[{i}] must be an object")
+                continue
+            if not outcome.get("id"):
+                errors.append(f"{path}: outcomes[{i}] missing required field 'id'")
+            effects = outcome.get("effects")
+            if not isinstance(effects, list):
+                errors.append(f"{path}: outcomes[{i}].effects missing required field (array)")
+            else:
+                errors.extend(
+                    validate_effects_array(path, f"outcomes[{i}].effects", effects, text_keys, npc_ids, trait_ids, location_ids)
+                )
+    errors.extend(validate_check_fail_forward(path, "trigger", payload.get("trigger")))
     return errors
 
 
@@ -1581,6 +1646,8 @@ def main() -> int:
             errors.extend(validate_npc(path, payload, text_keys, location_ids, trait_ids, npc_ids, quest_ids))
         if path.parent == RUMORS_DIR:
             errors.extend(validate_rumor(path, payload, text_keys, npc_ids, trait_ids))
+        if path.parent == EVENTS_DIR:
+            errors.extend(validate_event(path, payload, text_keys, npc_ids, location_ids, trait_ids))
         if path.parent == BARKS_DIR:
             errors.extend(validate_barks(path, payload, text_keys, npc_ids))
         elif path.parent == DIALOGUE_DIR:

@@ -17,12 +17,12 @@ const KNOWN_EFFECT_KEYS: PackedStringArray = [
 	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
 	"add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
 	"relationship_delta", "add_schedule_override", "set_npc_state", "move_npc_home", "spawn_npc",
-	"start_rumor", "unlock_service",
+	"start_rumor", "unlock_service", "play_event",
 ]
 ## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
 ## has no autoload access).
 const STUBBED_EFFECT_KEYS: PackedStringArray = [
-	"play_event", "unlock_district", "add_skill_xp", "add_stat",
+	"unlock_district", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 ]
@@ -58,7 +58,50 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_vacancies_rules(index, sources, errors)
 	_validate_rumors(index, sources, text_keys, errors)
 	_validate_npc_discovery(index, sources, errors)
+	_validate_events(index, sources, text_keys, errors)
 	return errors
+
+## Checks every entry under type "events" (data_templates.md section 13;
+## systems/scripted-events.md): type is "scripted_event", location resolves
+## against type "locations", time is HH:MM, participants a non-empty array
+## resolving against type "npcs", outcomes a non-empty array whose last
+## entry's `when` is empty/missing (the catch-all default) with known
+## effects[], and trigger's `check`s carry fail_forward.
+static func _validate_events(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var events: Dictionary = index.get("events", {})
+	for event_id_variant in events.keys():
+		var event_id: String = String(event_id_variant)
+		var data: Dictionary = events[event_id_variant]
+		var file: String = String(sources.get("events/%s" % event_id, "?"))
+		if String(data.get("type", "")) != "scripted_event":
+			errors.append("%s: type: must be 'scripted_event'" % file)
+		_check_ref(file, "location", index, "locations", String(data.get("location", "")), errors)
+		if not _is_hhmm(String(data.get("time", ""))):
+			errors.append("%s: time: '%s' is not HH:MM" % [file, data.get("time", "")])
+		var participants: Variant = data.get("participants")
+		if not (participants is Array) or (participants as Array).is_empty():
+			errors.append("%s: participants: missing or empty required field" % file)
+		else:
+			for participant_variant in (participants as Array):
+				_check_ref(file, "participants", index, "npcs", String(participant_variant), errors)
+		var outcomes: Variant = data.get("outcomes")
+		if not (outcomes is Array) or (outcomes as Array).is_empty():
+			errors.append("%s: outcomes: missing or empty required field" % file)
+		else:
+			var outcomes_list: Array = outcomes
+			var last_outcome: Dictionary = outcomes_list[-1]
+			var last_when: Variant = last_outcome.get("when")
+			if last_when != null and not (last_when is Dictionary and (last_when as Dictionary).is_empty()):
+				errors.append("%s: outcomes: last outcome's 'when' must be empty (the catch-all default)" % file)
+			for i in range(outcomes_list.size()):
+				var outcome: Dictionary = outcomes_list[i]
+				if String(outcome.get("id", "")).is_empty():
+					errors.append("%s: outcomes[%d]: missing required field 'id'" % [file, i])
+				if not (outcome.get("effects") is Array):
+					errors.append("%s: outcomes[%d].effects: missing required field (array)" % [file, i])
+				else:
+					_validate_effects_array(file, "outcomes[%d].effects" % i, outcome["effects"], index, text_keys, errors)
+		_validate_check_fail_forward(file, "trigger", data.get("trigger"), errors)
 
 ## Valid rumor `channels` keys (data_templates.md section 14 example: gossip/radio/social_media).
 const RUMOR_CHANNEL_IDS: PackedStringArray = ["gossip", "radio", "social_media"]

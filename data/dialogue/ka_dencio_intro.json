@@ -1,0 +1,20 @@
+{
+  "id": "ka_dencio_intro",
+  "speaker": "ka_dencio",
+  "start": "greeting",
+  "nodes": {
+    "greeting": {
+      "variants": [
+        { "when": { "flag": "act2_path_resistance" }, "text_key": "dencio.greet.resistance", "next": "menu" },
+        { "when": { "flag": "act2_path_chaos" }, "text_key": "dencio.greet.chaos", "next": "menu" },
+        { "when": {}, "text_key": "dencio.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "dencio.menu",
+      "choices": [
+        { "text_key": "pc.leave", "end": true }
+      ]
+    }
+  }
+}

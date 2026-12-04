@@ -1,0 +1,42 @@
+{
+  "id": "barangay_meeting",
+  "speaker": "kapitan_gar",
+  "start": "opening",
+  "nodes": {
+    "opening": { "text_key": "barangay_meeting.opening", "next": "choices" },
+    "choices": {
+      "text_key": "barangay_meeting.choices",
+      "choices": [
+        {
+          "text_key": "barangay_meeting.choice.rally",
+          "requires": { "trust_gte": 20 },
+          "effects": [ { "faction_delta": { "id": "residents", "amount": 2 } } ],
+          "end": true
+        },
+        {
+          "text_key": "barangay_meeting.choice.broker",
+          "requires": { "influence_gte": 20 },
+          "effects": [ { "add_influence": 1 } ],
+          "end": true
+        },
+        {
+          "text_key": "barangay_meeting.choice.ka_dencio_speaks",
+          "requires": { "faction": { "id": "residents", "gte": 5 } },
+          "effects": [ { "faction_delta": { "id": "residents", "amount": 1 } } ],
+          "end": true
+        },
+        {
+          "text_key": "barangay_meeting.choice.expose_clue",
+          "requires": { "any": [ { "clue": "name_on_list" }, { "clue": "ledger_mismatch" }, { "clue": "stamp_source" } ] },
+          "effects": [ { "add_trust": 1 } ],
+          "end": true
+        },
+        {
+          "text_key": "barangay_meeting.choice.just_listen",
+          "effects": [],
+          "end": true
+        }
+      ]
+    }
+  }
+}
