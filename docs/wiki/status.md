@@ -1,8 +1,12 @@
 # Status
 
 ## Current step
-Prompt sequence Step 20 done (vertical slice polish and playtest pass) — this
-was the last prompt in docs/design/UGNAYAN_prompt_sequence.md.
+Prompt sequence Step 20 done (vertical slice polish and playtest pass). A
+Step 21 slice audit followed (docs/wiki/slice-audit.md). The prompt sequence
+now continues with Steps 21-24 (stats/skills/perks, chunk streaming
+prototype, jobs and careers, cultural references), added to
+docs/design/UGNAYAN_prompt_sequence.md replacing the old unnumbered "extra"
+blocks. Next to start: Prompt 21.
 
 ## Last completed
 Step 20: vertical slice polish and playtest pass. `run/main_scene` is now
@@ -32,10 +36,11 @@ docs: `docs/wiki/known-issues.md` (consolidated checklist) and
 from 567/567 at the end of Step 19).
 
 ## Next
-The prompt sequence (docs/design/UGNAYAN_prompt_sequence.md) is complete
-through Prompt 20. Further work is playtesting/tuning the placeholders listed
-in docs/wiki/known-issues.md, or a new prompt sequence for Act 2+ once the
-user specifies one.
+Prompt 21: stats, skills and perks (see
+docs/design/UGNAYAN_prompt_sequence.md). After that, Prompt 22 (chunk
+streaming prototype, on a git branch), Prompt 23 (jobs and careers), Prompt
+24 (cultural references). Also open: playtesting/tuning the placeholders
+listed in docs/wiki/known-issues.md.
 
 ## Known issues
 See docs/wiki/known-issues.md (consolidated from this section plus every

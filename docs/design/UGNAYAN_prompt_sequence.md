@@ -221,24 +221,6 @@ Demonstrate with Lola Pacing: helping her store should change a trait, add a mem
 
 **Test:** perform an action, see a trait and memory change in the debug view, and see different dialogue.
 
-### Stats, skills and perks (add after Prompt 12)
-
-```
-Implement the stats, skills and perks systems from design brief section 6A and data templates section 18 (18.1 to 18.5, 18.8 and the stats/skills part of 18.9):
-- Six stats (sipag, diskarte, pakikisama, talino, tapang, tibay) with character creation: baseline, +2 from the starting trait, 4 free points
-- Growth Points earned from skill milestones, promotions and major quests, and a "Sarili" (Self) tab in the Kuwaderno to spend them
-- 17 skills defined in data, with XP, levels, diminishing returns per day, mentor requirement above level 6, and unlocks per level
-- Perk selection at milestones with exclusive choices
-- New condition keys (stat_gte, skill_gte, has_perk, has_title, check) and effects (add_skill_xp, add_stat, add_growth_points, add_perk, add_title) in the ConditionEvaluator and EffectRunner
-- Skill checks with the seeded formula, a Risky/Even/Likely/Safe label, retry rules and mandatory fail-forward blocks
-- Show stat/skill tags on dialogue choices, for example [Diskarte 5]
-- Debug panel: set stats and skills, add XP with a breakdown, preview a check's score and chance
-
-Create three working examples: a cooking skill with two recipes and a perk choice, a haggling skill that lowers prices at the sari-sari store, and one dialogue choice with a bureaucracy check that fails forward.
-```
-
-**Test:** creating a character applies the starting bonus, using the skill raises XP with diminishing returns, a level-up grants a perk choice and a Growth Point, and a failed check leads to a different (not dead-end) result.
-
 ---
 
 ## Prompt 13: Quest runner and the first web nodes
@@ -265,24 +247,6 @@ Step 14: Author the bullying_court side quest exactly from the data templates (s
 ```
 
 **Test:** play it at least twice with different solutions and confirm NPC routines and traits change afterward.
-
-### Jobs and careers (add after Prompt 14)
-
-```
-Implement jobs and career progression from design brief section 6A.4 and data templates sections 18.6, 18.7 and 18.9:
-- Job tracks with ranks defined in /data/jobs/, a main job slot and a gig slot
-- Shifts as time blocks (the player walks to the workplace, skipping or being late has penalties), pay on shift completion and a work-action loop with simple mini-actions
-- Performance meter per shift calculated from stats, skills, needs state, punctuality and work-event choices
-- Random work events with skill checks and consequences, and at least one conflict-of-interest event
-- Promotion rules (average performance over recent shifts, minimum skills, boss relationship, and an open vacancy via the vacancy system), quitting and firing with NPC memory tags
-- Economy links: economic_health can cut hours or close jobs
-- Mentors (NPC skills and teaches fields) with lessons at scheduled times
-- A job and career tab in the Kuwaderno
-
-Build the food_service track at Lucero's Carinderia (dishwasher to cook) and one gig (a delivery errand). Show a clear performance breakdown after each shift.
-```
-
-**Test:** you can get hired, work shifts, see performance change with your needs and choices, get promoted when a vacancy opens, get fired for repeated lateness, and learn cooking from Dante.
 
 ---
 
@@ -325,15 +289,6 @@ Step 17: Implement discoverable NPC logic and the rumor system:
 
 **Test:** hear the rumor, find Manong Ben at the right time, do his favor, and use fast travel.
 
-
-### Cultural references (add after Prompt 17)
-
-```
-Add the cultural reference system from design brief section 10A and data templates section 17: cultural_ref definitions, Pinoy Notes unlocked in the Kuwaderno, sets with rewards, a discovery tracker saved with the game, and the validator and per-district coverage debug tool. Implement three examples end to end: the slipper-of-authority visual gag on Lola Pacing, the Mano Po interaction with elders, and the politician-name-on-everything placements scaling with corruption_level.
-```
-
-**Test:** you notice each reference in the world, a Pinoy Note appears in the Kuwaderno, and the coverage tool lists references per district.
-
 ---
 
 ## Prompt 18: The Barangay Meeting (Act 1 climax)
@@ -370,6 +325,71 @@ Then give me a playtest script: what to tell testers, what to watch for, and 8 q
 ```
 
 **Test:** a friend can play from the main menu through the Barangay Meeting without help from you.
+
+---
+
+## Prompt 21: Stats, skills and perks
+
+```
+Step 21: Implement the stats, skills and perks systems from design brief section 6A and data templates section 18 (18.1 to 18.5, 18.8 and the stats/skills part of 18.9):
+- Six stats (sipag, diskarte, pakikisama, talino, tapang, tibay) with character creation: baseline, +2 from the starting trait, 4 free points
+- Growth Points earned from skill milestones, promotions and major quests, and a "Sarili" (Self) tab in the Kuwaderno to spend them
+- 17 skills defined in data, with XP, levels, diminishing returns per day, mentor requirement above level 6, and unlocks per level
+- Perk selection at milestones with exclusive choices
+- Make stat_gte, skill_gte, has_perk, has_title and check live in the ConditionEvaluator and the validators, and make add_skill_xp, add_stat, add_growth_points, add_perk and add_title live in the EffectRunner
+- Skill checks with the seeded formula, a Risky/Even/Likely/Safe label, retry rules and mandatory fail-forward blocks
+- Show stat/skill tags on dialogue choices, for example [Diskarte 5]
+- Debug panel: set stats and skills, add XP with a breakdown, preview a check's score and chance
+- Bump the save to version 2 with a migration, and add stats, skills, perks, titles, growth_points and check_log to the save per data templates section 18.9
+- Replace the validator's route_type approximation with the real rule: every quest web goal needs 2+ routes using different skills or stats, plus one route with no requirement
+- Retrofit the "Get a barangay clearance" web and the bullying_court side quest with skill/stat check variants that have fail_forward
+
+Create three working examples: a cooking skill with two recipes and a perk choice, a haggling skill that lowers prices at the sari-sari store, and one dialogue choice with a bureaucracy check that fails forward.
+```
+
+**Test:** creating a character applies the starting bonus, using the skill raises XP with diminishing returns, a level-up grants a perk choice and a Growth Point, a failed check leads to a different (not dead-end) result, and the save survives a reload and a version migration.
+
+---
+
+## Prompt 22: Chunk streaming prototype
+
+```
+Step 22: Build a chunk streaming prototype per design brief world layout sections 3.1-3.5 and build order steps 1-2, then move the Tabing-Ilog district onto it. Keep LocationService anchors, NpcDirector, day/night lighting, city state visual variants and navigation all working under streaming, and keep every existing test green. Do this work on a git branch.
+```
+
+**Test:** walking across the district loads and unloads chunks with no loading screens, anchors resolve correctly, NPCs keep their schedules, and `bash tools/check_all.sh` still passes.
+
+---
+
+## Prompt 23: Jobs and careers
+
+```
+Step 23: Implement jobs and career progression from design brief section 6A.4 and data templates sections 18.6, 18.7 and 18.9:
+- Job tracks with ranks defined in /data/jobs/, a main job slot and a gig slot
+- Shifts as time blocks (the player walks to the workplace, skipping or being late has penalties), pay on shift completion and a work-action loop with simple mini-actions
+- Performance meter per shift calculated from stats, skills, needs state, punctuality and work-event choices
+- Random work events with skill checks and consequences, and at least one conflict-of-interest event
+- Promotion rules (average performance over recent shifts, minimum skills, boss relationship, and an open vacancy via the vacancy system), quitting and firing with NPC memory tags
+- Economy links: economic_health can cut hours or close jobs
+- Mentors (NPC skills and teaches fields) with lessons at scheduled times
+- A Jobs tab in the Kuwaderno
+- Add a pesos field to GameState and the save (version 3 migration), and make add_pesos and the job conditions live
+- Add a placeholder location for Lucero's Carinderia and wire Dante as a cooking mentor there
+
+Build the food_service track at Lucero's Carinderia (dishwasher to cook) and one gig (a delivery errand). Show a clear performance breakdown after each shift.
+```
+
+**Test:** you can get hired, work shifts, see performance change with your needs and choices, get promoted when a vacancy opens, get fired for repeated lateness, and learn cooking from Dante.
+
+---
+
+## Prompt 24: Cultural references
+
+```
+Step 24: Add the cultural reference system from design brief section 10A and data templates section 17: cultural_ref definitions, Pinoy Notes unlocked in a new Pinoy Notes tab in the Kuwaderno, sets with rewards, a discovery tracker saved with the game, and the validator and per-district coverage debug tool. Implement three examples end to end: the slipper-of-authority visual gag on Lola Pacing, the Mano Po interaction with elders, and the politician-name-on-everything placements scaling with corruption_level.
+```
+
+**Test:** you notice each reference in the world, a Pinoy Note appears in the Pinoy Notes tab, and the coverage tool lists references per district.
 
 ---
 
