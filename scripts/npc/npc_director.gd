@@ -46,6 +46,7 @@ func _ready() -> void:
 	event_bus.npc_home_changed.connect(_on_npc_home_changed)
 	event_bus.location_entered.connect(_on_location_entered_for_discovery)
 	event_bus.quest_state_changed.connect(_on_quest_state_changed_for_favor)
+	event_bus.game_loaded.connect(_on_game_loaded)
 
 ## Instantiates every data/npcs NPC whose home_location belongs to
 ## district_id as a child of root, at its current expected block location
@@ -87,6 +88,39 @@ func _despawn_district(district_id: String) -> void:
 			(npc_variant as Node).queue_free()
 		_npcs.erase(npc_id)
 		_current_block.erase(npc_id)
+
+## Handler for EventBus.game_loaded (SaveManager.load_slot, Step 19):
+## despawns every currently-tracked NPC (whatever was true before the load)
+## and respawns every now-"active" NPC fresh under `_root`, snapping each
+## into its freshly-resolved block (data_templates.md section 15: "schedules,
+## NPC positions and quest states must resume correctly"). No-op if no
+## spawn_district() root is known yet.
+func _on_game_loaded(_slot: int) -> void:
+	if _root == null or not is_instance_valid(_root):
+		return
+	for npc_id_variant in _npcs.keys().duplicate():
+		_despawn_one(String(npc_id_variant))
+	var data_registry: Node = get_node("/root/DataRegistry")
+	var game_state: Node = get_node("/root/GameState")
+	for npc_id_variant in data_registry.get_ids("npcs"):
+		var npc_id: String = String(npc_id_variant)
+		if game_state.get_npc_state(npc_id) != "active":
+			continue
+		var npc_data: Dictionary = data_registry.get_entry("npcs", npc_id)
+		if npc_data.is_empty():
+			continue
+		var npc: NpcCharacter = NpcCharacterScene.instantiate()
+		npc.name = npc_id
+		_root.add_child(npc)
+		npc.set_display_name(String(npc_data.get("display_name", npc_id)))
+		npc.set_npc_id(npc_id)
+		_npcs[npc_id] = npc
+		_update_npc(npc_id, true)
+
+## Returns npc_id's current resolved block location id ("" if not tracked),
+## used by SaveManager to fill in the write-only npcs.<id>.location save field.
+func get_npc_location(npc_id: String) -> String:
+	return String((_current_block.get(npc_id, {}) as Dictionary).get("location", ""))
 
 ## Returns the district id that npc_id currently belongs to: its
 ## GameState.get_npc_home override (data_templates.md section 2

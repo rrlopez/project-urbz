@@ -721,21 +721,35 @@ Global trigger-and-effect rules (`/data/rules/world_rules.json`), evaluated dail
 ```json
 {
   "version": 1,
-  "clock": { "day": 12, "time": "14:30", "season": "dry", "day_type": "weekday" },
-  "player": { "name": "", "trait": "masipag", "needs": {}, "inventory": [], "trust": 12, "influence": 4, "pesos": 350 },
+  "clock": { "day": 12, "time": "14:30", "season": "dry", "day_type": "weekday", "total_minutes": 16470, "forced_day_type": "" },
+  "player": { "needs": {}, "inventory": {}, "trust": 12, "influence": 4, "position": { "x": 0, "y": 0, "z": 0 } },
   "factions": { "residents": 15, "machine": -5, "business": 0, "media": 3, "civil_society": 2 },
   "city": { "housing_security": 55, "flood_readiness": 30, "corruption_level": 70, "community_cohesion": 52, "economic_health": 45, "information_climate": 40 },
   "flags": ["met_lola", "met_kapitan_gar"],
   "quests": { "arrival_first_week": "done", "bullying_court": "active" },
+  "quest_progress": { "bullying_court": { "objective_index": 1, "objective_started_day": 9 } },
   "npcs": {
     "lola_pacing": { "state": "active", "location": "poso", "traits": {}, "relationship": 12, "memories": [], "active_overrides": [] }
   },
+  "npc_extra": {
+    "lola_pacing": { "until_flag": "", "return_effects": [], "home_override": "" }
+  },
   "spawned_npcs": [],
-  "kuwaderno": {},
+  "kuwaderno": { "debts": [], "promises": [], "collected_clues": [], "pinned_connections": [], "next_debt_number": 1 },
   "timers": [],
-  "rumors": []
+  "rumors": [],
+  "rng": { "seed": 1, "roll_counter": 0 },
+  "unlocked_services": [],
+  "events_fired": [],
+  "side_quest_ripples_fired": {},
+  "world_rules_fired": {},
+  "life_events_fired": {},
+  "vacancy_days": {},
+  "filled_vacancies": {}
 }
 ```
+
+`player.name`/`player.trait`/`player.pesos` and `player.needs`' `season` field are not written yet: no GameState field backs them (docs/wiki/open-questions.md). `npcs.<id>.location` is write-only (the NPC's live resolved block when the save was written); on load it is always recomputed by NpcDirector/ScheduleResolver, never restored from the file. `flags` is written as an array of the true-valued flag ids; on load it is rebuilt into a dict with each id set to `true`.
 
 Always include a `version` and write migration code when the schema changes.
 
@@ -1212,6 +1226,8 @@ Titles change how NPCs address and treat the player and give small passive bonus
   "check_log": [ { "id": "permit_workaround_01", "day": 14, "result": "fail_forward" } ]
 }
 ```
+
+Not yet written by SaveManager (scripts/save/save_manager.gd, Step 19): no GameState fields exist yet for stats/growth_points/skills/perks/titles/jobs/check_log — see docs/wiki/open-questions.md.
 
 ### 18.10 Validator and tools
 - Validate that every `linked_stat` exists, every skill referenced exists, every perk and recipe in unlocks exists, every job rank references a valid boss and location, and every `check` has `fail_forward`.

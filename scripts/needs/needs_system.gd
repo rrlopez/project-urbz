@@ -74,6 +74,16 @@ func _on_need_delta_requested(need_id: String, amount: float) -> void:
 	var new_values: Dictionary = NeedsMath.apply_delta(values, need_id, amount)
 	_apply_new_values(new_values)
 
+## Restores need values from a save (SaveManager.load_slot, Step 19), casting
+## every value to float (JSON turns ints into floats and back is a no-op) and
+## reusing _apply_new_values so need_changed/need_critical_changed still fire
+## for anything that moved or crossed.
+func set_values(d: Dictionary) -> void:
+	var casted: Dictionary = {}
+	for need_id_variant in d.keys():
+		casted[String(need_id_variant)] = float(d[need_id_variant])
+	_apply_new_values(casted)
+
 ## Commits new_values over values, emitting need_changed for every changed need
 ## and need_critical_changed on any threshold crossing.
 func _apply_new_values(new_values: Dictionary) -> void:

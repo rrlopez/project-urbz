@@ -495,6 +495,252 @@ func next_roll() -> float:
 	roll_counter += 1
 	return rng.randf()
 
+## Returns the next auto-generated debt id's running counter (SaveManager
+## round-trips this via to_save/from_save so a loaded game's new debts don't
+## collide with/reuse pre-save ids).
+func get_next_debt_number() -> int:
+	return _next_debt_number
+
+## Returns this autoload's full contribution to the section 15 save shape
+## (data_templates.md section 15, plus the extra bookkeeping keys agreed for
+## Step 19: `rng`, `unlocked_services`, `events_fired`, `quest_progress`,
+## `side_quest_ripples_fired`, `npc_extra`, `world_rules_fired`,
+## `life_events_fired`, `vacancy_days`, `filled_vacancies`). NPC ids included
+## are the union of every GameState dict ever keyed by that NPC (anything
+## never touched is left to NpcDirector's own lazy re-seeding from data on
+## load). `npcs.<id>.location` is always written "" here: it is write-only
+## from NpcDirector's live block (SaveManager fills it in), never restored.
+## SaveManager merges this under a shared save Dictionary alongside
+## clock/player.needs/player.position, which live in other autoloads.
+func to_save() -> Dictionary:
+	var npc_ids: Dictionary = {}
+	for npc_id in npc_traits.keys():
+		npc_ids[npc_id] = true
+	for npc_id in npc_memories.keys():
+		npc_ids[npc_id] = true
+	for npc_id in npc_relationships.keys():
+		npc_ids[npc_id] = true
+	for npc_id in npc_states.keys():
+		npc_ids[npc_id] = true
+	for npc_id in active_schedule_overrides.keys():
+		npc_ids[npc_id] = true
+	for npc_id in npc_home_overrides.keys():
+		npc_ids[npc_id] = true
+	var npcs: Dictionary = {}
+	var npc_extra: Dictionary = {}
+	for npc_id_variant in npc_ids.keys():
+		var npc_id: String = String(npc_id_variant)
+		var state_entry: Dictionary = get_npc_state_entry(npc_id)
+		npcs[npc_id] = {
+			"state": String(state_entry.get("state", "active")),
+			"location": "",
+			"traits": (npc_traits.get(npc_id, {}) as Dictionary).duplicate(true),
+			"relationship": get_relationship(npc_id),
+			"memories": (npc_memories.get(npc_id, []) as Array).duplicate(true),
+			"active_overrides": (active_schedule_overrides.get(npc_id, []) as Array).duplicate(true),
+		}
+		npc_extra[npc_id] = {
+			"until_flag": String(state_entry.get("until_flag", "")),
+			"return_effects": (state_entry.get("return_effects", []) as Array).duplicate(true),
+			"home_override": get_npc_home(npc_id),
+		}
+	var flags_array: Array = []
+	for flag_id in flags.keys():
+		if bool(flags[flag_id]):
+			flags_array.append(String(flag_id))
+	return {
+		"player": {"trust": trust, "influence": influence, "inventory": inventory.duplicate(true)},
+		"factions": factions.duplicate(true),
+		"city": city.duplicate(true),
+		"flags": flags_array,
+		"quests": quest_states.duplicate(true),
+		"npcs": npcs,
+		"spawned_npcs": spawned_npcs.duplicate(true),
+		"kuwaderno": {
+			"debts": debts.duplicate(true),
+			"promises": promises.duplicate(true),
+			"collected_clues": clues.keys(),
+			"pinned_connections": pinned_connections.duplicate(true),
+			"next_debt_number": _next_debt_number,
+		},
+		"timers": quest_timers.duplicate(true),
+		"rumors": rumors.duplicate(true),
+		"rng": {"seed": rng_seed, "roll_counter": roll_counter},
+		"unlocked_services": unlocked_services.duplicate(true),
+		"events_fired": events_fired.duplicate(true),
+		"quest_progress": quest_progress.duplicate(true),
+		"side_quest_ripples_fired": side_quest_ripples_fired.duplicate(true),
+		"npc_extra": npc_extra,
+		"world_rules_fired": world_rules_fired.duplicate(true),
+		"life_events_fired": life_events_fired.duplicate(true),
+		"vacancy_days": vacancy_days.duplicate(true),
+		"filled_vacancies": filled_vacancies.duplicate(true),
+	}
+
+## Restores this autoload's fields from a save Dictionary built by to_save
+## (after SaveLogic.migrate), re-casting every JSON-float-turned-int field
+## with int() (data_templates.md section 16 risk: JSON parsing turns ints
+## into floats). Does not touch clock/needs/player position (SaveManager
+## handles those, which live in other autoloads) and does not restore
+## npcs.<id>.location (write-only; NpcDirector recomputes it on game_loaded).
+## Callers should call reset() first so any field with no save entry starts
+## from a clean default rather than a stale pre-load value.
+func from_save(d: Dictionary) -> void:
+	var player: Dictionary = d.get("player", {})
+	trust = int(player.get("trust", 0))
+	influence = int(player.get("influence", 0))
+	inventory = _int_dict(player.get("inventory", {}))
+	factions = _int_dict(d.get("factions", {}))
+	city = _float_dict(d.get("city", {}))
+	flags = {}
+	for flag_id_variant in (d.get("flags", []) as Array):
+		flags[String(flag_id_variant)] = true
+	quest_states = (d.get("quests", {}) as Dictionary).duplicate(true)
+	var npcs: Dictionary = d.get("npcs", {})
+	var npc_extra: Dictionary = d.get("npc_extra", {})
+	npc_traits = {}
+	npc_memories = {}
+	npc_relationships = {}
+	npc_states = {}
+	active_schedule_overrides = {}
+	npc_home_overrides = {}
+	for npc_id_variant in npcs.keys():
+		var npc_id: String = String(npc_id_variant)
+		var entry: Dictionary = npcs[npc_id]
+		npc_traits[npc_id] = _float_dict(entry.get("traits", {}))
+		npc_relationships[npc_id] = int(entry.get("relationship", 0))
+		npc_memories[npc_id] = _cast_memories(entry.get("memories", []))
+		active_schedule_overrides[npc_id] = (entry.get("active_overrides", []) as Array).duplicate(true)
+		var extra: Dictionary = npc_extra.get(npc_id, {})
+		npc_states[npc_id] = {
+			"state": String(entry.get("state", "active")),
+			"until_flag": String(extra.get("until_flag", "")),
+			"return_effects": (extra.get("return_effects", []) as Array).duplicate(true),
+		}
+		var home_override: String = String(extra.get("home_override", ""))
+		if not home_override.is_empty():
+			npc_home_overrides[npc_id] = home_override
+	spawned_npcs = (d.get("spawned_npcs", []) as Array).duplicate(true)
+	var kuwaderno: Dictionary = d.get("kuwaderno", {})
+	debts = _cast_debts(kuwaderno.get("debts", []))
+	promises = _cast_promises(kuwaderno.get("promises", []))
+	clues = {}
+	for clue_id_variant in (kuwaderno.get("collected_clues", []) as Array):
+		clues[String(clue_id_variant)] = true
+	pinned_connections = (kuwaderno.get("pinned_connections", []) as Array).duplicate(true)
+	_next_debt_number = int(kuwaderno.get("next_debt_number", 1))
+	quest_timers = _cast_timers(d.get("timers", []))
+	rumors = _cast_rumors(d.get("rumors", []))
+	var rng: Dictionary = d.get("rng", {})
+	rng_seed = int(rng.get("seed", 1))
+	roll_counter = int(rng.get("roll_counter", 0))
+	unlocked_services = (d.get("unlocked_services", []) as Array).duplicate(true)
+	events_fired = []
+	for event_id_variant in (d.get("events_fired", []) as Array):
+		events_fired.append(String(event_id_variant))
+	quest_progress = _cast_quest_progress(d.get("quest_progress", {}))
+	side_quest_ripples_fired = _cast_ripples_fired(d.get("side_quest_ripples_fired", {}))
+	world_rules_fired = _int_dict(d.get("world_rules_fired", {}))
+	life_events_fired = (d.get("life_events_fired", {}) as Dictionary).duplicate(true)
+	vacancy_days = _int_dict(d.get("vacancy_days", {}))
+	filled_vacancies = (d.get("filled_vacancies", {}) as Dictionary).duplicate(true)
+
+## Returns a copy of d with every value cast to int (JSON round-trip helper).
+func _int_dict(d: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key_variant in d.keys():
+		result[String(key_variant)] = int(d[key_variant])
+	return result
+
+## Returns a copy of d with every value cast to float (JSON round-trip helper).
+func _float_dict(d: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key_variant in d.keys():
+		result[String(key_variant)] = float(d[key_variant])
+	return result
+
+## Casts a saved memories Array's day/weight/public/tag fields back to their
+## real types (data_templates.md section 4 memory shape).
+func _cast_memories(arr: Array) -> Array:
+	var result: Array = []
+	for entry_variant in arr:
+		var entry: Dictionary = (entry_variant as Dictionary).duplicate(true)
+		entry["day"] = int(entry.get("day", 0))
+		entry["weight"] = float(entry.get("weight", 0.0))
+		entry["public"] = bool(entry.get("public", false))
+		entry["tag"] = String(entry.get("tag", ""))
+		result.append(entry)
+	return result
+
+## Casts a saved rumors Array's reach/believed/corrected/id fields back to
+## their real types (data_templates.md section 15 `rumors` shape).
+func _cast_rumors(arr: Array) -> Array:
+	var result: Array = []
+	for entry_variant in arr:
+		var entry: Dictionary = (entry_variant as Dictionary).duplicate(true)
+		entry["id"] = String(entry.get("id", ""))
+		entry["reach"] = float(entry.get("reach", 0.0))
+		entry["believed"] = bool(entry.get("believed", false))
+		entry["corrected"] = bool(entry.get("corrected", false))
+		result.append(entry)
+	return result
+
+## Casts a saved debts Array's created_day/due_day fields back to int
+## (due_day may legitimately be null, data_templates.md section 8).
+func _cast_debts(arr: Array) -> Array:
+	var result: Array = []
+	for entry_variant in arr:
+		var entry: Dictionary = (entry_variant as Dictionary).duplicate(true)
+		if entry.has("created_day"):
+			entry["created_day"] = int(entry["created_day"])
+		if entry.get("due_day") != null:
+			entry["due_day"] = int(entry["due_day"])
+		result.append(entry)
+	return result
+
+## Casts a saved promises Array's due_day field back to int (may be null).
+func _cast_promises(arr: Array) -> Array:
+	var result: Array = []
+	for entry_variant in arr:
+		var entry: Dictionary = (entry_variant as Dictionary).duplicate(true)
+		if entry.get("due_day") != null:
+			entry["due_day"] = int(entry["due_day"])
+		result.append(entry)
+	return result
+
+## Casts a saved quest_timers Array's start_day field back to int.
+func _cast_timers(arr: Array) -> Array:
+	var result: Array = []
+	for entry_variant in arr:
+		var entry: Dictionary = (entry_variant as Dictionary).duplicate(true)
+		entry["start_day"] = int(entry.get("start_day", 0))
+		result.append(entry)
+	return result
+
+## Casts a saved quest_progress Dictionary's objective_index/
+## objective_started_day fields back to int.
+func _cast_quest_progress(d: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key_variant in d.keys():
+		var entry: Dictionary = (d[key_variant] as Dictionary).duplicate(true)
+		if entry.has("objective_index"):
+			entry["objective_index"] = int(entry["objective_index"])
+		if entry.has("objective_started_day"):
+			entry["objective_started_day"] = int(entry["objective_started_day"])
+		result[String(key_variant)] = entry
+	return result
+
+## Casts a saved side_quest_ripples_fired Dictionary's Array[int] values back
+## from Array[float] (JSON round-trip helper).
+func _cast_ripples_fired(d: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key_variant in d.keys():
+		var ints: Array = []
+		for n_variant in (d[key_variant] as Array):
+			ints.append(int(n_variant))
+		result[String(key_variant)] = ints
+	return result
+
 ## Resets all runtime state to defaults (used by tests and new-game start).
 func reset() -> void:
 	flags = {}

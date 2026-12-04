@@ -1,30 +1,38 @@
 # Status
 
 ## Current step
-Prompt sequence Step 18 done (the Barangay Meeting scripted event).
+Prompt sequence Step 19 done (save and load).
 
 ## Last completed
-Step 18: new scripted-events system. `EventLogic` (pure) + `EventRunner`
-autoload watch `EventBus.minute_changed`, firing an unfired `data/events/*.json`
-entry once its `trigger` passes and the clock hits its `time`; `EffectRunner`'s
-`play_event` (moved out of `STUBBED_KEYS`) emits `EventBus.play_event_requested`,
-which `EventRunner` listens for. First event `barangay_meeting`: convenes
-kapitan_gar/ka_dencio/vergara_rep (new minor NPC)/lola_pacing at basketball_court
-19:00 once `web_act1_clearance` is done, via a per-NPC schedule override, then
-runs a dialogue with 4 gated choices (trust/influence/faction.residents/any
-clearance clue) plus 1 ungated; on `dialogue_ended`, `pick_outcome` resolves
-`community_resists`/`deal_brokered`/`chaos` (first matching `when` wins, `chaos`
-catch-all), each with a flag, city-variable shift, NPC consequence (schedule
-override/`move_npc_home`/`hidden`+`start_rumor`) and a matching dialogue branch.
-`GameState.events_fired` guards re-firing. Validators extended for `events`
-schema; F1 panel gained force-quest-done/force-18:59/trust-influence buttons.
-`bash tools/check_all.sh` passes (552/552, up from 532/532).
+Step 19: save and load. `SaveLogic` (pure: `build`/`migrate`/`slot_path`) +
+`SaveManager` autoload write/read `user://save_slot_<n>.json` as JSON (3
+manual slots via `SaveManager.slot_count()`, plus a dedicated `AUTOSAVE_SLOT`
+separate from and not counted among them, written on every `EventBus.day_changed`).
+`GameState.to_save()`/`from_save(d)` cover the full section 15 shape plus the
+extra bookkeeping keys added to data_templates.md section 15 this step (`rng`,
+`unlocked_services`, `events_fired`, `quest_progress`, `side_quest_ripples_fired`,
+`npc_extra` until_flag/return_effects/home_override, `world_rules_fired`,
+`life_events_fired`, `vacancy_days`, `filled_vacancies`, next debt number),
+re-casting every JSON-float-turned-int field with `int()`. `GameClock.set_total_minutes`
+and `Needs.set_values` restore derived state without replaying
+minute_changed/hour_changed/day_changed. `SaveManager` also saves/restores
+player needs/inventory/trust/influence/position and the clock's
+day/time/season/day_type/total_minutes/forced_day_type; `npcs.<id>.location`
+is write-only from `NpcDirector.get_npc_location`, never restored (NpcDirector's
+new `EventBus.game_loaded` handler despawns and respawns every active NPC
+fresh, snapping each into its freshly-resolved schedule block instead).
+`SaveMenu` (focus-navigable, opens on `pause`/closes on `cancel`, pauses the
+clock while open) has one Save/Load row per manual slot; F1 panel gained
+optional Save/Load Slot 1 buttons. `player.name`/`trait`/`pesos` and section
+18.9's stats/skills/jobs fields are still not written (no GameState fields
+exist for them). `bash tools/check_all.sh` passes (567/567, up from 552/552).
 
 ## Next
 Continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md
-(Prompt 19: Save and load).
+(Prompt 20, if any, or the next unimplemented item).
 
 ## Known issues
+- `NpcDirector._on_game_loaded` respawns every active NPC regardless of district (no filter like `spawn_district` has); harmless with only one district, fix before district 2 ships. See open-questions.md.
 - Kuwaderno's Debts/Promises/People tabs render rows as plain non-focusable Labels; fix before any step adds per-row interaction. See open-questions.md.
 - `avoid_public_blocks` trait modifier is not wired into schedule resolution (no "public" block field yet); `go_to`/`use_object` quest objectives have no real in-game trigger/target; warn or test-drive directly, never crash.
 - New migrant-family NPCs and Manong Ben are minimal placeholders (no full characterization/dialogue depth yet); flagged for a stereotype review once they get real content. See open-questions.md.

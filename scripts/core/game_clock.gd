@@ -108,6 +108,15 @@ func increase_speed() -> void:
 	speed_index = ClockMath.next_speed(speed_index, tuning.speed_presets.size() - 1)
 	get_node("/root/EventBus").time_speed_changed.emit(speed_index, paused)
 
+## Sets total_minutes directly without replaying minute_changed/hour_changed/
+## day_changed (SaveManager.load_slot restore, Step 19): resets any pending
+## fractional accumulation and recomputes _last_day_type so the next real
+## tick's day_type_changed check has a correct baseline.
+func set_total_minutes(n: int) -> void:
+	total_minutes = n
+	_accum_minutes = 0.0
+	_last_day_type = get_day_type()
+
 ## Clears a day crossing: drops any forced type (D4: lasts until midnight), emits
 ## day_changed, and emits day_type_changed if the newly-computed type differs.
 func _on_day_crossed(event_bus: Node) -> void:

@@ -34,6 +34,7 @@ EventRunner="*res://scripts/events/event_runner.gd"
 InputDevice="*res://scripts/core/input_device.gd"
 DialogueRunner="*res://scripts/dialogue/dialogue_runner.gd"
 BarkDirector="*res://scripts/dialogue/bark_director.gd"
+SaveManager="*res://scripts/save/save_manager.gd"
 
 [editor_plugins]
 

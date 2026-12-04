@@ -151,3 +151,79 @@ func test_add_schedule_override_is_idempotent_and_emits_signal() -> void:
 	_state.add_schedule_override("tonyo_bully", "plays_at_court")
 	assert_eq((_state.active_schedule_overrides["tonyo_bully"] as Array).size(), 1)
 	assert_signal_emit_count(get_node("/root/EventBus"), "schedule_overrides_changed", 2)
+
+## Simulates the JSON round trip (to_save -> JSON.parse_string(JSON.stringify(...))
+## -> from_save), since that's how SaveManager actually uses these, and every
+## numeric save field risks silently becoming a float along the way.
+func test_to_save_from_save_round_trips_through_json() -> void:
+	_state.trust = 12
+	_state.influence = 4
+	_state.add_item("stamped_clearance", 2)
+	_state.set_flag("met_kapitan_gar")
+	_state.factions["residents"] = 15
+	_state.city["flood_readiness"] = 40.0
+	_state.set_quest_state("web_act1_clearance", "active")
+	_state.quest_progress["web_act1_clearance"] = {"objective_index": 1, "objective_started_day": 3}
+	_state.quest_timers.append({"quest_id": "web_act1_clearance", "timer_id": "t1", "start_day": 2})
+	_state.add_debt({"direction": "owed_to_player", "npc": "lola_pacing", "size": "small", "due_day": 9})
+	_state.set_promise({"id": "p_001", "npc": "sol_camacho", "text_key": "promise.sol.clinic_saturday", "due_day": 9})
+	_state.add_clue("name_on_list")
+	_state.pinned_connections.append({"from": "name_on_list", "to": "matibag_network"})
+	_state.add_trait("lola_pacing", "generous", 0.5)
+	_state.add_memory("lola_pacing", "helped_with_flood", 0.8, true)
+	_state.add_relationship("jun_jun_pacheco", 7)
+	_state.add_schedule_override("tonyo_bully", "plays_at_court")
+	_state.set_npc_state("lola_pacing", "hidden", "lola_recovered")
+	_state.set_npc_home("lola_pacing", "clinic")
+	_state.spawn_npc("migrant_family_a")
+	_state.side_quest_ripples_fired["bullying_court"] = [0, 1]
+	_state.start_rumor("rumor_x")
+	_state.set_rumor_reach("rumor_x", 0.3)
+	_state.unlock_service("jeepney_fast_travel")
+	_state.events_fired.append("barangay_meeting")
+	_state.world_rules_fired["new_migrants_after_typhoon"] = 5
+	_state.life_events_fired["lola_pacing:lola_hospitalized_after_flood"] = true
+	_state.vacancy_days["barangay_captain"] = 2
+	_state.filled_vacancies["barangay_captain"] = "vergara_rep"
+	_state.rng_seed = 42
+	_state.roll_counter = 3
+
+	var saved: Dictionary = _state.to_save()
+	var round_tripped: Variant = JSON.parse_string(JSON.stringify(saved))
+
+	var fresh: GameStateAutoload = GameStateAutoload.new()
+	add_child_autofree(fresh)
+	fresh.from_save(round_tripped as Dictionary)
+
+	assert_eq(fresh.trust, 12)
+	assert_eq(fresh.influence, 4)
+	assert_eq(fresh.item_count("stamped_clearance"), 2)
+	assert_true(fresh.has_flag("met_kapitan_gar"))
+	assert_eq(fresh.get_faction("residents"), 15)
+	assert_eq(fresh.get_city("flood_readiness"), 40.0)
+	assert_eq(fresh.get_quest_state("web_act1_clearance"), "active")
+	assert_eq(fresh.quest_progress["web_act1_clearance"], {"objective_index": 1, "objective_started_day": 3})
+	assert_eq(fresh.quest_timers, [{"quest_id": "web_act1_clearance", "timer_id": "t1", "start_day": 2}])
+	assert_eq(fresh.debt_total("owed_to_player", "lola_pacing"), _state.debt_total("owed_to_player", "lola_pacing"))
+	assert_eq((fresh.promises[0] as Dictionary).id, "p_001")
+	assert_true(fresh.clues.has("name_on_list"))
+	assert_eq(fresh.pinned_connections, [{"from": "name_on_list", "to": "matibag_network"}])
+	assert_eq(fresh.get_trait("lola_pacing", "generous"), _state.get_trait("lola_pacing", "generous"))
+	assert_true(fresh.has_memory("lola_pacing", "helped_with_flood"))
+	assert_eq(fresh.get_relationship("jun_jun_pacheco"), 7)
+	assert_true((fresh.active_schedule_overrides.get("tonyo_bully", []) as Array).has("plays_at_court"))
+	assert_eq(fresh.get_npc_state("lola_pacing"), "hidden")
+	assert_eq(fresh.get_npc_state_entry("lola_pacing").until_flag, "lola_recovered")
+	assert_eq(fresh.get_npc_home("lola_pacing"), "clinic")
+	assert_true(fresh.is_spawned("migrant_family_a"))
+	assert_eq(fresh.side_quest_ripples_fired["bullying_court"], [0, 1])
+	assert_almost_eq(fresh.get_rumor_entry("rumor_x").reach, 0.3, 0.001)
+	assert_true(fresh.is_service_unlocked("jeepney_fast_travel"))
+	assert_true(fresh.events_fired.has("barangay_meeting"))
+	assert_eq(fresh.world_rules_fired["new_migrants_after_typhoon"], 5)
+	assert_true(bool(fresh.life_events_fired.get("lola_pacing:lola_hospitalized_after_flood", false)))
+	assert_eq(fresh.vacancy_days["barangay_captain"], 2)
+	assert_eq(fresh.filled_vacancies["barangay_captain"], "vergara_rep")
+	assert_eq(fresh.rng_seed, 42)
+	assert_eq(fresh.roll_counter, 3)
+	assert_eq(fresh.get_next_debt_number(), _state.get_next_debt_number())

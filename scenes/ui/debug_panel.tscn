@@ -167,6 +167,16 @@ layout_mode = 2
 focus_mode = 2
 text = "Event: Influence Preset 20"
 
+[node name="SaveSlot1Button" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Save: Slot 1"
+
+[node name="LoadSlot1Button" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Load: Slot 1"
+
 [node name="NpcTraitsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 autowrap_mode = 2

@@ -295,5 +295,13 @@
   "debug.force_web_act1_clearance_done": "Event: Force Web Act1 Clearance Done",
   "debug.force_time_1859_weekday": "Force 18:59 Weekday",
   "debug.trust_preset_20": "Event: Trust Preset 20",
-  "debug.influence_preset_20": "Event: Influence Preset 20"
+  "debug.influence_preset_20": "Event: Influence Preset 20",
+  "debug.save_slot_1": "Save: Slot 1",
+  "debug.load_slot_1": "Load: Slot 1",
+
+  "save.save_button": "Save",
+  "save.load_button": "Load",
+  "save.close_button": "Close",
+  "save.empty_slot": "Slot %d: (empty)",
+  "save.slot_info": "Slot %d: Day %d, %s"
 }

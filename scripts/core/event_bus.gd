@@ -140,3 +140,9 @@ signal play_event_requested(id: String)
 signal scripted_event_started(id: String)
 ## Emitted by EventRunner once a scripted event's outcome has resolved and its effects ran.
 signal scripted_event_resolved(id: String, outcome_id: String)
+
+## Emitted by SaveManager.save_slot once a slot's save file has been written.
+signal game_saved(slot: int)
+## Emitted by SaveManager.load_slot once a slot's save file has been restored into
+## GameState/GameClock/Needs/the player; NpcDirector resyncs schedules/positions on this.
+signal game_loaded(slot: int)

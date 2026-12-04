@@ -13,6 +13,8 @@ var _npc_cycle_index: int = 0
 
 func _ready() -> void:
 	visible = false
+	_wire_button("SaveSlot1Button", "debug.save_slot_1", _on_save_slot_1_pressed)
+	_wire_button("LoadSlot1Button", "debug.load_slot_1", _on_load_slot_1_pressed)
 	_wire_button("JumpHourButton", "debug.jump_hour", _on_jump_hour_pressed)
 	_wire_button("JumpDayButton", "debug.jump_day", _on_jump_day_pressed)
 	_wire_button("ForceWeekdayButton", "debug.force_weekday", _on_force_weekday_pressed)
@@ -93,6 +95,15 @@ func _chain_focus() -> void:
 		var prev_button: Button = buttons[(i - 1 + buttons.size()) % buttons.size()]
 		button.focus_neighbor_bottom = button.get_path_to(next_button)
 		button.focus_neighbor_top = button.get_path_to(prev_button)
+
+## Saves to the optional F1 debug slot (Step 19 debug requirement: a one-click
+## save without opening the real save menu).
+func _on_save_slot_1_pressed() -> void:
+	get_node("/root/SaveManager").save_slot(1)
+
+## Loads the optional F1 debug slot, same pairing as _on_save_slot_1_pressed.
+func _on_load_slot_1_pressed() -> void:
+	get_node("/root/SaveManager").load_slot(1)
 
 func _on_jump_hour_pressed() -> void:
 	get_node("/root/GameClock").jump_hours(1)

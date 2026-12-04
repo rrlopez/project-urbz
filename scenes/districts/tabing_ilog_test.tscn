@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/kuwaderno.tscn" id="17_kuwaderno"]
 [ext_resource type="Script" path="res://scripts/world/city_variant_node.gd" id="18_city_variant"]
 [ext_resource type="PackedScene" path="res://scenes/ui/city_status_hud.tscn" id="19_city_status_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/save_menu.tscn" id="20_save_menu"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -300,6 +301,8 @@ light_path = NodePath("../DirectionalLight3D")
 [node name="DialogueBox" parent="." instance=ExtResource("15_dialogue_box")]
 
 [node name="Kuwaderno" parent="." instance=ExtResource("17_kuwaderno")]
+
+[node name="SaveMenu" parent="." instance=ExtResource("20_save_menu")]
 
 [node name="Locations" type="Node3D" parent="."]
 
