@@ -48,16 +48,19 @@ func _open() -> void:
 	_was_clock_paused = bool(clock.paused)
 	clock.paused = true
 	_resume_button.grab_focus()
+	get_node("/root/EventBus").menu_opened.emit()
 
 ## Closes the menu and restores GameClock's prior pause state.
 func close() -> void:
 	visible = false
 	get_node("/root/GameClock").paused = _was_clock_paused
+	get_node("/root/EventBus").menu_closed.emit()
 
 ## Opens the sibling SaveMenu (Step 20: SaveMenu.open() is public, no longer
 ## self-triggered by `pause`); hides this menu underneath it.
 func _on_save_load_pressed() -> void:
 	visible = false
+	get_node("/root/EventBus").menu_closed.emit()
 	(get_node(save_menu_path) as Node).call("open")
 
 func _on_main_menu_pressed() -> void:

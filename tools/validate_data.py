@@ -731,6 +731,12 @@ def validate_dialogue_branch(
         errors.append(f"{path}: {field_prefix}.text_key missing required field")
     elif text_keys and text_key not in text_keys:
         errors.append(f"{path}: {field_prefix}.text_key '{text_key}' not found in {TEXT_EN_PATH}")
+    if "speaker" in branch:
+        speaker_override = branch["speaker"]
+        if not isinstance(speaker_override, str):
+            errors.append(f"{path}: {field_prefix}.speaker must be a String")
+        elif speaker_override != "narrator" and npc_ids and speaker_override not in npc_ids:
+            errors.append(f"{path}: {field_prefix}.speaker '{speaker_override}' not found in npcs")
     choices = branch.get("choices")
     has_choices = isinstance(choices, list) and len(choices) > 0
     if not is_variant and has_choices:

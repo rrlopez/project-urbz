@@ -4,6 +4,7 @@
   "start": "arrival",
   "nodes": {
     "arrival": {
+      "speaker": "narrator",
       "text_key": "intro.arrival.narration",
       "next": "lola_greets"
     },
@@ -12,6 +13,7 @@
       "next": "kuwaderno_found"
     },
     "kuwaderno_found": {
+      "speaker": "narrator",
       "text_key": "intro.kuwaderno_found",
       "choices": [
         {

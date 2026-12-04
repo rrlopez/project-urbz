@@ -124,7 +124,9 @@ func _show_node(node_id: String) -> void:
 	for choice_variant in _visible_choices:
 		var choice: Dictionary = choice_variant
 		choice_strings.append(DialogueLogic.resolve_text(String(choice.get("text_key", "")), String(choice.get("text", "")), texts))
-	get_node("/root/EventBus").dialogue_line_shown.emit(_speaker_id, text, choice_strings)
+	var node_speaker: String = String(result.get("speaker", ""))
+	var effective_speaker: String = node_speaker if not node_speaker.is_empty() else _speaker_id
+	get_node("/root/EventBus").dialogue_line_shown.emit(effective_speaker, text, choice_strings)
 
 ## Locks the player's movement (group "player") and pauses GameClock, remembering
 ## its previous pause state so end() can restore it rather than force-unpausing.

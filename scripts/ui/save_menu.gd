@@ -53,6 +53,7 @@ func open() -> void:
 		var first_row: HBoxContainer = _rows.get_child(0) as HBoxContainer
 		var focus_target: String = "SaveButton" if in_game else "LoadButton"
 		(first_row.get_node(focus_target) as Button).grab_focus()
+	get_node("/root/EventBus").menu_opened.emit()
 
 ## Closes the menu and restores GameClock's pause state to what it was before
 ## opening (skipped when `in_game` is false: no live game clock to touch).
@@ -60,6 +61,7 @@ func close() -> void:
 	visible = false
 	if in_game:
 		get_node("/root/GameClock").paused = _was_clock_paused
+	get_node("/root/EventBus").menu_closed.emit()
 
 ## Builds one row per manual save slot (Label + Save + Load buttons) and
 ## chains their focus order, ending with the Close button.

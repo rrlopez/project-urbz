@@ -70,6 +70,19 @@ func test_end_works_from_a_non_end_node_decision_3() -> void:
 	_runner.end()
 	assert_false(_runner.is_open)
 
+func test_node_speaker_override_shows_narrator_not_dialogue_speaker() -> void:
+	watch_signals(_event_bus)
+	_runner.start("intro_arrival") # top-level speaker is lola_pacing; "arrival" node overrides to narrator
+	var params: Array = get_signal_parameters(_event_bus, "dialogue_line_shown", 0)
+	assert_eq(params[0], "narrator")
+
+func test_node_without_speaker_override_falls_back_to_dialogue_speaker() -> void:
+	watch_signals(_event_bus)
+	_runner.start("intro_arrival")
+	_runner.continue_dialogue() # "arrival" (narrator) -> "lola_greets" (no override)
+	var params: Array = get_signal_parameters(_event_bus, "dialogue_line_shown", 1)
+	assert_eq(params[0], "lola_pacing")
+
 func test_starting_an_unknown_dialogue_does_not_open() -> void:
 	_runner.start("nonexistent_intro")
 	assert_push_error("[DialogueRunner] unknown dialogue 'nonexistent_intro'")

@@ -962,6 +962,12 @@ static func _validate_dialogue_branch(file: String, field_prefix: String, branch
 		errors.append("%s: %s.text_key: missing required field" % [file, field_prefix])
 	else:
 		_check_text_key(file, "%s.text_key" % field_prefix, text_key, text_keys, errors)
+	if branch_dict.has("speaker"):
+		var speaker_override: Variant = branch_dict["speaker"]
+		if not (speaker_override is String):
+			errors.append("%s: %s.speaker: must be a String" % [file, field_prefix])
+		elif String(speaker_override) != "narrator":
+			_check_ref(file, "%s.speaker" % field_prefix, index, "npcs", String(speaker_override), errors)
 	var choices_variant: Variant = branch_dict.get("choices", [])
 	var has_choices: bool = choices_variant is Array and not (choices_variant as Array).is_empty()
 	if not is_variant and has_choices:

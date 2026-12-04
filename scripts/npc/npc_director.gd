@@ -72,6 +72,7 @@ func spawn_district(root: Node, district_id: String) -> void:
 		root.add_child(npc)
 		npc.set_display_name(String(npc_data.get("display_name", npc_id)))
 		npc.set_npc_id(npc_id)
+		npc.set_faction_color(String(npc_data.get("faction", "")))
 		_npcs[npc_id] = npc
 		_update_npc(npc_id, true)
 
@@ -114,6 +115,7 @@ func _on_game_loaded(_slot: int) -> void:
 		_root.add_child(npc)
 		npc.set_display_name(String(npc_data.get("display_name", npc_id)))
 		npc.set_npc_id(npc_id)
+		npc.set_faction_color(String(npc_data.get("faction", "")))
 		_npcs[npc_id] = npc
 		_update_npc(npc_id, true)
 
@@ -210,6 +212,7 @@ func _spawn_one_if_needed(npc_id: String) -> void:
 	_root.add_child(npc)
 	npc.set_display_name(String(npc_data.get("display_name", npc_id)))
 	npc.set_npc_id(npc_id)
+	npc.set_faction_color(String(npc_data.get("faction", "")))
 	_npcs[npc_id] = npc
 	_update_npc(npc_id, true)
 

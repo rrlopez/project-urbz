@@ -434,6 +434,13 @@ player picks it, `DialogueRunner.choose()` emits `EventBus.quest_choice_made(cho
 in addition to running its `effects`, so a quest node's `choice` objective
 (section 5) can react to it without a direct dependency on dialogue content.
 
+A node or variant may carry an optional `speaker` field (Step 21 readability
+pass) overriding the dialogue's top-level `speaker` for that line only (e.g. a
+narration line inside an otherwise NPC-voiced dialogue). The special value
+`"narrator"` shows the localized "Narrator" label instead of an NPC's
+`display_name`; any other value must resolve against `/data/npcs`. Falls back
+to the dialogue-level `speaker` when omitted.
+
 **Localization sample (`/data/text/en.json`):**
 
 ```json

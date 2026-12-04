@@ -295,6 +295,42 @@ func test_add_debt_valid_payload_has_no_errors() -> void:
 	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
 	assert_eq(errors.size(), 0, "errors: %s" % [errors])
 
+func _dialogue_index_with_node_speaker(speaker: Variant) -> Dictionary:
+	return {
+		"locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}},
+		"npcs": {"lola_pacing": {"id": "lola_pacing", "display_name": "Lola", "tier": "main", "faction": "residents", "home_location": "x"}},
+		"dialogue": {"bad_dialogue": {
+			"id": "bad_dialogue", "speaker": "lola_pacing", "start": "arrival",
+			"nodes": {"arrival": {"speaker": speaker, "text_key": "item.ok", "end": true}},
+		}},
+	}
+
+func test_dialogue_node_speaker_narrator_has_no_errors() -> void:
+	var index: Dictionary = _dialogue_index_with_node_speaker("narrator")
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	assert_eq(errors.size(), 0, "errors: %s" % [errors])
+
+func test_dialogue_node_speaker_unknown_npc_reports_error() -> void:
+	var index: Dictionary = _dialogue_index_with_node_speaker("nobody")
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("speaker") and error.contains("dangling reference 'nobody'"):
+			found = true
+	assert_true(found, "expected a dangling speaker reference error, got: %s" % [errors])
+
+func test_dialogue_node_speaker_wrong_type_reports_error() -> void:
+	var index: Dictionary = _dialogue_index_with_node_speaker(5)
+	var sources: Dictionary = {"dialogue/bad_dialogue": "res://fake/dialogue/bad_dialogue.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("speaker") and error.contains("must be a String"):
+			found = true
+	assert_true(found, "expected a bad speaker type error, got: %s" % [errors])
+
 func test_debt_sizes_missing_size_reports_error() -> void:
 	var index: Dictionary = {"rules": {"debt_sizes": {"small": 1, "medium": 3}}}
 	var sources: Dictionary = {"rules/debt_sizes": "res://fake/rules/debt_sizes.json"}

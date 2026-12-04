@@ -16,7 +16,7 @@ static func resolve_node(node: Dictionary, matcher: Callable) -> Dictionary:
 			var variant: Dictionary = variant_variant
 			if matcher.call(variant.get("when")):
 				return _branch_result(variant)
-		return {"text_key": "", "text": "", "next": "", "end": true, "choices": []}
+		return {"text_key": "", "text": "", "next": "", "end": true, "choices": [], "speaker": ""}
 	return _branch_result(node)
 
 ## Filters choices down to the ones whose `requires` condition passes (missing
@@ -40,7 +40,10 @@ static func resolve_text(key: String, inline: String, texts: Dictionary) -> Stri
 		return inline
 	return key
 
-## Shared {text_key, text, next, end, choices} extraction for a node or variant Dictionary.
+## Shared {text_key, text, next, end, choices, speaker} extraction for a node
+## or variant Dictionary. `speaker` is "" unless the branch overrides the
+## dialogue-level speaker (data_templates.md section 7, Step 21 readability
+## pass); DialogueRunner falls back to the dialogue's own speaker when empty.
 static func _branch_result(branch: Dictionary) -> Dictionary:
 	return {
 		"text_key": String(branch.get("text_key", "")),
@@ -48,4 +51,5 @@ static func _branch_result(branch: Dictionary) -> Dictionary:
 		"next": String(branch.get("next", "")),
 		"end": bool(branch.get("end", false)),
 		"choices": branch.get("choices", []),
+		"speaker": String(branch.get("speaker", "")),
 	}

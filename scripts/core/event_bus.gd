@@ -79,6 +79,11 @@ signal promise_changed(promise: Dictionary)
 signal kuwaderno_opened()
 ## Emitted by KuwadernoPanel when it closes.
 signal kuwaderno_closed()
+## Emitted by PauseMenu/SaveMenu/ActionListMenu when any of them opens (Step 21
+## readability pass: TutorialPrompt hides while one is open).
+signal menu_opened()
+## Emitted by PauseMenu/SaveMenu/ActionListMenu when any of them closes.
+signal menu_closed()
 
 ## Emitted by GameState.add_trait whenever an NPC trait's value changes.
 signal npc_trait_changed(npc_id: String, trait_id: String, value: float)

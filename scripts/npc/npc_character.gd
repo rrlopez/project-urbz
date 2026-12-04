@@ -9,11 +9,23 @@ extends CharacterBody3D
 @export var walk_speed: float = 3.0
 const GRAVITY: float = 9.8
 
+## Faction -> capsule color (art bible palette, docs/design/UGNAYAN_art_bible_for_google_flow.md
+## "Faction color language"); unknown/empty faction falls back to Concrete Warm Gray.
+const FACTION_COLORS: Dictionary = {
+	"residents": Color(0.1216, 0.6196, 0.6039), # Dagat Teal
+	"local_government": Color(0.1490, 0.1961, 0.3569), # Midnight Blue
+	"tricycle_operators": Color(0.8392, 0.2706, 0.2549), # Jeepney Red
+	"church_civil": Color(0.3608, 0.5608, 0.3529), # Seaweed Green
+	"vergara_land": Color(0.9098, 0.2471, 0.5490), # Neon Magenta
+}
+const DEFAULT_FACTION_COLOR: Color = Color(0.7255, 0.698, 0.651) # Concrete Warm Gray
+
 @onready var _nav_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var _name_label: Label3D = $NameLabel3D
 @onready var _activity_label: Label3D = $ActivityLabel3D
 @onready var _talk_area: TalkArea = $TalkArea
 @onready var _bark_label: Label3D = $BarkLabel3D
+@onready var _mesh: MeshInstance3D = $MeshInstance3D
 
 var _display_name: String = ""
 var _bark_token: int = 0
@@ -36,6 +48,13 @@ func get_display_name() -> String:
 ## handler knows which dialogue/bark data to use (NpcDirector.spawn_district).
 func set_npc_id(id: String) -> void:
 	_talk_area.npc_id = id
+
+## Colors this NPC's capsule mesh by faction (Step 21 readability pass), so
+## players can read factions on sight (art bible "Faction color language").
+func set_faction_color(faction: String) -> void:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = FACTION_COLORS.get(faction, DEFAULT_FACTION_COLOR)
+	_mesh.material_override = material
 
 ## Shows an ambient bark line above the NPC's head for `seconds`, then hides it (unless
 ## a newer show_bark call has already replaced it, tracked via _bark_token).

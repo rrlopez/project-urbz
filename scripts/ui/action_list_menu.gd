@@ -49,6 +49,7 @@ func _on_action_list_requested(target: Node) -> void:
 	visible = true
 	if _list.get_child_count() > 0:
 		(_list.get_child(0) as Button).grab_focus()
+	get_node("/root/EventBus").menu_opened.emit()
 
 func _rebuild_buttons() -> void:
 	for child in _list.get_children():
@@ -95,3 +96,4 @@ func _run_action(action: Dictionary) -> void:
 func _close() -> void:
 	_cancel_hold()
 	visible = false
+	get_node("/root/EventBus").menu_closed.emit()

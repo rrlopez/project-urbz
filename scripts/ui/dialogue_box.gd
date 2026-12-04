@@ -44,8 +44,12 @@ func _on_dialogue_line_shown(speaker_id: String, text: String, choices: Array) -
 func _on_dialogue_ended(_dialogue_id: String) -> void:
 	visible = false
 
-## Returns speaker_id's data/npcs display_name (falls back to the raw id if unknown).
+## Returns speaker_id's data/npcs display_name (falls back to the raw id if
+## unknown), or the localized "Narrator" label for the "narrator" speaker
+## override (data_templates.md section 7, Step 21 readability pass).
 func _speaker_display_name(speaker_id: String) -> String:
+	if speaker_id == "narrator":
+		return ObjectLoader.get_text("ui.dialogue.narrator")
 	var npc_data: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", speaker_id)
 	return String(npc_data.get("display_name", speaker_id))
 

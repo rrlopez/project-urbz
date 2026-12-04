@@ -13,6 +13,12 @@ func test_resolve_node_plain_node_returns_itself() -> void:
 	assert_eq(result.text_key, "lola.menu")
 	assert_eq(result.next, "work")
 	assert_false(result.end)
+	assert_eq(result.speaker, "")
+
+func test_resolve_node_speaker_override_is_passed_through() -> void:
+	var node: Dictionary = {"speaker": "narrator", "text_key": "intro.arrival", "next": "work"}
+	var result: Dictionary = DialogueLogic.resolve_node(node, _always_true)
+	assert_eq(result.speaker, "narrator")
 
 func test_resolve_node_first_matching_variant_wins() -> void:
 	var node: Dictionary = {"variants": [

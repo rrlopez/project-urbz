@@ -21,6 +21,7 @@ Barks, `/data/dialogue/barks/<npc>.json` (section 7): `{ "npc", "barks": [ { "wh
 - Node-based structure; `variants` gated by `when` conditions, evaluated in order, matching the ConditionEvaluator (see systems/condition-effect-engine.md).
 - Choices have `requires` (condition) and `effects` (EffectRunner); `next` points to another node or `end: true`. Can check traits and memory tags (see systems/npc-traits-memory.md).
 - A choice may carry an optional `choice_id` (Step 13 Decision 2): picking it emits `EventBus.quest_choice_made(choice_id)` in addition to running `effects`, so a quest node's `choice` objective (systems/quests-webs.md) can react without depending on dialogue content directly.
+- A node or variant may carry an optional `speaker` override (Step 21 readability pass) for just that line: `"narrator"` shows the localized "Narrator" label instead of an NPC's `display_name`; any other value must resolve against `/data/npcs`. Falls back to the dialogue's top-level `speaker` when omitted.
 - Dialogue UI: speaker name, text, choice buttons.
 - Barks: short ambient lines above NPCs, triggered by `when` conditions, each with its own `cooldown_min` (section 7, e.g. 30-60 min in worked examples).
 - Dialogue choices on keyboard: number keys 1-4, reserved for this use only while a dialogue is open (ADR-0010); face buttons on controller.
