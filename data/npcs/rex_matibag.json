@@ -1,0 +1,15 @@
+{
+  "id": "rex_matibag",
+  "display_name": "Atty. Rex Matibag",
+  "tier": "supporting",
+  "faction": "local_government",
+  "home_location": "matibag_office_branch",
+  "schedules": {
+    "weekday": [
+      { "from": "08:00", "to": "12:00", "location": "matibag_office_branch", "activity": "hold_office_hours", "mood": "brisk" },
+      { "from": "12:00", "to": "13:00", "location": "sari_sari_store", "activity": "lunch", "mood": "hungry" },
+      { "from": "13:00", "to": "17:00", "location": "matibag_office_branch", "activity": "hold_office_hours", "mood": "neutral" },
+      { "from": "17:00", "to": "08:00", "location": "matibag_office_branch", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

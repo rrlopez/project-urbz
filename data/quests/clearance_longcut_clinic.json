@@ -1,0 +1,24 @@
+{
+  "id": "clearance_longcut_clinic",
+  "type": "quest_node",
+  "route_type": "longcut",
+  "district": "tabing_ilog",
+  "title_key": "node.clearance.longcut.title",
+  "requires": {},
+  "objectives": [
+    { "id": "help_clinic", "type": "use_object", "object_id": "clinic_supply_cabinet", "action_id": "restock_supplies", "label_key": "node.clearance.longcut.obj.help_clinic" },
+    { "id": "set_chairs", "type": "use_object", "object_id": "clinic_waiting_chairs", "action_id": "arrange_chairs", "label_key": "node.clearance.longcut.obj.set_chairs" },
+    { "id": "talk_to_sol", "type": "talk_to", "npc": "sol_camacho", "label_key": "node.clearance.longcut.obj.talk_to_sol" },
+    { "id": "wait_for_ledger", "type": "wait_until", "days": 1, "label_key": "node.clearance.longcut.obj.wait_for_ledger" }
+  ],
+  "delivers": { "clue": "ledger_mismatch", "suspense": "clinic_overheard_argument", "comedy": "chair_leg_wobble" },
+  "on_complete": [
+    { "give_item": { "id": "stamped_clearance", "qty": 1 } },
+    { "add_trust": 2 },
+    { "relationship_delta": { "npc": "sol_camacho", "amount": 10 } },
+    { "add_memory": { "npc": "sol_camacho", "tag": "helped_clinic" } },
+    { "add_clue": "ledger_mismatch" }
+  ],
+  "timers": [],
+  "unlocks": []
+}

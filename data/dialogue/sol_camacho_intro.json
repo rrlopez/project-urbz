@@ -1,0 +1,20 @@
+{
+  "id": "sol_camacho_intro",
+  "speaker": "sol_camacho",
+  "start": "greeting",
+  "nodes": {
+    "greeting": {
+      "variants": [
+        { "when": { "not_flag": "met_sol_camacho" }, "text_key": "sol.intro.first", "next": "menu" },
+        { "when": {}, "text_key": "sol.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "sol.menu",
+      "choices": [
+        { "text_key": "pc.ask_about_ledger", "effects": [ { "set_flag": "met_sol_camacho" } ], "end": true },
+        { "text_key": "pc.leave", "end": true }
+      ]
+    }
+  }
+}

@@ -57,12 +57,18 @@ func start(dialogue_id: String) -> void:
 
 ## Runs choice `index`'s effects (EffectRunner), then advances to its `next` node
 ## or ends the dialogue if it's an `end: true` choice. No-op if index is out of range.
+## Also emits EventBus.quest_choice_made when the choice has a `choice_id`
+## field (data_templates.md section 7, Decision 2 docs/wiki/plans/step-13.md),
+## so quest `choice` objectives can react to it.
 func choose(index: int) -> void:
 	if not is_open or index < 0 or index >= _visible_choices.size():
 		return
 	var choice: Dictionary = _visible_choices[index]
 	get_node("/root/EffectRunner").run(choice.get("effects", []))
 	get_node("/root/EventBus").dialogue_choice_made.emit(index)
+	var choice_id: String = String(choice.get("choice_id", ""))
+	if not choice_id.is_empty():
+		get_node("/root/EventBus").quest_choice_made.emit(choice_id)
 	if bool(choice.get("end", false)):
 		end()
 		return

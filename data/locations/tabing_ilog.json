@@ -7,6 +7,9 @@
     { "id": "basketball_court", "name_key": "loc.court", "tags": ["event_space", "kids"], "anchors": ["center", "bleachers"] },
     { "id": "barangay_hall", "name_key": "loc.barangay_hall", "tags": ["civic", "quest_hub"], "anchors": ["door", "desk"] },
     { "id": "tricycle_terminal", "name_key": "loc.tricycle_terminal", "tags": ["transport", "social_hub"], "anchors": ["queue", "bay"] },
-    { "id": "player_room", "name_key": "loc.player_room", "tags": ["home", "private"], "anchors": ["bed", "door"] }
+    { "id": "player_room", "name_key": "loc.player_room", "tags": ["home", "private"], "anchors": ["bed", "door"] },
+    { "id": "matibag_office_branch", "name_key": "loc.matibag_office_branch", "tags": ["civic", "quest_hub"], "anchors": ["door", "desk"] },
+    { "id": "tabing_ilog_clinic", "name_key": "loc.tabing_ilog_clinic", "tags": ["health", "quest_hub"], "anchors": ["door", "waiting_area"] },
+    { "id": "stamp_clerk_stall", "name_key": "loc.stamp_clerk_stall", "tags": ["civic", "comedy"], "anchors": ["counter", "queue"] }
   ]
 }

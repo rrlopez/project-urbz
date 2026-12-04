@@ -84,3 +84,17 @@ signal kuwaderno_closed()
 signal npc_trait_changed(npc_id: String, trait_id: String, value: float)
 ## Emitted by GameState.add_memory whenever a memory is added or refreshed for an NPC.
 signal npc_memory_added(npc_id: String, tag: String)
+
+## Emitted by GameState.set_quest_state whenever a quest/web's state changes.
+signal quest_state_changed(quest_id: String, state: String)
+## Emitted by QuestRunner whenever a quest node's current objective completes.
+signal quest_objective_completed(quest_id: String, objective_id: String)
+## Emitted by QuestRunner when a quest node's timer expires (before it fails the node).
+signal quest_timer_expired(quest_id: String, timer_id: String)
+## Emitted by DialogueRunner.choose() when the chosen choice has a `choice_id` field.
+signal quest_choice_made(choice_id: String)
+## Emitted when the player enters a location's trigger area. NOTE: nothing in
+## the game currently emits this (no LocationArea trigger volumes exist yet);
+## QuestRunner listens for it to drive `go_to` objectives — see
+## docs/wiki/open-questions.md.
+signal location_entered(location_id: String)

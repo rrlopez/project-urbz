@@ -134,6 +134,14 @@ func test_npc_trait_gte_and_lte() -> void:
 	assert_true(_evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "gte": 0.6}}))
 	assert_false(_evaluator.evaluate({"npc_trait": {"npc": "dante_lucero", "trait": "bold", "lte": 0.5}}))
 
+func test_quest_key_defaults_to_locked() -> void:
+	assert_true(_evaluator.evaluate({"quest": {"id": "demo_quest_xyz", "state": "locked"}}))
+	assert_false(_evaluator.evaluate({"quest": {"id": "demo_quest_xyz", "state": "active"}}))
+
+func test_quest_key_reflects_set_quest_state() -> void:
+	_state.set_quest_state("demo_quest_xyz", "active")
+	assert_true(_evaluator.evaluate({"quest": {"id": "demo_quest_xyz", "state": "active"}}))
+
 func test_memory_key() -> void:
 	assert_false(_evaluator.evaluate({"memory": {"npc": "lola_pacing", "tag": "helped_store"}}))
 	_state.add_memory("lola_pacing", "helped_store")

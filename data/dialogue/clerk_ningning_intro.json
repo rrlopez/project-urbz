@@ -1,0 +1,20 @@
+{
+  "id": "clerk_ningning_intro",
+  "speaker": "clerk_ningning",
+  "start": "greeting",
+  "nodes": {
+    "greeting": {
+      "variants": [
+        { "when": { "not_flag": "met_clerk_ningning" }, "text_key": "clerk.intro.first", "next": "menu" },
+        { "when": {}, "text_key": "clerk.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "clerk.menu",
+      "choices": [
+        { "text_key": "pc.ask_about_stamps", "effects": [ { "set_flag": "met_clerk_ningning" } ], "end": true },
+        { "text_key": "pc.leave", "end": true }
+      ]
+    }
+  }
+}

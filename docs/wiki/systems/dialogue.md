@@ -20,6 +20,7 @@ Barks, `/data/dialogue/barks/<npc>.json` (section 7): `{ "npc", "barks": [ { "wh
 - Talk by walking up to an NPC and pressing interact — same highlight/prompt system as objects (see systems/input-controls.md).
 - Node-based structure; `variants` gated by `when` conditions, evaluated in order, matching the ConditionEvaluator (see systems/condition-effect-engine.md).
 - Choices have `requires` (condition) and `effects` (EffectRunner); `next` points to another node or `end: true`. Can check traits and memory tags (see systems/npc-traits-memory.md).
+- A choice may carry an optional `choice_id` (Step 13 Decision 2): picking it emits `EventBus.quest_choice_made(choice_id)` in addition to running `effects`, so a quest node's `choice` objective (systems/quests-webs.md) can react without depending on dialogue content directly.
 - Dialogue UI: speaker name, text, choice buttons.
 - Barks: short ambient lines above NPCs, triggered by `when` conditions, each with its own `cooldown_min` (section 7, e.g. 30-60 min in worked examples).
 - Dialogue choices on keyboard: number keys 1-4, reserved for this use only while a dialogue is open (ADR-0010); face buttons on controller.
@@ -34,7 +35,7 @@ Barks, `/data/dialogue/barks/<npc>.json` (section 7): `{ "npc", "barks": [ { "wh
 - UI: `scripts/ui/dialogue_box.gd` + `scenes/ui/dialogue_box.tscn` — speaker/text/choice buttons, focus-navigable; choices also take keyboard 1-4 (InputMap `dialogue_choice_1..4`) and controller X/Y/LB/RB while open (no permanent rebind).
 - Localization: `/data/text/en.json`.
 - Data: `DataRegistry` routes `dialogue/barks/*` to its own `barks` type (avoids id collision with `dialogue`). Schema validated in both `tools/validate_data.py` and `DataValidator`.
-- EventBus signals: `npc_talk_requested`, `dialogue_started`, `dialogue_line_shown`, `dialogue_choice_made`, `dialogue_ended`, `npc_bark`.
+- EventBus signals: `npc_talk_requested`, `dialogue_started`, `dialogue_line_shown`, `dialogue_choice_made`, `dialogue_ended`, `npc_bark`, `quest_choice_made` (choices with a `choice_id`, Step 13).
 
 ## Required tests
 - Can talk to both demo NPCs (Lola Pacing, Jun-Jun); choices appear and apply their effects (flag set, relationship change).

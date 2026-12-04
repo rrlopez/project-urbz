@@ -9,7 +9,7 @@ extends Node
 
 ## Condition keys with no backing system yet; always false, with a warning.
 const STUBBED_KEYS: PackedStringArray = [
-	"npc_state", "npc_relationship", "quest",
+	"npc_state", "npc_relationship",
 	"stat_gte", "stat_lte", "skill_gte", "skill_lte", "has_perk",
 	"job", "job_performance_gte", "has_title",
 ]
@@ -68,6 +68,8 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 			return get_node("/root/GameState").clues.has(String(value))
 		"debt":
 			return _evaluate_debt(value as Dictionary)
+		"quest":
+			return _evaluate_quest(value as Dictionary)
 		"npc_trait":
 			return _evaluate_npc_trait(value as Dictionary)
 		"memory":
@@ -96,6 +98,13 @@ func _evaluate_debt(value: Dictionary) -> bool:
 	var npc: String = String(value.get("npc", ""))
 	var total: int = get_node("/root/GameState").debt_total(direction, npc)
 	return total >= int(value.get("gte", 0))
+
+## `quest`: value is {"id": ..., "state": ...} (data_templates.md section 1);
+## true when GameState.get_quest_state(id) equals state.
+func _evaluate_quest(value: Dictionary) -> bool:
+	var id: String = String(value.get("id", ""))
+	var state: String = String(value.get("state", ""))
+	return get_node("/root/GameState").get_quest_state(id) == state
 
 ## `npc_trait`: value is {"npc": ..., "trait": ..., "gte"|"lte": n} (data_templates.md
 ## section 1); true when GameState.get_trait(npc, trait) passes the threshold.

@@ -1,0 +1,13 @@
+{
+  "id": "clerk_ningning",
+  "display_name": "Ningning the Stamp Clerk",
+  "tier": "supporting",
+  "faction": "local_government",
+  "home_location": "stamp_clerk_stall",
+  "schedules": {
+    "weekday": [
+      { "from": "08:00", "to": "17:00", "location": "stamp_clerk_stall", "activity": "sell_stamps", "mood": "neutral" },
+      { "from": "17:00", "to": "08:00", "location": "stamp_clerk_stall", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

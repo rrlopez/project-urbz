@@ -78,8 +78,6 @@ func test_add_memory_effect_defaults_weight_and_public() -> void:
 func test_stub_keys_run_without_error() -> void:
 	var stub_effects: Array = [
 		{"relationship_delta": {"npc": "lola_pacing", "amount": 10}},
-		{"start_quest": "bullying_court"},
-		{"set_quest_state": {"id": "bullying_court", "state": "done"}},
 		{"set_npc_state": {"npc": "kapitan_gar", "state": "hidden"}},
 		{"move_npc_home": {"npc": "lola_pacing", "location": "resettlement_site_north"}},
 		{"spawn_npc": "new_vendor_a"},
@@ -103,6 +101,21 @@ func test_stub_keys_run_without_error() -> void:
 	]
 	_runner.run(stub_effects)
 	pass_test("all stub effects ran without error")
+
+func test_start_quest_effect_transitions_locked_to_active() -> void:
+	_runner.run_one({"start_quest": "demo_quest_xyz"})
+	assert_eq(_state.get_quest_state("demo_quest_xyz"), "active")
+
+func test_start_quest_effect_noop_when_already_active() -> void:
+	_runner.run_one({"start_quest": "demo_quest_xyz"})
+	_state.quest_progress["demo_quest_xyz"]["objective_index"] = 5
+	_runner.run_one({"start_quest": "demo_quest_xyz"})
+	assert_eq(_state.get_quest_state("demo_quest_xyz"), "active")
+	assert_eq(int(_state.quest_progress["demo_quest_xyz"]["objective_index"]), 5)
+
+func test_set_quest_state_effect_sets_state() -> void:
+	_runner.run_one({"set_quest_state": {"id": "demo_quest_xyz", "state": "done"}})
+	assert_eq(_state.get_quest_state("demo_quest_xyz"), "done")
 
 func test_stub_key_emits_effect_stubbed() -> void:
 	watch_signals(get_node("/root/EventBus"))

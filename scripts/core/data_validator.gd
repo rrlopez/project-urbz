@@ -15,12 +15,12 @@ const DAY_TYPES: PackedStringArray = [
 ## Effect keys with a live handler in EffectRunnerAutoload.
 const KNOWN_EFFECT_KEYS: PackedStringArray = [
 	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
-	"add_debt", "set_promise", "trait_delta", "add_memory",
+	"add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
 ]
 ## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
 ## has no autoload access).
 const STUBBED_EFFECT_KEYS: PackedStringArray = [
-	"relationship_delta", "start_quest", "set_quest_state",
+	"relationship_delta",
 	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
@@ -30,6 +30,13 @@ const STUBBED_EFFECT_KEYS: PackedStringArray = [
 const DEBT_DIRECTIONS: PackedStringArray = ["owed_to_player", "owed_by_player"]
 ## Valid `add_debt` size values (data_templates.md section 2, data/rules/debt_sizes.json keys).
 const DEBT_SIZES: PackedStringArray = ["small", "medium", "large"]
+## Quest objective types the data templates (section 5) define.
+const SCHEMA_OBJECTIVE_TYPES: PackedStringArray = [
+	"go_to", "talk_to", "have_item", "choice", "wait_until", "use_object", "collect_clue", "survive_event", "persuade",
+]
+## Quest objective types QuestRunner (scripts/quests/quest_runner.gd) actually drives;
+## the rest are schema-legal but print a push_warning, not a validation error.
+const SUPPORTED_OBJECTIVE_TYPES: PackedStringArray = QuestLogic.SUPPORTED_OBJECTIVE_TYPES
 
 ## Validates the full index against sources (type/id -> file path) and
 ## text_keys (known localization keys). Returns all error strings found.
@@ -44,6 +51,7 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_barks(index, sources, text_keys, errors)
 	_validate_debt_sizes(index, sources, errors)
 	_validate_traits_rules(index, sources, errors)
+	_validate_quests(index, sources, text_keys, errors)
 	return errors
 
 ## Checks data/rules/traits.json (data_templates.md section 4): traits[].id
@@ -147,6 +155,174 @@ static func _check_memory_tag(file: String, field: String, index: Dictionary, np
 	var tags: Array = npc_data.get("memory_tags", [])
 	if not tags.has(tag):
 		errors.append("%s: %s: memory tag '%s' not declared in npc '%s' memory_tags" % [file, field, tag, npc])
+
+## Checks every entry under type "quests" (data_templates.md section 5): webs
+## (type "web") via _validate_web, quest_nodes (type "quest_node") via
+## _validate_quest_node; any other/missing type is an error.
+static func _validate_quests(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var quests: Dictionary = index.get("quests", {})
+	for quest_id_variant in quests.keys():
+		var quest_id: String = String(quest_id_variant)
+		var data: Dictionary = quests[quest_id_variant]
+		var file: String = String(sources.get("quests/%s" % quest_id, "?"))
+		var quest_type: String = String(data.get("type", ""))
+		if quest_type == "web":
+			_validate_web(file, data, quests, errors)
+		elif quest_type == "quest_node":
+			_validate_quest_node(file, data, index, text_keys, errors)
+		else:
+			errors.append("%s: type: '%s' is not 'web' or 'quest_node'" % [file, quest_type])
+
+## Checks a web entry (data_templates.md section 5): required title_key/goal,
+## nodes[] each resolve to a known quest_node, min_nodes_to_clear a positive
+## int, and prints (push_warning, non-blocking) any QuestLogic.web_route_warnings.
+static func _validate_web(file: String, data: Dictionary, quests: Dictionary, errors: PackedStringArray) -> void:
+	_require(file, data, "title_key", "String", errors)
+	_require(file, data, "goal", "String", errors)
+	var nodes_variant: Variant = data.get("nodes")
+	if not (nodes_variant is Array) or (nodes_variant as Array).is_empty():
+		errors.append("%s: nodes: missing or empty required field" % file)
+		return
+	var node_dicts: Array = []
+	for node_id_variant in (nodes_variant as Array):
+		var node_id: String = String(node_id_variant)
+		if not quests.has(node_id) or String((quests[node_id] as Dictionary).get("type", "")) != "quest_node":
+			errors.append("%s: nodes: '%s' not found as a quest_node" % [file, node_id])
+		else:
+			node_dicts.append(quests[node_id])
+	var min_nodes: Variant = data.get("min_nodes_to_clear")
+	if not (min_nodes is int or min_nodes is float) or int(min_nodes) < 1:
+		errors.append("%s: min_nodes_to_clear: must be a positive int" % file)
+	for warning in QuestLogic.web_route_warnings(data, node_dicts):
+		push_warning("[DataValidator] %s: %s" % [file, warning])
+
+## Checks a quest_node entry (data_templates.md section 5): required
+## route_type/district/title_key (resolving), non-empty objectives[] (see
+## _validate_objective), delivers.{clue,suspense,comedy}, on_complete[]
+## effects, timers[] (see _validate_timer), unlocks[] (unknown targets warn,
+## Decision 4), and requires' `check` conditions all carry fail_forward.
+static func _validate_quest_node(file: String, data: Dictionary, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	_require(file, data, "route_type", "String", errors)
+	_require(file, data, "district", "String", errors)
+	_require(file, data, "title_key", "String", errors)
+	_check_text_key(file, "title_key", String(data.get("title_key", "")), text_keys, errors)
+	var objectives_variant: Variant = data.get("objectives")
+	if not (objectives_variant is Array) or (objectives_variant as Array).is_empty():
+		errors.append("%s: objectives: missing or empty required field" % file)
+	else:
+		var seen_ids: Dictionary = {}
+		for objective_variant in (objectives_variant as Array):
+			_validate_objective(file, objective_variant as Dictionary, index, text_keys, seen_ids, errors)
+	var delivers: Variant = data.get("delivers")
+	if not (delivers is Dictionary):
+		errors.append("%s: delivers: missing required field" % file)
+	else:
+		for key in ["clue", "suspense", "comedy"]:
+			if String((delivers as Dictionary).get(key, "")).is_empty():
+				errors.append("%s: delivers.%s: missing required field" % [file, key])
+	if not (data.get("on_complete") is Array):
+		errors.append("%s: on_complete: missing required field (array)" % file)
+	else:
+		_validate_effects_array(file, "on_complete", data["on_complete"], index, text_keys, errors)
+	for timer_variant in data.get("timers", []):
+		_validate_timer(file, timer_variant as Dictionary, index, text_keys, errors)
+	for unlock_variant in data.get("unlocks", []):
+		var target_id: String = String(unlock_variant)
+		if not index.get("quests", {}).has(target_id):
+			push_warning("[DataValidator] %s: unlocks: '%s' not found in quests" % [file, target_id])
+	_validate_check_fail_forward(file, "requires", data.get("requires"), errors)
+
+## Checks one objectives[] entry: unique non-empty id, type in
+## SCHEMA_OBJECTIVE_TYPES (unsupported-but-legal types warn, not error; any
+## other value errors), per-type required fields (go_to's location/talk_to's
+## npc resolve against locations/npcs; have_item needs item; choice needs a
+## non-empty options[]; wait_until needs a positive int days; use_object needs
+## object_id), and label_key (if present) resolves in text_keys.
+static func _validate_objective(file: String, obj: Dictionary, index: Dictionary, text_keys: Dictionary, seen_ids: Dictionary, errors: PackedStringArray) -> void:
+	var obj_id: String = String(obj.get("id", ""))
+	if obj_id.is_empty():
+		errors.append("%s: objectives: missing required field 'id'" % file)
+	elif seen_ids.has(obj_id):
+		errors.append("%s: objectives: duplicate objective id '%s'" % [file, obj_id])
+	else:
+		seen_ids[obj_id] = true
+	var obj_type: String = String(obj.get("type", ""))
+	if not SCHEMA_OBJECTIVE_TYPES.has(obj_type):
+		errors.append("%s: objectives.%s: unknown objective type '%s'" % [file, obj_id, obj_type])
+	elif not SUPPORTED_OBJECTIVE_TYPES.has(obj_type):
+		push_warning("[DataValidator] %s: objectives.%s: type '%s' is not yet supported by QuestRunner" % [file, obj_id, obj_type])
+	match obj_type:
+		"go_to":
+			_check_ref(file, "objectives.%s.location" % obj_id, index, "locations", String(obj.get("location", "")), errors)
+		"talk_to":
+			_check_ref(file, "objectives.%s.npc" % obj_id, index, "npcs", String(obj.get("npc", "")), errors)
+		"have_item":
+			if String(obj.get("item", "")).is_empty():
+				errors.append("%s: objectives.%s.item: missing required field" % [file, obj_id])
+		"choice":
+			if not (obj.get("options") is Array) or (obj.get("options") as Array).is_empty():
+				errors.append("%s: objectives.%s.options: missing or empty required field" % [file, obj_id])
+		"wait_until":
+			if not (obj.get("days") is int or obj.get("days") is float) or int(obj.get("days", 0)) <= 0:
+				errors.append("%s: objectives.%s.days: must be a positive int" % [file, obj_id])
+		"use_object":
+			if String(obj.get("object_id", "")).is_empty():
+				errors.append("%s: objectives.%s.object_id: missing required field" % [file, obj_id])
+	if obj.has("label_key"):
+		_check_text_key(file, "objectives.%s.label_key" % obj_id, String(obj.get("label_key", "")), text_keys, errors)
+
+## Checks one timers[] entry (data_templates.md section 5): required id,
+## positive int days, and on_expire[] effects.
+static func _validate_timer(file: String, timer: Dictionary, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	_require(file, timer, "id", "String", errors)
+	var timer_id: String = String(timer.get("id", ""))
+	if not (timer.get("days") is int or timer.get("days") is float) or int(timer.get("days", 0)) <= 0:
+		errors.append("%s: timers.%s.days: must be a positive int" % [file, timer_id])
+	if not (timer.get("on_expire") is Array):
+		errors.append("%s: timers.%s.on_expire: missing required field (array)" % [file, timer_id])
+	else:
+		_validate_effects_array(file, "timers.%s.on_expire" % timer_id, timer["on_expire"], index, text_keys, errors)
+
+## Checks an effects[] array (data_templates.md section 2): every entry's key
+## is known or stubbed, with add_debt/trait_delta/add_memory payloads checked
+## further (same per-key checks as _validate_dialogue_choice).
+static func _validate_effects_array(file: String, field_prefix: String, effects: Array, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	for effect_variant in effects:
+		if not (effect_variant is Dictionary) or (effect_variant as Dictionary).is_empty():
+			continue
+		var effect: Dictionary = effect_variant
+		var key: String = String(effect.keys()[0])
+		if not KNOWN_EFFECT_KEYS.has(key) and not STUBBED_EFFECT_KEYS.has(key):
+			errors.append("%s: %s: unknown effect key '%s'" % [file, field_prefix, key])
+		if key == "add_debt":
+			_validate_add_debt_payload(file, "%s.add_debt" % field_prefix, effect["add_debt"], index, text_keys, errors)
+		if key == "trait_delta":
+			_validate_trait_delta_payload(file, "%s.trait_delta" % field_prefix, effect["trait_delta"], index, errors)
+		if key == "add_memory":
+			_validate_add_memory_payload(file, "%s.add_memory" % field_prefix, effect["add_memory"], index, errors)
+
+## Recursively checks every `check` condition nested in cond (through
+## all/any/not) for a `fail_forward` field (.claude/rules/data-json.md: "every
+## check has fail_forward").
+static func _validate_check_fail_forward(file: String, field_prefix: String, cond: Variant, errors: PackedStringArray) -> void:
+	if cond == null:
+		return
+	if cond is Array:
+		for entry in (cond as Array):
+			_validate_check_fail_forward(file, field_prefix, entry, errors)
+		return
+	if not (cond is Dictionary):
+		return
+	var dict: Dictionary = cond
+	for key_variant in dict.keys():
+		var key: String = String(key_variant)
+		match key:
+			"all", "any", "not":
+				_validate_check_fail_forward(file, field_prefix, dict[key_variant], errors)
+			"check":
+				var check: Dictionary = dict[key_variant] as Dictionary
+				if not check.has("fail_forward"):
+					errors.append("%s: %s.check: missing required field 'fail_forward'" % [file, field_prefix])
 
 ## Checks every entry under type "items": required id/name_key/type/stackable/
 ## value_pesos, name_key must resolve in text_keys, need_delta.need in

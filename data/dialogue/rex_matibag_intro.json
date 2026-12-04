@@ -1,0 +1,20 @@
+{
+  "id": "rex_matibag_intro",
+  "speaker": "rex_matibag",
+  "start": "greeting",
+  "nodes": {
+    "greeting": {
+      "variants": [
+        { "when": { "not_flag": "met_rex_matibag" }, "text_key": "rexmatibag.intro.first", "next": "menu" },
+        { "when": {}, "text_key": "rexmatibag.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "rexmatibag.menu",
+      "choices": [
+        { "text_key": "pc.accept_stamp", "choice_id": "accept_stamp", "effects": [ { "set_flag": "met_rex_matibag" } ], "end": true },
+        { "text_key": "pc.walk_away", "choice_id": "walk_away", "effects": [ { "set_flag": "met_rex_matibag" } ], "end": true }
+      ]
+    }
+  }
+}

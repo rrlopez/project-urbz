@@ -420,13 +420,19 @@ Node-based, with conditions on choices and effects on lines. Keep lines short an
       "choices": [
         { "text_key": "pc.offer_help", "effects": [ { "add_trust": 1 }, { "relationship_delta": { "npc": "lola_pacing", "amount": 5 } } ], "next": "menu" },
         { "text_key": "pc.dodge", "effects": [ { "relationship_delta": { "npc": "lola_pacing", "amount": -3 } } ], "next": "menu" },
-        { "text_key": "pc.ask_about_tita", "requires": { "not_flag": "asked_about_tita" }, "effects": [ { "set_flag": "asked_about_tita" }, { "add_clue": "tita_three_weeks_gone" } ], "next": "tita_info" }
+        { "text_key": "pc.ask_about_tita", "requires": { "not_flag": "asked_about_tita" }, "effects": [ { "set_flag": "asked_about_tita" }, { "add_clue": "tita_three_weeks_gone" } ], "next": "tita_info" },
+        { "text_key": "pc.accept_stamp", "choice_id": "accept_stamp", "next": "menu" }
       ]
     },
     "menu": { "text_key": "lola.menu", "choices": [ { "text_key": "pc.ask_work", "next": "work" }, { "text_key": "pc.leave", "end": true } ] }
   }
 }
 ```
+
+A choice may carry an optional `choice_id` field (Step 13 Decision 2): when the
+player picks it, `DialogueRunner.choose()` emits `EventBus.quest_choice_made(choice_id)`
+in addition to running its `effects`, so a quest node's `choice` objective
+(section 5) can react to it without a direct dependency on dialogue content.
 
 **Localization sample (`/data/text/en.json`):**
 

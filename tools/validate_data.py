@@ -17,6 +17,7 @@ LOCATIONS_DIR = DATA_DIR / "locations"
 NPCS_DIR = DATA_DIR / "npcs"
 DIALOGUE_DIR = DATA_DIR / "dialogue"
 BARKS_DIR = DATA_DIR / "dialogue" / "barks"
+QUESTS_DIR = DATA_DIR / "quests"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
 SNAKE_CASE_RE = __import__("re").compile(r"^[a-z][a-z0-9_]*$")
 HHMM_RE = __import__("re").compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
@@ -27,11 +28,11 @@ DAY_TYPES = {
 # Effect keys with a live handler in EffectRunnerAutoload (scripts/core/effect_runner.gd).
 KNOWN_EFFECT_KEYS = {
     "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
-    "add_debt", "set_promise", "trait_delta", "add_memory",
+    "add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "relationship_delta", "start_quest", "set_quest_state",
+    "relationship_delta",
     "set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
     "play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
     "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
@@ -40,6 +41,13 @@ STUBBED_EFFECT_KEYS = {
 # Valid `add_debt` direction/size values (data_templates.md section 1/2).
 DEBT_DIRECTIONS = {"owed_to_player", "owed_by_player"}
 DEBT_SIZES = {"small", "medium", "large"}
+# Quest objective types the data templates (section 5) define.
+SCHEMA_OBJECTIVE_TYPES = {
+    "go_to", "talk_to", "have_item", "choice", "wait_until", "use_object", "collect_clue", "survive_event", "persuade",
+}
+# Quest objective types QuestRunner (scripts/quests/quest_runner.gd) actually drives;
+# the rest are schema-legal but print a warning, not a validation error.
+SUPPORTED_OBJECTIVE_TYPES = {"go_to", "talk_to", "have_item", "choice", "use_object", "wait_until"}
 
 
 def collect_files(single_file: str | None) -> list[Path]:
@@ -778,6 +786,227 @@ def validate_debt_sizes(path: Path, payload: object) -> list[str]:
     return errors
 
 
+def web_route_warnings(web: dict, nodes: list) -> list[str]:
+    """Mirrors QuestLogic.web_route_warnings (scripts/quests/quest_logic.gd,
+    Decision 8 docs/wiki/plans/step-13.md): the equal-weight rule is
+    approximated as 2+ distinct route_type values among nodes, plus at least
+    one node with an empty/missing requires. Returns warnings, not errors."""
+    warnings: list[str] = []
+    route_types: set[str] = set()
+    has_no_requirement = False
+    for node in nodes:
+        route_type = node.get("route_type")
+        if route_type:
+            route_types.add(route_type)
+        requires = node.get("requires")
+        if requires is None or (isinstance(requires, dict) and len(requires) == 0):
+            has_no_requirement = True
+    web_id = web.get("id")
+    goal = web.get("goal")
+    if len(route_types) < 2:
+        warnings.append(f"web '{web_id}': goal '{goal}' is reachable by only {len(route_types)} distinct route_type(s), need 2+")
+    if not has_no_requirement:
+        warnings.append(f"web '{web_id}': goal '{goal}' has no route with an empty requires")
+    return warnings
+
+
+def validate_check_fail_forward(path: Path, field_prefix: str, cond: object) -> list[str]:
+    """Recursively checks every `check` condition nested in cond (through
+    all/any/not) for a `fail_forward` field (.claude/rules/data-json.md)."""
+    errors: list[str] = []
+    if cond is None:
+        return errors
+    if isinstance(cond, list):
+        for entry in cond:
+            errors.extend(validate_check_fail_forward(path, field_prefix, entry))
+        return errors
+    if not isinstance(cond, dict):
+        return errors
+    for key, value in cond.items():
+        if key in ("all", "any", "not"):
+            errors.extend(validate_check_fail_forward(path, field_prefix, value))
+        elif key == "check" and isinstance(value, dict) and "fail_forward" not in value:
+            errors.append(f"{path}: {field_prefix}.check missing required field 'fail_forward'")
+    return errors
+
+
+def validate_effects_array(
+    path: Path, field_prefix: str, effects: object, text_keys: set[str], npc_ids: set[str], trait_ids: set[str]
+) -> list[str]:
+    """Checks an effects[] array (data_templates.md section 2): every key
+    known/stubbed, with add_debt/trait_delta payloads checked further."""
+    errors: list[str] = []
+    if not isinstance(effects, list):
+        errors.append(f"{path}: {field_prefix} must be a list")
+        return errors
+    for effect in effects:
+        if not isinstance(effect, dict) or not effect:
+            continue
+        key = next(iter(effect.keys()))
+        if key not in KNOWN_EFFECT_KEYS and key not in STUBBED_EFFECT_KEYS:
+            errors.append(f"{path}: {field_prefix} unknown effect key '{key}'")
+        if key == "add_debt":
+            errors.extend(validate_add_debt_payload(path, f"{field_prefix}.add_debt", effect["add_debt"], text_keys, npc_ids))
+        if key == "trait_delta":
+            errors.extend(validate_trait_delta_payload(path, f"{field_prefix}.trait_delta", effect["trait_delta"], npc_ids, trait_ids))
+    return errors
+
+
+def validate_objective(
+    path: Path, obj: object, location_ids: set[str], npc_ids: set[str], text_keys: set[str], seen_ids: set[str]
+) -> list[str]:
+    """Checks one objectives[] entry (data_templates.md section 5): unique
+    non-empty id, a schema-legal type (unsupported-but-legal types only warn),
+    per-type required fields, and label_key (if present) resolves."""
+    errors: list[str] = []
+    if not isinstance(obj, dict):
+        errors.append(f"{path}: objectives entry must be an object")
+        return errors
+    obj_id = obj.get("id")
+    if not obj_id:
+        errors.append(f"{path}: objectives missing required field 'id'")
+        obj_id = ""
+    elif obj_id in seen_ids:
+        errors.append(f"{path}: objectives duplicate objective id '{obj_id}'")
+    else:
+        seen_ids.add(obj_id)
+    obj_type = obj.get("type")
+    if obj_type not in SCHEMA_OBJECTIVE_TYPES:
+        errors.append(f"{path}: objectives.{obj_id} unknown objective type '{obj_type}'")
+    elif obj_type not in SUPPORTED_OBJECTIVE_TYPES:
+        print(f"WARNING: {path}: objectives.{obj_id} type '{obj_type}' is not yet supported by QuestRunner")
+    if obj_type == "go_to":
+        location = obj.get("location")
+        if location and location_ids and location not in location_ids:
+            errors.append(f"{path}: objectives.{obj_id}.location '{location}' not found in locations")
+    elif obj_type == "talk_to":
+        npc = obj.get("npc")
+        if npc and npc_ids and npc not in npc_ids:
+            errors.append(f"{path}: objectives.{obj_id}.npc '{npc}' not found in npcs")
+    elif obj_type == "have_item":
+        if not obj.get("item"):
+            errors.append(f"{path}: objectives.{obj_id}.item missing required field")
+    elif obj_type == "choice":
+        options = obj.get("options")
+        if not isinstance(options, list) or len(options) == 0:
+            errors.append(f"{path}: objectives.{obj_id}.options missing or empty required field")
+    elif obj_type == "wait_until":
+        days = obj.get("days")
+        if not isinstance(days, (int, float)) or isinstance(days, bool) or days <= 0:
+            errors.append(f"{path}: objectives.{obj_id}.days must be a positive int")
+    elif obj_type == "use_object":
+        if not obj.get("object_id"):
+            errors.append(f"{path}: objectives.{obj_id}.object_id missing required field")
+    label_key = obj.get("label_key")
+    if label_key and text_keys and label_key not in text_keys:
+        errors.append(f"{path}: objectives.{obj_id}.label_key '{label_key}' not found in {TEXT_EN_PATH}")
+    return errors
+
+
+def validate_timer(
+    path: Path, timer: object, text_keys: set[str], npc_ids: set[str], trait_ids: set[str]
+) -> list[str]:
+    """Checks one timers[] entry (data_templates.md section 5): required id,
+    positive int days, and on_expire[] effects."""
+    errors: list[str] = []
+    if not isinstance(timer, dict):
+        errors.append(f"{path}: timers entry must be an object")
+        return errors
+    timer_id = timer.get("id")
+    if not timer_id:
+        errors.append(f"{path}: timers missing required field 'id'")
+        timer_id = ""
+    days = timer.get("days")
+    if not isinstance(days, (int, float)) or isinstance(days, bool) or days <= 0:
+        errors.append(f"{path}: timers.{timer_id}.days must be a positive int")
+    errors.extend(validate_effects_array(path, f"timers.{timer_id}.on_expire", timer.get("on_expire"), text_keys, npc_ids, trait_ids))
+    return errors
+
+
+def validate_quest_node(
+    path: Path, payload: dict, text_keys: set[str], location_ids: set[str], npc_ids: set[str], trait_ids: set[str], quest_ids: set[str]
+) -> list[str]:
+    """Checks a quest_node entry (data_templates.md section 5): required
+    route_type/district/title_key, non-empty objectives[], delivers.{clue,
+    suspense,comedy}, on_complete[] effects, timers[], unlocks[] (unknown
+    targets warn, Decision 4), and requires' `check`s all carry fail_forward."""
+    errors: list[str] = []
+    for field in ("route_type", "district", "title_key"):
+        if not payload.get(field):
+            errors.append(f"{path}: missing required field '{field}'")
+    title_key = payload.get("title_key")
+    if title_key and text_keys and title_key not in text_keys:
+        errors.append(f"{path}: title_key '{title_key}' not found in {TEXT_EN_PATH}")
+    objectives = payload.get("objectives")
+    if not isinstance(objectives, list) or len(objectives) == 0:
+        errors.append(f"{path}: missing or empty required field 'objectives'")
+    else:
+        seen_ids: set[str] = set()
+        for obj in objectives:
+            errors.extend(validate_objective(path, obj, location_ids, npc_ids, text_keys, seen_ids))
+    delivers = payload.get("delivers")
+    if not isinstance(delivers, dict):
+        errors.append(f"{path}: missing required field 'delivers'")
+    else:
+        for key in ("clue", "suspense", "comedy"):
+            if not delivers.get(key):
+                errors.append(f"{path}: delivers.{key} missing required field")
+    on_complete = payload.get("on_complete")
+    if not isinstance(on_complete, list):
+        errors.append(f"{path}: missing required field 'on_complete' (array)")
+    else:
+        errors.extend(validate_effects_array(path, "on_complete", on_complete, text_keys, npc_ids, trait_ids))
+    for timer in payload.get("timers", []) or []:
+        errors.extend(validate_timer(path, timer, text_keys, npc_ids, trait_ids))
+    for target_id in payload.get("unlocks", []) or []:
+        if quest_ids and target_id not in quest_ids:
+            print(f"WARNING: {path}: unlocks '{target_id}' not found in quests")
+    errors.extend(validate_check_fail_forward(path, "requires", payload.get("requires")))
+    return errors
+
+
+def validate_web(path: Path, payload: dict, quests_by_id: dict) -> list[str]:
+    """Checks a web entry (data_templates.md section 5): required title_key/
+    goal, nodes[] each resolve to a known quest_node, min_nodes_to_clear a
+    positive int, and prints (non-blocking) any web_route_warnings."""
+    errors: list[str] = []
+    for field in ("title_key", "goal"):
+        if not payload.get(field):
+            errors.append(f"{path}: missing required field '{field}'")
+    nodes = payload.get("nodes")
+    if not isinstance(nodes, list) or len(nodes) == 0:
+        errors.append(f"{path}: missing or empty required field 'nodes'")
+        return errors
+    node_payloads: list[dict] = []
+    for node_id in nodes:
+        node = quests_by_id.get(node_id)
+        if not isinstance(node, dict) or node.get("type") != "quest_node":
+            errors.append(f"{path}: nodes '{node_id}' not found as a quest_node")
+        else:
+            node_payloads.append(node)
+    min_nodes = payload.get("min_nodes_to_clear")
+    if not isinstance(min_nodes, (int, float)) or isinstance(min_nodes, bool) or min_nodes < 1:
+        errors.append(f"{path}: min_nodes_to_clear must be a positive int")
+    for warning in web_route_warnings(payload, node_payloads):
+        print(f"WARNING: {path}: {warning}")
+    return errors
+
+
+def load_quests_by_id() -> dict[str, dict]:
+    """Maps every data/quests/*.json id to its parsed payload (falls back to filename stem)."""
+    quests: dict[str, dict] = {}
+    if not QUESTS_DIR.exists():
+        return quests
+    for path in QUESTS_DIR.glob("*.json"):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            quests[payload.get("id") or path.stem] = payload
+    return quests
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="validate a single file instead of all of data/")
@@ -792,6 +1021,8 @@ def main() -> int:
     npc_ids = load_npc_ids()
     trait_ids = load_trait_ids()
     npc_memory_tags = load_npc_memory_tags()
+    quests_by_id = load_quests_by_id()
+    quest_ids = set(quests_by_id.keys())
 
     for path in files:
         if not path.exists():
@@ -830,6 +1061,14 @@ def main() -> int:
             errors.extend(validate_barks(path, payload, text_keys, npc_ids))
         elif path.parent == DIALOGUE_DIR:
             errors.extend(validate_dialogue(path, payload, text_keys, npc_ids, trait_ids, npc_memory_tags))
+        if path.parent == QUESTS_DIR and isinstance(payload, dict):
+            quest_type = payload.get("type")
+            if quest_type == "web":
+                errors.extend(validate_web(path, payload, quests_by_id))
+            elif quest_type == "quest_node":
+                errors.extend(validate_quest_node(path, payload, text_keys, location_ids, npc_ids, trait_ids, quest_ids))
+            else:
+                errors.append(f"{path}: type '{quest_type}' is not 'web' or 'quest_node'")
 
     for error in errors:
         print(error)

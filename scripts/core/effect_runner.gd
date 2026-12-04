@@ -7,7 +7,7 @@ extends Node
 
 ## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
 const STUBBED_KEYS: PackedStringArray = [
-	"relationship_delta", "start_quest", "set_quest_state",
+	"relationship_delta",
 	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
@@ -48,6 +48,10 @@ func run_one(effect: Dictionary) -> void:
 			_apply_trait_delta(payload as Dictionary)
 		"add_memory":
 			_apply_add_memory(payload as Dictionary)
+		"start_quest":
+			get_node("/root/QuestRunner").start_quest(String(payload))
+		"set_quest_state":
+			_apply_set_quest_state(payload as Dictionary)
 		_:
 			if STUBBED_KEYS.has(key):
 				_stub(key, payload)
@@ -84,6 +88,11 @@ func _apply_add_memory(payload: Dictionary) -> void:
 		float(payload.get("weight", 1.0)),
 		bool(payload.get("public", false))
 	)
+
+## `set_quest_state`: {"id": ..., "state": ...} forces a quest/web's state
+## (delegates to QuestRunner.force_state for the bookkeeping that state needs).
+func _apply_set_quest_state(payload: Dictionary) -> void:
+	get_node("/root/QuestRunner").force_state(String(payload.get("id", "")), String(payload.get("state", "")))
 
 ## `give_item`: {"id": ..., "qty": n} adds qty of the item to the inventory.
 func _apply_give_item(payload: Dictionary) -> void:

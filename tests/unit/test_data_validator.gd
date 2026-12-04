@@ -396,6 +396,115 @@ func test_traits_rules_unknown_effect_trait_reports_error() -> void:
 			found = true
 	assert_true(found, "expected an unknown effect trait error, got: %s" % [errors])
 
+func _valid_quest_node(node_id: String, route_type: String, requires: Variant) -> Dictionary:
+	return {
+		"id": node_id, "type": "quest_node", "route_type": route_type, "district": "tabing_ilog",
+		"title_key": "item.ok", "requires": requires,
+		"objectives": [{"id": "go", "type": "go_to", "location": "x"}],
+		"delivers": {"clue": "c", "suspense": "s", "comedy": "j"},
+		"on_complete": [{"add_clue": "c"}],
+	}
+
+func test_valid_quest_web_has_no_errors() -> void:
+	var index: Dictionary = {
+		"locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}},
+		"quests": {
+			"node_a": _valid_quest_node("node_a", "shortcut", {"flag": "met"}),
+			"node_b": _valid_quest_node("node_b", "longcut", {}),
+			"web_x": {
+				"id": "web_x", "type": "web", "title_key": "item.ok", "goal": "g",
+				"nodes": ["node_a", "node_b"], "min_nodes_to_clear": 1,
+			},
+		},
+	}
+	var sources: Dictionary = {"quests/node_a": "res://fake/node_a.json", "quests/node_b": "res://fake/node_b.json", "quests/web_x": "res://fake/web_x.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	assert_eq(errors.size(), 0, "errors: %s" % [errors])
+
+func test_quest_entry_bad_type_reports_error() -> void:
+	var index: Dictionary = {"quests": {"bad": {"id": "bad", "type": "not_a_real_type"}}}
+	var sources: Dictionary = {"quests/bad": "res://fake/bad.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("is not 'web' or 'quest_node'"):
+			found = true
+	assert_true(found, "expected a bad quest type error, got: %s" % [errors])
+
+func test_quest_node_unknown_objective_type_reports_error() -> void:
+	var index: Dictionary = {"quests": {"node_a": {
+		"id": "node_a", "type": "quest_node", "route_type": "shortcut", "district": "tabing_ilog", "title_key": "item.ok",
+		"objectives": [{"id": "bad_obj", "type": "not_a_real_objective_type"}],
+		"delivers": {"clue": "c", "suspense": "s", "comedy": "j"}, "on_complete": [],
+	}}}
+	var sources: Dictionary = {"quests/node_a": "res://fake/node_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("unknown objective type 'not_a_real_objective_type'"):
+			found = true
+	assert_true(found, "expected an unknown objective type error, got: %s" % [errors])
+
+func test_quest_node_missing_delivers_key_reports_error() -> void:
+	var index: Dictionary = {"locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}},
+		"quests": {"node_a": {
+			"id": "node_a", "type": "quest_node", "route_type": "shortcut", "district": "tabing_ilog", "title_key": "item.ok",
+			"objectives": [{"id": "go", "type": "go_to", "location": "x"}],
+			"delivers": {"clue": "c", "suspense": ""}, "on_complete": [],
+		}},
+	}
+	var sources: Dictionary = {"quests/node_a": "res://fake/node_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("delivers.comedy") and error.contains("missing required field"):
+			found = true
+	assert_true(found, "expected a missing delivers.comedy error, got: %s" % [errors])
+
+func test_quest_node_go_to_dangling_location_reports_error() -> void:
+	var index: Dictionary = {"quests": {"node_a": {
+		"id": "node_a", "type": "quest_node", "route_type": "shortcut", "district": "tabing_ilog", "title_key": "item.ok",
+		"objectives": [{"id": "go", "type": "go_to", "location": "no_such_place"}],
+		"delivers": {"clue": "c", "suspense": "s", "comedy": "j"}, "on_complete": [],
+	}}}
+	var sources: Dictionary = {"quests/node_a": "res://fake/node_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("dangling reference 'no_such_place'"):
+			found = true
+	assert_true(found, "expected a dangling location reference error, got: %s" % [errors])
+
+func test_quest_node_requires_check_missing_fail_forward_reports_error() -> void:
+	var index: Dictionary = {"locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}},
+		"quests": {"node_a": {
+			"id": "node_a", "type": "quest_node", "route_type": "shortcut", "district": "tabing_ilog", "title_key": "item.ok",
+			"requires": {"check": {"id": "c1", "difficulty": 0}},
+			"objectives": [{"id": "go", "type": "go_to", "location": "x"}],
+			"delivers": {"clue": "c", "suspense": "s", "comedy": "j"}, "on_complete": [],
+		}},
+	}
+	var sources: Dictionary = {"quests/node_a": "res://fake/node_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("fail_forward"):
+			found = true
+	assert_true(found, "expected a missing fail_forward error, got: %s" % [errors])
+
+func test_web_dangling_node_reports_error() -> void:
+	var index: Dictionary = {"quests": {"web_x": {
+		"id": "web_x", "type": "web", "title_key": "item.ok", "goal": "g",
+		"nodes": ["no_such_node"], "min_nodes_to_clear": 1,
+	}}}
+	var sources: Dictionary = {"quests/web_x": "res://fake/web_x.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("'no_such_node' not found as a quest_node"):
+			found = true
+	assert_true(found, "expected a dangling web node error, got: %s" % [errors])
+
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {
 		"locations": {

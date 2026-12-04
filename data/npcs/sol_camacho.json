@@ -4,6 +4,7 @@
   "tier": "supporting",
   "faction": "residents",
   "home_location": "poso",
+  "memory_tags": ["helped_clinic"],
   "schedules": {
     "weekday": [
       { "from": "06:00", "to": "10:00", "location": "poso", "activity": "do_laundry", "mood": "busy" },

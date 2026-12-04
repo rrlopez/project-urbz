@@ -1,7 +1,8 @@
 class_name KuwadernoPanel
 extends CanvasLayer
-## Tita Nena's notebook (kuwaderno.md): Debts/Promises/Clues/People tabs over
-## GameState's debts/promises/clues/factions. Toggled by the `notebook` action
+## Tita Nena's notebook (kuwaderno.md): Debts/Promises/Clues/People/Quests
+## tabs over GameState's debts/promises/clues/factions/quest state. Toggled by
+## the `notebook` action
 ## (K/Tab/Y); `cancel` also closes it. Does not open while a dialogue is open
 ## (DialogueRunner.is_open). Locks player input and pauses GameClock while
 ## open, restoring the prior pause state on close — same pattern as
@@ -14,6 +15,7 @@ extends CanvasLayer
 @onready var _promises_box: VBoxContainer = $Panel/TabContainer/PromisesTab/VBox
 @onready var _clue_board: ClueBoard = $Panel/TabContainer/CluesTab/ClueBoard
 @onready var _people_box: VBoxContainer = $Panel/TabContainer/PeopleTab/VBox
+@onready var _quests_box: VBoxContainer = $Panel/TabContainer/QuestsTab/VBox
 
 var _is_open: bool = false
 var _was_paused: bool = false
@@ -24,11 +26,15 @@ func _ready() -> void:
 	_tabs.set_tab_title(1, ObjectLoader.get_text("kuwaderno.tab.promises"))
 	_tabs.set_tab_title(2, ObjectLoader.get_text("kuwaderno.tab.clues"))
 	_tabs.set_tab_title(3, ObjectLoader.get_text("kuwaderno.tab.people"))
+	_tabs.set_tab_title(4, ObjectLoader.get_text("kuwaderno.tab.quests"))
 	var event_bus: Node = get_node("/root/EventBus")
 	event_bus.debt_added.connect(_on_data_changed)
 	event_bus.promise_changed.connect(_on_data_changed)
 	event_bus.clue_added.connect(_on_data_changed)
 	event_bus.faction_changed.connect(_on_data_changed)
+	event_bus.quest_state_changed.connect(_on_data_changed)
+	event_bus.quest_objective_completed.connect(_on_data_changed)
+	event_bus.quest_timer_expired.connect(_on_data_changed)
 	_rebuild_all()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,6 +108,7 @@ func _rebuild_all() -> void:
 	_rebuild_promises(state, texts)
 	_rebuild_clues(state, texts)
 	_rebuild_people(state, texts)
+	_rebuild_quests(state, texts)
 
 ## Rebuilds the Debts tab: one Label row per GameState.debts entry (empty-state
 ## placeholder when there are none).
@@ -148,6 +155,32 @@ func _rebuild_people(state: Node, texts: Dictionary) -> void:
 		var faction_name: String = String(texts.get("faction.%s" % faction_id, faction_id))
 		var template: String = String(texts.get("kuwaderno.people.faction_row", "kuwaderno.people.faction_row"))
 		_people_box.add_child(_make_label(template % [faction_name, state.get_faction(faction_id)]))
+
+## Rebuilds the Quests tab: one focusable Button row per quest_node currently
+## active/done/failed (locked/available nodes aren't shown — they're not
+## "quests" yet from the player's perspective).
+func _rebuild_quests(state: Node, texts: Dictionary) -> void:
+	_clear(_quests_box)
+	var registry: Node = get_node("/root/DataRegistry")
+	var today: int = get_node("/root/GameClock").get_day_index()
+	var shown_ids: PackedStringArray = PackedStringArray()
+	for quest_id in registry.get_ids("quests"):
+		var data: Dictionary = registry.get_entry("quests", String(quest_id))
+		if String(data.get("type", "")) != "quest_node":
+			continue
+		var quest_state: String = state.get_quest_state(String(quest_id))
+		if quest_state == "active" or quest_state == "done" or quest_state == "failed":
+			shown_ids.append(String(quest_id))
+	if shown_ids.is_empty():
+		_quests_box.add_child(_make_label(String(texts.get("kuwaderno.empty", "kuwaderno.empty"))))
+		return
+	for quest_id in shown_ids:
+		var data: Dictionary = registry.get_entry("quests", quest_id)
+		var quest_state: String = state.get_quest_state(quest_id)
+		var button: Button = Button.new()
+		button.focus_mode = Control.FOCUS_ALL
+		button.text = QuestFormat.quest_row_text(data, quest_state, state.quest_progress, state.quest_timers, today, texts)
+		_quests_box.add_child(button)
 
 func _npc_display_name(npc_id: String) -> String:
 	var npc_data: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", npc_id)

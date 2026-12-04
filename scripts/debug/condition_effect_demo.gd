@@ -111,6 +111,13 @@ func _run_cases() -> void:
 	effect_runner.run_one({"give_item": {"id": "stamped_clearance", "qty": 2}})
 	_check("effect give_item applied (now 3)", state.item_count("stamped_clearance"), 3)
 
+	# quest condition / start_quest / set_quest_state: now live (Step 13).
+	_check("quest condition defaults to locked", evaluator.evaluate({"quest": {"id": "demo_quest", "state": "locked"}}), true)
+	effect_runner.run_one({"start_quest": "demo_quest"})
+	_check("quest condition is active after start_quest", evaluator.evaluate({"quest": {"id": "demo_quest", "state": "active"}}), true)
+	effect_runner.run_one({"set_quest_state": {"id": "demo_quest", "state": "done"}})
+	_check("quest condition is done after set_quest_state", evaluator.evaluate({"quest": {"id": "demo_quest", "state": "done"}}), true)
+
 	# Effects: a stub key never errors and still reports itself.
 	effect_runner.run_one({"add_pesos": 120})
 	print("[demo] stub effect add_pesos ran without error (no system yet)")

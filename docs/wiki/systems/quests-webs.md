@@ -24,10 +24,45 @@ Side quest schema (section 6, `bullying_court`): `giver`, `available_when`, `set
 - First web to author (Step 13): `web_act1_clearance` — 3 nodes (shortcut via Atty. Matibag's office, longcut via clinic favors, sidedoor via a stamp clerk), each with its own clue, suspense beat and comic beat.
 
 ## Interfaces
-- Quest runner (TBD — not yet created).
-- Quest log UI: separate tab or inside the Kuwaderno (see systems/kuwaderno.md).
-- Uses: `ConditionEvaluator`/`EffectRunner` for `requires`/`on_complete`.
-- Functions: TBD.
+- Autoload `QuestRunner` (scripts/quests/quest_runner.gd, registered after GameState/
+  ConditionEvaluator/EffectRunner): the single writer of GameState's quest fields.
+  `start_quest(id)` (locked/available -> active; inits objective progress and starts
+  any declared timers), `force_state(id, state)` (raw override; "done"/"failed" also
+  run timer cleanup, and for "done", `unlocks` + the parent web's clear check —
+  neither runs `on_complete`, which only fires via natural objective completion),
+  `recheck_all()` (re-evaluates every locked quest/web's `requires`, promoting to
+  "available"). Listens to EventBus (`flag_set`/`trust_changed`/`influence_changed`/
+  `faction_changed` -> `recheck_all`; `npc_talk_requested`/`action_finished`/
+  `quest_choice_made`/`location_entered` -> matches the current objective of every
+  available/active quest_node via `QuestLogic.objective_met`; `minute_changed` polls
+  `have_item` objectives; `day_changed` polls `wait_until` objectives and timer expiry).
+- Pure logic: `QuestLogic` (scripts/quests/quest_logic.gd, static): `objective_met(obj, event)`
+  (go_to/talk_to/have_item/choice/use_object/wait_until — the 6 types QuestRunner
+  drives; `collect_clue`/`survive_event`/`persuade` are schema-legal but unsupported,
+  validator-warned not erred), `next_state(current, trigger)`, `timer_expired(timer,
+  start_day, today)`, `web_route_warnings(web, nodes)` (Decision 8: approximates the
+  equal-weight rule as 2+ distinct `route_type`s plus one empty-`requires` node).
+- Quest log UI: Kuwaderno's Quests tab (systems/kuwaderno.md) — one focusable Button
+  row per active/done/failed quest_node (title, state, current objective, timer days left).
+- Uses: `ConditionEvaluator`'s `quest` condition (`{id, state}`) and `EffectRunner`'s
+  `start_quest`/`set_quest_state` effects (both delegate to QuestRunner) for `requires`/
+  `on_complete`/`timers.on_expire`.
+- EventBus signals: `quest_state_changed(quest_id, state)`, `quest_objective_completed
+  (quest_id, objective_id)`, `quest_timer_expired(quest_id, timer_id)`,
+  `quest_choice_made(choice_id)` (from a dialogue choice's `choice_id`, Decision 2),
+  `location_entered(location_id)` (drives `go_to` — **nothing in the game currently
+  emits this**, no LocationArea trigger volumes exist yet; see open-questions.md).
+- GameState fields (writer: QuestRunner only): `quest_states` (id -> state),
+  `quest_progress` (quest_node id -> `{objective_index, objective_started_day}`,
+  not yet part of the section 15 save shape — open question), `quest_timers`
+  (Array of `{quest_id, timer_id, start_day}`). Functions: `get_quest_state(id)`
+  (default "locked"), `set_quest_state(id, state)` (emits `quest_state_changed`).
+- First content authored (Step 13): `web_act1_clearance` with its 3 real nodes
+  (`clearance_shortcut_matibag`/`clearance_longcut_clinic`/`clearance_sidedoor_stamps`),
+  new minimal locations (`matibag_office_branch`/`tabing_ilog_clinic`/`stamp_clerk_stall`,
+  data-only — no scene geometry yet) and NPCs (`rex_matibag`, `clerk_ningning`), plus
+  dialogue files for all three talk beats. `clearance_gar_favor` from the design-brief
+  example is intentionally omitted this step (Decision 7).
 
 ## Required tests
 - The barangay-clearance web is completable via any of its three routes, each giving different clues/debts/flags (Step 13 test).

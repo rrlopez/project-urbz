@@ -1,0 +1,24 @@
+{
+  "id": "clearance_shortcut_matibag",
+  "type": "quest_node",
+  "route_type": "shortcut",
+  "district": "tabing_ilog",
+  "title_key": "node.clearance.shortcut.title",
+  "requires": { "all": [ { "flag": "met_kapitan_gar" }, { "influence_gte": 1 } ] },
+  "objectives": [
+    { "id": "visit_office", "type": "go_to", "location": "matibag_office_branch", "label_key": "node.clearance.shortcut.obj.visit_office" },
+    { "id": "accept_stamp", "type": "choice", "options": ["accept_stamp", "walk_away"], "label_key": "node.clearance.shortcut.obj.accept_stamp" }
+  ],
+  "delivers": { "clue": "name_on_list", "suspense": "followed_after_visit", "comedy": "stamp_pad_runs_dry" },
+  "on_complete": [
+    { "give_item": { "id": "stamped_clearance", "qty": 1 } },
+    { "add_influence": 2 },
+    { "add_debt": { "direction": "owed_by_player", "npc": "rex_matibag", "size": "medium", "note_key": "debt.matibag.stamp" } },
+    { "add_clue": "name_on_list" },
+    { "set_flag": "being_followed" }
+  ],
+  "timers": [
+    { "id": "being_followed_timer", "days": 2, "on_expire": [ { "set_flag": "tail_caught_up" }, { "add_trust": -2 } ] }
+  ],
+  "unlocks": []
+}

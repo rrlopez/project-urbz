@@ -80,3 +80,15 @@ func test_people_tab_lists_debt_npc_and_five_factions() -> void:
 	get_node("/root/GameState").add_debt({"direction": "owed_to_player", "npc": "lola_pacing", "size": "small"})
 	var box: VBoxContainer = _panel.get_node("Panel/TabContainer/PeopleTab/VBox")
 	assert_eq(box.get_child_count(), 1 + GameStateAutoload.FACTION_IDS.size())
+
+func test_quests_tab_empty_by_default() -> void:
+	var box: VBoxContainer = _panel.get_node("Panel/TabContainer/QuestsTab/VBox")
+	assert_eq(box.get_child_count(), 1)
+
+func test_quests_tab_shows_active_quest_as_a_focusable_button() -> void:
+	get_node("/root/DataRegistry").load_all()
+	get_node("/root/QuestRunner").start_quest("clearance_longcut_clinic")
+	var box: VBoxContainer = _panel.get_node("Panel/TabContainer/QuestsTab/VBox")
+	assert_eq(box.get_child_count(), 1)
+	var button: Button = box.get_child(0)
+	assert_eq(button.focus_mode, Control.FOCUS_ALL)

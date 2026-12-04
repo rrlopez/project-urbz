@@ -1,0 +1,21 @@
+{
+  "id": "clearance_sidedoor_stamps",
+  "type": "quest_node",
+  "route_type": "sidedoor",
+  "district": "tabing_ilog",
+  "title_key": "node.clearance.sidedoor.title",
+  "requires": { "flag": "met_jun_jun_pacheco" },
+  "objectives": [
+    { "id": "visit_clerk", "type": "go_to", "location": "stamp_clerk_stall", "label_key": "node.clearance.sidedoor.obj.visit_clerk" },
+    { "id": "ask_about_stamps", "type": "talk_to", "npc": "clerk_ningning", "label_key": "node.clearance.sidedoor.obj.ask_about_stamps" }
+  ],
+  "delivers": { "clue": "stamp_source", "suspense": "clerk_spots_jun_jun_connection", "comedy": "stamps_sold_by_the_piece" },
+  "on_complete": [
+    { "give_item": { "id": "stamped_clearance", "qty": 1 } },
+    { "add_debt": { "direction": "owed_by_player", "npc": "clerk_ningning", "size": "small", "note_key": "debt.clerk.stamps" } },
+    { "add_clue": "stamp_source" },
+    { "set_flag": "knows_clerk_name" }
+  ],
+  "timers": [],
+  "unlocks": []
+}

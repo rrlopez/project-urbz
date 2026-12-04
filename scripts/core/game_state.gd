@@ -46,6 +46,17 @@ var npc_traits: Dictionary = {}
 ## NPC id -> Array of {tag, day, weight, public} (data_templates.md section 4/8
 ## npcs.<id>.memories).
 var npc_memories: Dictionary = {}
+## Quest/web id -> state ("locked"/"available"/"active"/"done"/"failed",
+## data_templates.md section 15 `quests` save shape). Written only by
+## QuestRunner (scripts/quests/quest_runner.gd).
+var quest_states: Dictionary = {}
+## Quest node id -> {"objective_index": int, "objective_started_day": int}
+## (QuestRunner's own bookkeeping of in-progress objectives; not part of the
+## section 15 save shape yet — see docs/wiki/open-questions.md).
+var quest_progress: Dictionary = {}
+## Array of {"quest_id", "timer_id", "start_day"} for every quest node timer
+## currently running (data_templates.md section 5 `timers`).
+var quest_timers: Array = []
 
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
@@ -239,6 +250,16 @@ func decay_memories(days: int) -> void:
 	for npc_id in npc_memories.keys():
 		npc_memories[npc_id] = TraitRules.decay_memories(npc_memories[npc_id], days, memory_rules)
 
+## Returns id's current quest/web state (data_templates.md section 1 `quest`
+## condition states), defaulting to "locked" for anything not yet recorded.
+func get_quest_state(id: String) -> String:
+	return String(quest_states.get(id, "locked"))
+
+## Sets id's quest/web state and emits EventBus.quest_state_changed.
+func set_quest_state(id: String, state: String) -> void:
+	quest_states[id] = state
+	get_node("/root/EventBus").quest_state_changed.emit(id, state)
+
 ## Returns a deterministic, reproducible float in [0,1): seeds a fresh
 ## RandomNumberGenerator from hash([rng_seed, roll_counter]), then advances
 ## roll_counter so the next call yields a different value with the same seed.
@@ -262,6 +283,9 @@ func reset() -> void:
 	pinned_connections = []
 	npc_traits = {}
 	npc_memories = {}
+	quest_states = {}
+	quest_progress = {}
+	quest_timers = []
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1

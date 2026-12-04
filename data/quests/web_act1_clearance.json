@@ -1,0 +1,10 @@
+{
+  "id": "web_act1_clearance",
+  "type": "web",
+  "title_key": "web.act1.clearance.title",
+  "hub_in": "hub_first_week_end",
+  "hub_out": "hub_barangay_meeting",
+  "nodes": ["clearance_shortcut_matibag", "clearance_longcut_clinic", "clearance_sidedoor_stamps"],
+  "goal": "barangay_clearance",
+  "min_nodes_to_clear": 1
+}
