@@ -333,11 +333,41 @@ func _update_npc(npc_id: String, force_snap: bool) -> void:
 	var anchor_pos: Vector3 = get_node("/root/LocationService").get_anchor_position(location_id)
 	if anchor_pos == Vector3.INF:
 		return
+	anchor_pos = _spread_around_anchor(npc, npc_id, location_id, anchor_pos)
 	anchor_pos = _avoid_player_overlap(npc, anchor_pos)
 	if force_snap or _pending_minute_count > snap_threshold_minutes:
 		npc.snap_to(anchor_pos)
 	else:
 		npc.set_target(anchor_pos)
+
+## Spreads npc_id into an evenly spaced ring (NpcAnchorSpread.resolve_offset_position,
+## radius spawn_tuning.anchor_spread_radius) around anchor_pos with every other
+## currently-tracked, active_district NPC whose resolved block is also
+## location_id, then re-snaps the result onto npc's navigation map (Step 21
+## bug: several NPCs sharing a schedule location all converged on its single
+## anchor point). The group (and so npc_id's index/slice within it) is
+## resolved from _current_block, which this call's caller has just updated
+## for npc_id itself.
+func _spread_around_anchor(npc: NpcCharacter, npc_id: String, location_id: String, anchor_pos: Vector3) -> Vector3:
+	if spawn_tuning == null:
+		spawn_tuning = load("res://resources/npc_spawn_tuning.tres") as NpcSpawnTuning
+	var group: Array[String] = []
+	for other_id_variant in _current_block.keys():
+		var other_id: String = String(other_id_variant)
+		if String((_current_block[other_id] as Dictionary).get("location", "")) != location_id:
+			continue
+		if npc_district(other_id) != active_district:
+			continue
+		group.append(other_id)
+	if not group.has(npc_id):
+		group.append(npc_id)
+	group.sort()
+	var index_in_group: int = group.find(npc_id)
+	var spread_pos: Vector3 = NpcAnchorSpread.resolve_offset_position(anchor_pos, index_in_group, group.size(), spawn_tuning.anchor_spread_radius)
+	if spread_pos == anchor_pos:
+		return anchor_pos
+	var map_rid: RID = npc.get_world_3d().navigation_map
+	return NavigationServer3D.map_get_closest_point(map_rid, spread_pos)
 
 ## Pushes anchor_pos away from the player (NpcSpawnGuard.resolve_safe_position)
 ## when it would land within spawn_tuning.min_distance_from_player, then

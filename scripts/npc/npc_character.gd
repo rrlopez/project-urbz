@@ -33,6 +33,7 @@ var _bark_token: int = 0
 func _ready() -> void:
 	_activity_label.visible = false
 	_bark_label.visible = false
+	_nav_agent.velocity_computed.connect(_on_velocity_computed)
 
 ## Sets the NPC's display name (shown on the always-visible Label3D above its head).
 func set_display_name(text: String) -> void:
@@ -91,21 +92,24 @@ func set_activity_label_visible(value: bool) -> void:
 	_activity_label.visible = value
 
 func _physics_process(delta: float) -> void:
-	if _nav_agent.is_navigation_finished():
-		velocity.x = 0.0
-		velocity.z = 0.0
+	var desired_velocity: Vector3 = Vector3(0.0, velocity.y, 0.0)
+	if is_on_floor():
+		desired_velocity.y = 0.0
 	else:
+		desired_velocity.y -= GRAVITY * delta
+	if not _nav_agent.is_navigation_finished():
 		var next_pos: Vector3 = _nav_agent.get_next_path_position()
 		var to_next: Vector3 = Vector3(next_pos.x - global_position.x, 0.0, next_pos.z - global_position.z)
 		if to_next.length() > 0.05:
 			var direction: Vector3 = to_next.normalized()
-			velocity.x = direction.x * walk_speed
-			velocity.z = direction.z * walk_speed
-		else:
-			velocity.x = 0.0
-			velocity.z = 0.0
-	if is_on_floor():
-		velocity.y = 0.0
-	else:
-		velocity.y -= GRAVITY * delta
+			desired_velocity.x = direction.x * walk_speed
+			desired_velocity.z = direction.z * walk_speed
+	_nav_agent.set_velocity(desired_velocity)
+
+## Handler for NavigationAgent3D.velocity_computed: applies the
+## avoidance-adjusted velocity (so NPCs sharing a crowded area, e.g. several
+## called to the same schedule anchor, steer around each other instead of
+## walking through/overlapping) and moves the body.
+func _on_velocity_computed(safe_velocity: Vector3) -> void:
+	velocity = safe_velocity
 	move_and_slide()

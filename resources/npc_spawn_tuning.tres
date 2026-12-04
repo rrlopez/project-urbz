@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_tuning")
 min_distance_from_player = 1.5
+anchor_spread_radius = 1.0

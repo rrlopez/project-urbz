@@ -61,6 +61,28 @@ func test_snapped_npc_keeps_min_distance_from_the_player() -> void:
 	var min_distance: float = _director.spawn_tuning.min_distance_from_player
 	assert_true(npc.global_position.distance_to(player.global_position) >= min_distance - 0.01)
 
+## Step 21 bug: several NPCs sharing a schedule location (the Barangay Meeting
+## convening at basketball_court) all converged on its single anchor point.
+## Forces ka_dencio, kapitan_gar and vergara_rep's real "barangay_meeting_convene"
+## override active at once, snaps all three, and checks every pair ends at
+## least 0.5m apart.
+func test_npcs_sharing_an_anchor_end_up_at_least_half_a_meter_apart() -> void:
+	var game_state: Node = get_node("/root/GameState")
+	var game_clock: Node = get_node("/root/GameClock")
+	var npc_ids: Array[String] = ["ka_dencio", "kapitan_gar", "vergara_rep"]
+	for npc_id in npc_ids:
+		game_state.add_schedule_override(npc_id, "barangay_meeting_convene")
+	game_clock.total_minutes = 18 * 60 # weekday 18:00, inside the override's 18:00-20:00 window
+	for npc_id in npc_ids:
+		_director._update_npc(npc_id, true)
+	for a in npc_ids:
+		for b in npc_ids:
+			if a == b:
+				continue
+			var pos_a: Vector3 = (_director._npcs[a] as NpcCharacter).global_position
+			var pos_b: Vector3 = (_director._npcs[b] as NpcCharacter).global_position
+			assert_true(pos_a.distance_to(pos_b) >= 0.5, "%s vs %s too close" % [a, b])
+
 func test_npc_block_changed_emitted_when_active_block_changes() -> void:
 	watch_signals(get_node("/root/EventBus"))
 	var game_clock: Node = get_node("/root/GameClock")
@@ -80,8 +102,11 @@ func test_many_minute_changed_calls_without_a_frame_snap_the_active_npc() -> voi
 
 	var ka_dencio: NpcCharacter = _director._npcs["ka_dencio"]
 	var expected: Vector3 = get_node("/root/LocationService").get_anchor_position("sari_sari_store")
-	assert_almost_eq(ka_dencio.global_position.x, expected.x, 0.5)
-	assert_almost_eq(ka_dencio.global_position.z, expected.z, 0.5)
+	# Loose tolerance: several other NPCs also break for lunch at sari_sari_store,
+	# so NpcAnchorSpread can place ka_dencio up to anchor_spread_radius away from
+	# the exact anchor point.
+	assert_almost_eq(ka_dencio.global_position.x, expected.x, 1.5)
+	assert_almost_eq(ka_dencio.global_position.z, expected.z, 1.5)
 
 func test_inactive_district_npc_is_not_moved_until_reactivated() -> void:
 	_director.set_active_district("some_other_district")
@@ -92,8 +117,11 @@ func test_inactive_district_npc_is_not_moved_until_reactivated() -> void:
 	_director.set_active_district("tabing_ilog") # reactivation forces a snap
 	var ka_dencio: NpcCharacter = _director._npcs["ka_dencio"]
 	var expected: Vector3 = get_node("/root/LocationService").get_anchor_position("sari_sari_store")
-	assert_almost_eq(ka_dencio.global_position.x, expected.x, 0.5)
-	assert_almost_eq(ka_dencio.global_position.z, expected.z, 0.5)
+	# Loose tolerance: several other NPCs also break for lunch at sari_sari_store,
+	# so NpcAnchorSpread can place ka_dencio up to anchor_spread_radius away from
+	# the exact anchor point.
+	assert_almost_eq(ka_dencio.global_position.x, expected.x, 1.5)
+	assert_almost_eq(ka_dencio.global_position.z, expected.z, 1.5)
 
 func test_npc_state_changed_to_non_active_despawns_the_npc() -> void:
 	assert_true(_director._npcs.has("lola_pacing"))
