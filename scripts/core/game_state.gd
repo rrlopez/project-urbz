@@ -100,6 +100,13 @@ var vacancy_days: Dictionary = {}
 ## vacancy role id -> the npc id that filled it (data_templates.md section
 ## 13). Not yet part of the section 15 save shape — see docs/wiki/open-questions.md.
 var filled_vacancies: Dictionary = {}
+## Array of {"id", "reach", "believed", "corrected"} (data_templates.md
+## section 15 `rumors`); written only by RumorSystem (scripts/rumors/rumor_system.gd).
+var rumors: Array = []
+## Ids of services unlocked via the `unlock_service` effect (data_templates.md
+## section 3 `services`, e.g. "jeepney_fast_travel"). Not yet part of the
+## section 15 save shape — see docs/wiki/open-questions.md.
+var unlocked_services: Array = []
 
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
@@ -405,6 +412,76 @@ func spawn_npc(npc_id: String) -> void:
 func is_spawned(npc_id: String) -> bool:
 	return spawned_npcs.has(npc_id)
 
+## Returns rumor_id's current entry ({"id","reach","believed","corrected"}),
+## or {} if it has never been started.
+func get_rumor_entry(rumor_id: String) -> Dictionary:
+	for entry_variant in rumors:
+		var entry: Dictionary = entry_variant
+		if String(entry.get("id", "")) == rumor_id:
+			return entry
+	return {}
+
+## `start_rumor` effect (data_templates.md section 2/14): adds rumor_id with
+## reach 0.0, not yet believed/corrected. No-op (idempotent) if already
+## started. Emits EventBus.rumor_started.
+func start_rumor(rumor_id: String) -> void:
+	if not get_rumor_entry(rumor_id).is_empty():
+		return
+	rumors.append({"id": rumor_id, "reach": 0.0, "believed": false, "corrected": false})
+	get_node("/root/EventBus").rumor_started.emit(rumor_id)
+
+## Sets rumor_id's reach (RumorSystem's hourly spread tick) and emits
+## EventBus.rumor_spread. No-op if rumor_id was never started.
+func set_rumor_reach(rumor_id: String, reach: float) -> void:
+	for i in range(rumors.size()):
+		var entry: Dictionary = rumors[i]
+		if String(entry.get("id", "")) == rumor_id:
+			entry["reach"] = reach
+			rumors[i] = entry
+			get_node("/root/EventBus").rumor_spread.emit(rumor_id, reach)
+			return
+
+## Marks rumor_id believed (RumorSystem has already run its
+## effects_when_believed) and emits EventBus.rumor_believed. No-op if never
+## started, already believed, or already corrected.
+func believe_rumor(rumor_id: String) -> void:
+	for i in range(rumors.size()):
+		var entry: Dictionary = rumors[i]
+		if String(entry.get("id", "")) != rumor_id:
+			continue
+		if bool(entry.get("believed", false)) or bool(entry.get("corrected", false)):
+			return
+		entry["believed"] = true
+		rumors[i] = entry
+		get_node("/root/EventBus").rumor_believed.emit(rumor_id)
+		return
+
+## Marks rumor_id corrected (stopping further spread/belief) and emits
+## EventBus.rumor_corrected. No-op if never started or already corrected.
+func correct_rumor(rumor_id: String, correction_id: String) -> void:
+	for i in range(rumors.size()):
+		var entry: Dictionary = rumors[i]
+		if String(entry.get("id", "")) != rumor_id:
+			continue
+		if bool(entry.get("corrected", false)):
+			return
+		entry["corrected"] = true
+		rumors[i] = entry
+		get_node("/root/EventBus").rumor_corrected.emit(rumor_id, correction_id)
+		return
+
+## `unlock_service` effect (data_templates.md section 2/3): adds service_id to
+## unlocked_services (idempotent) and emits EventBus.service_unlocked.
+func unlock_service(service_id: String) -> void:
+	if unlocked_services.has(service_id):
+		return
+	unlocked_services.append(service_id)
+	get_node("/root/EventBus").service_unlocked.emit(service_id)
+
+## Returns whether service_id has been unlocked via unlock_service.
+func is_service_unlocked(service_id: String) -> bool:
+	return unlocked_services.has(service_id)
+
 ## Returns a deterministic, reproducible float in [0,1): seeds a fresh
 ## RandomNumberGenerator from hash([rng_seed, roll_counter]), then advances
 ## roll_counter so the next call yields a different value with the same seed.
@@ -442,6 +519,8 @@ func reset() -> void:
 	life_events_fired = {}
 	vacancy_days = {}
 	filled_vacancies = {}
+	rumors = []
+	unlocked_services = []
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1

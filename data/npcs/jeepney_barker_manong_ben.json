@@ -1,0 +1,31 @@
+{
+  "id": "jeepney_barker_manong_ben",
+  "display_name": "Manong Ben",
+  "tier": "minor",
+  "faction": "residents",
+  "home_location": "tricycle_terminal",
+  "starting_state": "hidden",
+  "discovery": {
+    "hints": ["rumor_barker_knows_all_routes"],
+    "appear_when": { "flag": "heard_barker_rumor" },
+    "locations": ["tricycle_terminal"],
+    "reveal_effect": [ { "set_flag": "met_manong_ben" } ]
+  },
+  "unlock_on_favor": {
+    "quest": "barker_lost_coin_purse",
+    "reward": [ { "unlock_service": "jeepney_fast_travel" } ]
+  },
+  "services": [
+    { "id": "jeepney_fast_travel", "cost": 0, "stops": ["tricycle_terminal", "sari_sari_store", "poso"] }
+  ],
+  "schedules": {
+    "weekday": [
+      { "from": "06:00", "to": "20:00", "location": "tricycle_terminal", "activity": "hail_passengers", "mood": "friendly" },
+      { "from": "20:00", "to": "06:00", "location": "tricycle_terminal", "activity": "sleep", "mood": "asleep" }
+    ],
+    "weekend": [
+      { "from": "07:00", "to": "19:00", "location": "tricycle_terminal", "activity": "hail_passengers", "mood": "friendly" },
+      { "from": "19:00", "to": "07:00", "location": "tricycle_terminal", "activity": "sleep", "mood": "asleep" }
+    ]
+  }
+}

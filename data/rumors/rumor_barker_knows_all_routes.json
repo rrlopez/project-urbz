@@ -1,0 +1,10 @@
+{
+  "id": "rumor_barker_knows_all_routes",
+  "text_key": "rumor.barker_knows_all_routes.text",
+  "truth": "mostly_true",
+  "start_locations": ["poso"],
+  "spread_rate": 0.4,
+  "channels": { "gossip": 1.0 },
+  "effects_when_believed": [ { "set_flag": "heard_barker_rumor" } ],
+  "can_be_corrected_by": ["correction_ben_denies_barker_rumor"]
+}

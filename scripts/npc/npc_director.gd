@@ -44,6 +44,8 @@ func _ready() -> void:
 	event_bus.npc_state_changed.connect(_on_npc_state_changed)
 	event_bus.npc_spawned.connect(_on_npc_spawned)
 	event_bus.npc_home_changed.connect(_on_npc_home_changed)
+	event_bus.location_entered.connect(_on_location_entered_for_discovery)
+	event_bus.quest_state_changed.connect(_on_quest_state_changed_for_favor)
 
 ## Instantiates every data/npcs NPC whose home_location belongs to
 ## district_id as a child of root, at its current expected block location
@@ -184,6 +186,52 @@ func _despawn_one(npc_id: String) -> void:
 		(npc_variant as Node).queue_free()
 	_npcs.erase(npc_id)
 	_current_block.erase(npc_id)
+
+## Handler for EventBus.location_entered (data_templates.md section 3.1
+## discoverable NPC): for every currently-"hidden" NPC with a `discovery`
+## field whose DiscoveryLogic.should_reveal now passes for location_id and
+## hasn't already revealed (GameState flag "discovered_<npc_id>", reused so
+## no new save field is needed), sets it "active" and runs its
+## `reveal_effect` exactly once.
+func _on_location_entered_for_discovery(location_id: String) -> void:
+	var data_registry: Node = get_node("/root/DataRegistry")
+	var game_state: Node = get_node("/root/GameState")
+	var evaluator: Node = get_node("/root/ConditionEvaluator")
+	var matcher: Callable = Callable(evaluator, "evaluate")
+	for npc_id_variant in data_registry.get_ids("npcs"):
+		var npc_id: String = String(npc_id_variant)
+		if game_state.get_npc_state(npc_id) != "hidden":
+			continue
+		var discovered_flag: String = "discovered_%s" % npc_id
+		if game_state.has_flag(discovered_flag):
+			continue
+		var npc_data: Dictionary = data_registry.get_entry("npcs", npc_id)
+		if not DiscoveryLogic.should_reveal(npc_data, location_id, matcher):
+			continue
+		game_state.set_flag(discovered_flag)
+		game_state.set_npc_state(npc_id, "active")
+		get_node("/root/EffectRunner").run((npc_data.get("discovery", {}) as Dictionary).get("reveal_effect", []))
+
+## Handler for EventBus.quest_state_changed (data_templates.md section 3.1
+## discoverable NPC `unlock_on_favor`): once a quest/web id it points to
+## reaches "done", runs every such NPC's `unlock_on_favor.reward` exactly once
+## (GameState flag "favor_done_<npc_id>", same reused-flag pattern as discovery).
+func _on_quest_state_changed_for_favor(quest_id: String, state: String) -> void:
+	if state != "done":
+		return
+	var data_registry: Node = get_node("/root/DataRegistry")
+	var game_state: Node = get_node("/root/GameState")
+	for npc_id_variant in data_registry.get_ids("npcs"):
+		var npc_id: String = String(npc_id_variant)
+		var npc_data: Dictionary = data_registry.get_entry("npcs", npc_id)
+		var unlock_on_favor: Dictionary = npc_data.get("unlock_on_favor", {})
+		if unlock_on_favor.is_empty() or String(unlock_on_favor.get("quest", "")) != quest_id:
+			continue
+		var favor_flag: String = "favor_done_%s" % npc_id
+		if game_state.has_flag(favor_flag):
+			continue
+		game_state.set_flag(favor_flag)
+		get_node("/root/EffectRunner").run(unlock_on_favor.get("reward", []))
 
 ## Handler for EventBus.schedule_overrides_changed: a force-activated override
 ## can change npc_id's resolved block even if no other signal fired, so

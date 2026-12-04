@@ -1,0 +1,10 @@
+{
+  "id": "rumor_poso_water_cutoff",
+  "text_key": "rumor.poso_water_cutoff.text",
+  "truth": "false",
+  "start_locations": ["poso"],
+  "spread_rate": 0.3,
+  "channels": { "gossip": 1.0, "radio": 2.0 },
+  "effects_when_believed": [ { "set_flag": "poso_water_cutoff_rumor_believed" } ],
+  "can_be_corrected_by": ["correction_barangay_hall_water_notice"]
+}

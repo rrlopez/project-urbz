@@ -242,5 +242,34 @@
   "pc.ask_about_court": "Speaking of which -- what's going on at the basketball court?",
   "pc.accept_help_tonyo": "I'll go talk to him.",
   "pc.decline_help_tonyo": "Not my circus, pare. Maybe later.",
-  "pc.organize_older_kids": "Let's get the older kids to run a pickup game and ease him in."
+  "pc.organize_older_kids": "Let's get the older kids to run a pickup game and ease him in.",
+
+  "pc.ask_jeepney_news": "Anything new around the terminal lately?",
+  "rumor.barker_knows_all_routes.text": "They say the old jeepney barker at the terminal knows every shortcut in Tabing-Ilog -- and he's not telling the tricycle boys for free.",
+  "rumor.poso_water_cutoff.text": "Word at the poso is the water's getting cut off next week. Nobody official has said so, pero sigurado raw si ganern.",
+  "rumor.store_credit_ending.text": "They're saying Aling Lola's sari-sari store is ending utang entirely -- cash only from now on.",
+
+  "ben.intro.first": "Oy! You're the one asking around about me, ano? Manong Ben, jeepney barker, terminal legend. Pero may problema ako -- nawawala ang laman ng bulsa ko.",
+  "ben.menu": "So? May alam ka na kung saan napunta ang barya ko, or you just here to chat?",
+  "ben.travel_menu": "Sakay na! Saan tayo?",
+  "fast_travel.stop.tricycle_terminal": "Tricycle Terminal",
+  "fast_travel.stop.sari_sari_store": "Sari-Sari Store",
+  "fast_travel.stop.poso": "Poso",
+  "pc.ask_fast_travel": "Can you give me a ride somewhere?",
+  "pc.cancel_travel": "Never mind, I'll walk.",
+
+  "web.barker_lost_coin_purse.title": "Manong Ben's Missing Coin Purse",
+  "node.barker_purse.shortcut.title": "Ask Around the Terminal",
+  "node.barker_purse.shortcut.obj.go_to_terminal": "Head to the tricycle terminal.",
+  "node.barker_purse.shortcut.obj.talk_to_ben": "Talk to Manong Ben about his coin purse.",
+  "node.barker_purse.longcut.title": "Ask Lola Pacing",
+  "node.barker_purse.longcut.obj.ask_lola": "Ask Lola Pacing if she's seen anything.",
+  "node.barker_purse.longcut.obj.wait_for_tip": "Wait for Lola's tip to pan out.",
+  "node.barker_purse.sidedoor.title": "Check the Sari-Sari Store",
+  "node.barker_purse.sidedoor.obj.go_to_store": "Head to the sari-sari store.",
+  "node.barker_purse.sidedoor.obj.ask_jun_jun": "Ask Jun-jun if he's seen the coin purse.",
+
+  "debug.start_barker_rumor": "Rumor: Start Barker Rumor",
+  "debug.correct_barker_rumor": "Rumor: Correct Barker Rumor",
+  "debug.force_time_1500_weekday": "Force 15:00 Weekday"
 }

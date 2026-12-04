@@ -2,7 +2,9 @@ extends Node3D
 ## Root script for the tabing_ilog_test district test scene. Instantiates the F2 input
 ## debug overlay and the F1 clock debug panel, both debug-build-only. Registers
 ## Locations with LocationService, bakes the district navmesh at runtime, and
-## moves the player on EventBus.debug_teleport_requested (Step 8).
+## moves the player on EventBus.debug_teleport_requested (Step 8) or
+## EventBus.fast_travel_requested (Step 17, FastTravel.travel; same handler,
+## since both just need the player snapped to a known location's anchor).
 
 const InputDebugOverlayScene: PackedScene = preload("res://scenes/ui/input_debug_overlay.tscn")
 const DebugPanelScene: PackedScene = preload("res://scenes/ui/debug_panel.tscn")
@@ -22,6 +24,7 @@ func _ready() -> void:
 		add_child(DebugPanelScene.instantiate())
 	get_node("/root/LocationService").register_areas(_locations)
 	get_node("/root/EventBus").debug_teleport_requested.connect(_on_debug_teleport_requested)
+	get_node("/root/EventBus").fast_travel_requested.connect(_on_debug_teleport_requested)
 	await _bake_navigation()
 	get_node("/root/NpcDirector").spawn_district(_npcs, "tabing_ilog")
 

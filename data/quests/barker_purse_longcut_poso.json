@@ -1,0 +1,20 @@
+{
+  "id": "barker_purse_longcut_poso",
+  "type": "quest_node",
+  "route_type": "longcut",
+  "district": "tabing_ilog",
+  "title_key": "node.barker_purse.longcut.title",
+  "requires": {},
+  "objectives": [
+    { "id": "ask_lola", "type": "talk_to", "npc": "lola_pacing", "label_key": "node.barker_purse.longcut.obj.ask_lola" },
+    { "id": "wait_for_tip", "type": "wait_until", "days": 1, "label_key": "node.barker_purse.longcut.obj.wait_for_tip" }
+  ],
+  "delivers": { "clue": "ben_route_longcut", "suspense": "lola_remembers_slowly", "comedy": "lola_blames_the_ducks" },
+  "on_complete": [
+    { "give_item": { "id": "ben_coin_purse", "qty": 1 } },
+    { "add_clue": "ben_route_longcut" },
+    { "relationship_delta": { "npc": "lola_pacing", "amount": 5 } }
+  ],
+  "timers": [],
+  "unlocks": []
+}

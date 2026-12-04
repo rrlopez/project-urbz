@@ -587,6 +587,81 @@ func test_side_quest_requires_check_missing_fail_forward_reports_error() -> void
 			found = true
 	assert_true(found, "expected a missing fail_forward error, got: %s" % [errors])
 
+func test_valid_rumor_has_no_errors() -> void:
+	var index: Dictionary = {"rumors": {"rumor_x": {
+		"id": "rumor_x", "text_key": "item.ok", "spread_rate": 0.3,
+		"channels": {"gossip": 1.0, "radio": 2.0}, "effects_when_believed": [{"set_flag": "x"}],
+		"can_be_corrected_by": ["correction_a"],
+	}}}
+	var sources: Dictionary = {"rumors/rumor_x": "res://fake/rumor_x.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	assert_eq(errors.size(), 0, "errors: %s" % [errors])
+
+func test_rumor_unknown_channel_key_reports_error() -> void:
+	var index: Dictionary = {"rumors": {"rumor_x": {
+		"id": "rumor_x", "text_key": "item.ok", "spread_rate": 0.3,
+		"channels": {"carrier_pigeon": 1.0}, "effects_when_believed": [],
+	}}}
+	var sources: Dictionary = {"rumors/rumor_x": "res://fake/rumor_x.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("carrier_pigeon"):
+			found = true
+	assert_true(found, "expected an unknown channel key error, got: %s" % [errors])
+
+func test_rumor_missing_spread_rate_reports_error() -> void:
+	var index: Dictionary = {"rumors": {"rumor_x": {
+		"id": "rumor_x", "text_key": "item.ok",
+		"channels": {"gossip": 1.0}, "effects_when_believed": [],
+	}}}
+	var sources: Dictionary = {"rumors/rumor_x": "res://fake/rumor_x.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("spread_rate"):
+			found = true
+	assert_true(found, "expected a missing spread_rate error, got: %s" % [errors])
+
+func test_npc_discovery_locations_dangling_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"ben": {
+		"id": "ben", "display_name": "Ben", "tier": "minor", "faction": "residents", "home_location": "x",
+		"discovery": {"locations": ["no_such_place"], "appear_when": {}},
+	}}, "locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}}}
+	var sources: Dictionary = {"npcs/ben": "res://fake/ben.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("discovery.locations") and error.contains("no_such_place"):
+			found = true
+	assert_true(found, "expected a dangling discovery location error, got: %s" % [errors])
+
+func test_npc_unlock_on_favor_dangling_quest_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"ben": {
+		"id": "ben", "display_name": "Ben", "tier": "minor", "faction": "residents", "home_location": "x",
+		"unlock_on_favor": {"quest": "no_such_quest", "reward": []},
+	}}, "locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}}}
+	var sources: Dictionary = {"npcs/ben": "res://fake/ben.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("unlock_on_favor.quest") and error.contains("no_such_quest"):
+			found = true
+	assert_true(found, "expected a dangling unlock_on_favor.quest error, got: %s" % [errors])
+
+func test_npc_services_stop_dangling_reports_error() -> void:
+	var index: Dictionary = {"npcs": {"ben": {
+		"id": "ben", "display_name": "Ben", "tier": "minor", "faction": "residents", "home_location": "x",
+		"services": [{"id": "jeepney_fast_travel", "cost": 0, "stops": ["no_such_stop"]}],
+	}}, "locations": {"x": {"id": "x", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}}}
+	var sources: Dictionary = {"npcs/ben": "res://fake/ben.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("services") and error.contains("no_such_stop"):
+			found = true
+	assert_true(found, "expected a dangling services stop error, got: %s" % [errors])
+
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {
 		"locations": {

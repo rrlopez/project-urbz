@@ -1,0 +1,20 @@
+{
+  "id": "barker_purse_shortcut_tricycle",
+  "type": "quest_node",
+  "route_type": "shortcut",
+  "district": "tabing_ilog",
+  "title_key": "node.barker_purse.shortcut.title",
+  "requires": { "trust_gte": 5 },
+  "objectives": [
+    { "id": "go_to_terminal", "type": "go_to", "location": "tricycle_terminal", "label_key": "node.barker_purse.shortcut.obj.go_to_terminal" },
+    { "id": "talk_to_ben", "type": "talk_to", "npc": "jeepney_barker_manong_ben", "label_key": "node.barker_purse.shortcut.obj.talk_to_ben" }
+  ],
+  "delivers": { "clue": "ben_route_shortcut", "suspense": "terminal_regulars_stare", "comedy": "ben_blames_a_passenger" },
+  "on_complete": [
+    { "give_item": { "id": "ben_coin_purse", "qty": 1 } },
+    { "add_clue": "ben_route_shortcut" },
+    { "add_trust": 1 }
+  ],
+  "timers": [],
+  "unlocks": []
+}

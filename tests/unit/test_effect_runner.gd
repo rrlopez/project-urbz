@@ -93,10 +93,8 @@ func test_spawn_npc_effect_is_live() -> void:
 
 func test_stub_keys_run_without_error() -> void:
 	var stub_effects: Array = [
-		{"start_rumor": "rumor_gar_took_money"},
 		{"play_event": "barangay_meeting"},
 		{"unlock_district": "palengke_row"},
-		{"unlock_service": "jeepney_fast_travel"},
 		{"add_skill_xp": {"skill": "cooking", "amount": 12}},
 		{"add_stat": {"stat": "tapang", "amount": 1}},
 		{"set_skill_level": {"skill": "cooking", "level": 3}},
@@ -147,6 +145,15 @@ func test_start_quest_effect_noop_when_already_active() -> void:
 func test_set_quest_state_effect_sets_state() -> void:
 	_runner.run_one({"set_quest_state": {"id": "demo_quest_xyz", "state": "done"}})
 	assert_eq(_state.get_quest_state("demo_quest_xyz"), "done")
+
+func test_start_rumor_effect_is_live() -> void:
+	get_node("/root/DataRegistry").load_all()
+	_runner.run_one({"start_rumor": "rumor_barker_knows_all_routes"})
+	assert_false(_state.get_rumor_entry("rumor_barker_knows_all_routes").is_empty())
+
+func test_unlock_service_effect_is_live() -> void:
+	_runner.run_one({"unlock_service": "jeepney_fast_travel"})
+	assert_true(_state.is_service_unlocked("jeepney_fast_travel"))
 
 func test_stub_key_emits_effect_stubbed() -> void:
 	watch_signals(get_node("/root/EventBus"))

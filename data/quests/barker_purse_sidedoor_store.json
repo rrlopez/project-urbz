@@ -1,0 +1,20 @@
+{
+  "id": "barker_purse_sidedoor_store",
+  "type": "quest_node",
+  "route_type": "sidedoor",
+  "district": "tabing_ilog",
+  "title_key": "node.barker_purse.sidedoor.title",
+  "requires": { "flag": "met_jun_jun_pacheco" },
+  "objectives": [
+    { "id": "go_to_store", "type": "go_to", "location": "sari_sari_store", "label_key": "node.barker_purse.sidedoor.obj.go_to_store" },
+    { "id": "ask_jun_jun", "type": "talk_to", "npc": "jun_jun_pacheco", "label_key": "node.barker_purse.sidedoor.obj.ask_jun_jun" }
+  ],
+  "delivers": { "clue": "ben_route_sidedoor", "suspense": "jun_jun_was_there_too", "comedy": "jun_jun_sat_on_it" },
+  "on_complete": [
+    { "give_item": { "id": "ben_coin_purse", "qty": 1 } },
+    { "add_clue": "ben_route_sidedoor" },
+    { "relationship_delta": { "npc": "jun_jun_pacheco", "amount": 5 } }
+  ],
+  "timers": [],
+  "unlocks": []
+}

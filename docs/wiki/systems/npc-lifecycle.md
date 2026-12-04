@@ -29,6 +29,12 @@ NPCs that come and go: hospital stays, scandals, replacements, migrants arriving
 - NpcDirector (scripts/npc/npc_director.gd): gates scheduling/spawn on `GameState.get_npc_state(id) == "active"`; spawns/despawns an individual NpcCharacter on `npc_state_changed`/`npc_spawned`/`npc_home_changed`.
 - EventBus: `npc_state_changed(npc_id, state)`, `npc_spawned(npc_id)`, `npc_home_changed(npc_id, location_id)`, `debug_lifecycle_tick_requested` (F1 "run daily rules now" button).
 - Uses: [[npc-schedules]] (an NPC not `active` is not scheduled), [[npc-traits-memory]] (`trait_delta`/memory in `return_effects`), [[jobs]] (shared vacancy resolver, though not yet cross-wired to job promotion vacancies).
+- Hidden/discoverable visibility pattern (Step 17, section 3.1 `discovery`, see systems/rumors.md): a QoL NPC starts `starting_state:
+  "hidden"` like any other hidden NPC, but instead of a `life_events`/`until_flag` return, `NpcDirector` reveals it the first time the
+  player enters one of its `discovery.locations` while `discovery.appear_when` passes (`DiscoveryLogic.should_reveal`, pure), via
+  `EventBus.location_entered` — the same not-yet-emitted-by-anything-in-game signal `QuestRunner` already relies on for `go_to`
+  objectives (open question, unchanged by this). Revealing it sets `GameState`'s lifecycle state to `"active"` and runs
+  `discovery.reveal_effect` exactly once (a reused `discovered_<npc_id>` flag, not a new save field).
 
 ## Required tests
 - `set_npc_state` to `hidden` with `until_flag`, then setting that flag, returns the NPC to `active` and runs `return_effects` exactly once.

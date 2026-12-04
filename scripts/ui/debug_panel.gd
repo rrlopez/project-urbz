@@ -36,6 +36,9 @@ func _ready() -> void:
 	_wire_button("CohesionMuralsButton", "debug.city_cohesion_murals", _on_cohesion_murals_pressed)
 	_wire_button("HousingOrangeButton", "debug.city_housing_orange", _on_housing_orange_pressed)
 	_wire_button("CityResetButton", "debug.city_reset", _on_city_reset_pressed)
+	_wire_button("StartBarkerRumorButton", "debug.start_barker_rumor", _on_start_barker_rumor_pressed)
+	_wire_button("CorrectBarkerRumorButton", "debug.correct_barker_rumor", _on_correct_barker_rumor_pressed)
+	_wire_button("ForceTime1500WeekdayButton", "debug.force_time_1500_weekday", _on_force_time_1500_weekday_pressed)
 	_add_teleport_buttons()
 	_chain_focus()
 	_refresh_npc_label()
@@ -217,6 +220,25 @@ func _on_city_reset_pressed() -> void:
 	var event_bus: Node = get_node("/root/EventBus")
 	for var_id in state.city.keys():
 		event_bus.city_var_changed.emit(String(var_id), float(state.city[var_id]))
+
+## Starts the Step 17 demo rumor (RumorSystem, which ticks its reach up on
+## every EventBus.hour_changed and auto-believes it at reach 1.0).
+func _on_start_barker_rumor_pressed() -> void:
+	get_node("/root/RumorSystem").start_rumor("rumor_barker_knows_all_routes")
+
+## Corrects the Step 17 demo rumor, stopping its further spread/belief
+## (data/rumors/rumor_barker_knows_all_routes.json's can_be_corrected_by).
+func _on_correct_barker_rumor_pressed() -> void:
+	get_node("/root/RumorSystem").correct("rumor_barker_knows_all_routes", "correction_ben_denies_barker_rumor")
+
+## Forces weekday and jumps the clock to exactly 15:00 (wrapping to the next
+## day if already past 15:00), a convenient fixed time for demoing schedules/rumors.
+func _on_force_time_1500_weekday_pressed() -> void:
+	var clock: Node = get_node("/root/GameClock")
+	clock.force_day_type("weekday")
+	var diff: int = (900 - int(clock.get_minute_of_day()) + 1440) % 1440
+	if diff > 0:
+		clock.advance_minutes(diff)
 
 ## Refreshes on any trait/memory change, in case it affects the currently shown NPC.
 func _on_npc_trait_or_memory_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:

@@ -63,6 +63,8 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 			return _evaluate_threshold_dict(value, "var", get_node("/root/GameState").get_city)
 		"has_item":
 			return get_node("/root/GameState").item_count(String(value)) > 0
+		"service_unlocked":
+			return get_node("/root/GameState").is_service_unlocked(String(value))
 		"clue":
 			return get_node("/root/GameState").clues.has(String(value))
 		"debt":

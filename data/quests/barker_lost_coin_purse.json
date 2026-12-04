@@ -1,0 +1,10 @@
+{
+  "id": "barker_lost_coin_purse",
+  "type": "web",
+  "title_key": "web.barker_lost_coin_purse.title",
+  "hub_in": "hub_first_week_end",
+  "hub_out": "hub_first_week_end",
+  "nodes": ["barker_purse_shortcut_tricycle", "barker_purse_longcut_poso", "barker_purse_sidedoor_store"],
+  "goal": "barker_coin_purse_returned",
+  "min_nodes_to_clear": 1
+}

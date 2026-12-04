@@ -33,6 +33,12 @@ Interior entry example (world_layout 4.3, verified): `/data/locations/interiors.
 - Debug: F1 debug panel (`debug_panel_toggle`) has one teleport button per location; pressing it emits `EventBus.debug_teleport_requested(location_id)`, which the district script (e.g. scripts/districts/tabing_ilog_test.gd) handles by moving the player to that location's anchor.
 - District scene requirement: a baked `NavigationRegion3D` must exist and be synced (empirically ~20 frames after baking) before `get_anchor_position` returns a real value — documented risk, not yet made robust against earlier calls.
 - District-unlock logic (`unlocks.json`, `is_district_unlocked`) is not built — deferred, open question.
+- Autoload `FastTravel` (scripts/world/fast_travel.gd, Step 17, registered after GameState/EffectRunner): once a `services[]` entry on
+  some NPC's data (e.g. `data/npcs/jeepney_barker_manong_ben.json`'s `jeepney_fast_travel`) is unlocked (`GameState.unlocked_services`,
+  via the `unlock_service` effect), `travel(stop_id)` emits `EventBus.fast_travel_requested(stop_id)` — handled by a district script the
+  same way it already handles `debug_teleport_requested` (moves the player to `LocationService.get_anchor_position(stop_id)`). Travel is
+  free for now (no pesos cost gating). Step 17's fast-travel stops reuse 3 existing Tabing-Ilog placeholders: `tricycle_terminal`,
+  `sari_sari_store`, `poso` — see systems/rumors.md.
 
 ## Required tests
 - Debug teleport to each Tabing-Ilog location ID lands the player on walkable ground at the named anchor.

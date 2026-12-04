@@ -72,6 +72,8 @@ func test_reset_clears_all_state() -> void:
 	_state.add_relationship("jun_jun_pacheco", 10)
 	_state.add_schedule_override("tonyo_bully", "plays_at_court")
 	_state.side_quest_ripples_fired["bullying_court"] = [0]
+	_state.start_rumor("rumor_x")
+	_state.unlock_service("jeepney_fast_travel")
 	_state.next_roll()
 	_state.reset()
 	assert_false(_state.has_flag("some_flag"))
@@ -89,7 +91,47 @@ func test_reset_clears_all_state() -> void:
 	assert_eq(_state.get_relationship("jun_jun_pacheco"), 0)
 	assert_true(_state.active_schedule_overrides.is_empty())
 	assert_true(_state.side_quest_ripples_fired.is_empty())
+	assert_true(_state.rumors.is_empty())
+	assert_true(_state.unlocked_services.is_empty())
 	assert_eq(_state.roll_counter, 0)
+
+func test_start_rumor_is_idempotent_and_emits_signal() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.start_rumor("rumor_x")
+	_state.start_rumor("rumor_x")
+	assert_eq(_state.rumors.size(), 1)
+	assert_signal_emit_count(get_node("/root/EventBus"), "rumor_started", 1)
+
+func test_set_rumor_reach_emits_signal() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.start_rumor("rumor_x")
+	_state.set_rumor_reach("rumor_x", 0.5)
+	assert_eq(_state.get_rumor_entry("rumor_x").reach, 0.5)
+	assert_signal_emitted_with_parameters(get_node("/root/EventBus"), "rumor_spread", ["rumor_x", 0.5])
+
+func test_believe_rumor_is_once_only() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.start_rumor("rumor_x")
+	_state.believe_rumor("rumor_x")
+	_state.believe_rumor("rumor_x")
+	assert_true(bool(_state.get_rumor_entry("rumor_x").believed))
+	assert_signal_emit_count(get_node("/root/EventBus"), "rumor_believed", 1)
+
+func test_correct_rumor_stops_further_correction() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.start_rumor("rumor_x")
+	_state.correct_rumor("rumor_x", "correction_a")
+	_state.correct_rumor("rumor_x", "correction_b")
+	assert_true(bool(_state.get_rumor_entry("rumor_x").corrected))
+	assert_signal_emit_count(get_node("/root/EventBus"), "rumor_corrected", 1)
+
+func test_unlock_service_is_idempotent_and_emits_signal() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.unlock_service("jeepney_fast_travel")
+	_state.unlock_service("jeepney_fast_travel")
+	assert_eq(_state.unlocked_services.size(), 1)
+	assert_true(_state.is_service_unlocked("jeepney_fast_travel"))
+	assert_signal_emit_count(get_node("/root/EventBus"), "service_unlocked", 1)
 
 func test_get_relationship_default_zero() -> void:
 	assert_eq(_state.get_relationship("jun_jun_pacheco"), 0)

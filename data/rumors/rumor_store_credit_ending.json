@@ -1,0 +1,13 @@
+{
+  "id": "rumor_store_credit_ending",
+  "text_key": "rumor.store_credit_ending.text",
+  "truth": "partly_true",
+  "start_locations": ["sari_sari_store"],
+  "spread_rate": 0.25,
+  "channels": { "gossip": 1.0, "social_media": 3.0 },
+  "effects_when_believed": [
+    { "set_flag": "store_credit_ending_rumor_believed" },
+    { "trait_delta": { "npc": "lola_pacing", "trait": "afraid", "amount": 0.1 } }
+  ],
+  "can_be_corrected_by": ["correction_lola_clarifies_credit"]
+}

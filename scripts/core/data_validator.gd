@@ -17,12 +17,12 @@ const KNOWN_EFFECT_KEYS: PackedStringArray = [
 	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
 	"add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
 	"relationship_delta", "add_schedule_override", "set_npc_state", "move_npc_home", "spawn_npc",
+	"start_rumor", "unlock_service",
 ]
 ## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
 ## has no autoload access).
 const STUBBED_EFFECT_KEYS: PackedStringArray = [
-	"start_rumor",
-	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
+	"play_event", "unlock_district", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 ]
@@ -56,7 +56,76 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_quests(index, sources, text_keys, errors)
 	_validate_world_rules(index, sources, text_keys, errors)
 	_validate_vacancies_rules(index, sources, errors)
+	_validate_rumors(index, sources, text_keys, errors)
+	_validate_npc_discovery(index, sources, errors)
 	return errors
+
+## Valid rumor `channels` keys (data_templates.md section 14 example: gossip/radio/social_media).
+const RUMOR_CHANNEL_IDS: PackedStringArray = ["gossip", "radio", "social_media"]
+
+## Checks every entry under type "rumors" (data_templates.md section 14):
+## required text_key (resolving), spread_rate a number, channels keys a subset
+## of RUMOR_CHANNEL_IDS with numeric weights, effects_when_believed a valid
+## effects array, can_be_corrected_by (if present) an array of strings.
+static func _validate_rumors(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var rumors: Dictionary = index.get("rumors", {})
+	for rumor_id in rumors.keys():
+		var data: Dictionary = rumors[rumor_id]
+		var file: String = String(sources.get("rumors/%s" % rumor_id, "?"))
+		_require(file, data, "text_key", "String", errors)
+		_check_text_key(file, "text_key", String(data.get("text_key", "")), text_keys, errors)
+		if not (data.get("spread_rate") is int or data.get("spread_rate") is float):
+			errors.append("%s: spread_rate: missing or not a number" % file)
+		var channels: Variant = data.get("channels")
+		if not (channels is Dictionary) or (channels as Dictionary).is_empty():
+			errors.append("%s: channels: missing or empty required field" % file)
+		else:
+			for channel_id_variant in (channels as Dictionary).keys():
+				var channel_id: String = String(channel_id_variant)
+				if not RUMOR_CHANNEL_IDS.has(channel_id):
+					errors.append("%s: channels: '%s' is not one of %s" % [file, channel_id, RUMOR_CHANNEL_IDS])
+				var weight: Variant = (channels as Dictionary)[channel_id_variant]
+				if not (weight is int or weight is float):
+					errors.append("%s: channels.%s: must be a number" % [file, channel_id])
+		if not (data.get("effects_when_believed") is Array):
+			errors.append("%s: effects_when_believed: missing required field (array)" % file)
+		else:
+			_validate_effects_array(file, "effects_when_believed", data["effects_when_believed"], index, text_keys, errors)
+		if data.has("can_be_corrected_by") and not (data["can_be_corrected_by"] is Array):
+			errors.append("%s: can_be_corrected_by: must be an array" % file)
+
+## Checks every npc's `discovery`/`unlock_on_favor`/`services` fields
+## (data_templates.md section 3.1): discovery.locations resolve against type
+## "locations"; unlock_on_favor.quest resolves against type "quests";
+## services[].id unique per npc and stops[] resolve against type "locations".
+static func _validate_npc_discovery(index: Dictionary, sources: Dictionary, errors: PackedStringArray) -> void:
+	var npcs: Dictionary = index.get("npcs", {})
+	for npc_id in npcs.keys():
+		var data: Dictionary = npcs[npc_id]
+		var file: String = String(sources.get("npcs/%s" % npc_id, "?"))
+		var discovery: Variant = data.get("discovery")
+		if discovery is Dictionary:
+			for location_variant in (discovery as Dictionary).get("locations", []):
+				_check_ref(file, "discovery.locations", index, "locations", String(location_variant), errors)
+		var unlock_on_favor: Variant = data.get("unlock_on_favor")
+		if unlock_on_favor is Dictionary:
+			var quest_id: String = String((unlock_on_favor as Dictionary).get("quest", ""))
+			if not quest_id.is_empty() and not index.get("quests", {}).has(quest_id):
+				errors.append("%s: unlock_on_favor.quest: '%s' not found in quests" % [file, quest_id])
+		var services: Variant = data.get("services")
+		if services is Array:
+			var seen_ids: Dictionary = {}
+			for service_variant in (services as Array):
+				var service: Dictionary = service_variant
+				var service_id: String = String(service.get("id", ""))
+				if service_id.is_empty():
+					errors.append("%s: services: missing required field 'id'" % file)
+				elif seen_ids.has(service_id):
+					errors.append("%s: services: duplicate service id '%s'" % [file, service_id])
+				else:
+					seen_ids[service_id] = true
+				for stop_variant in service.get("stops", []):
+					_check_ref(file, "services.%s.stops" % service_id, index, "locations", String(stop_variant), errors)
 
 ## Checks data/rules/traits.json (data_templates.md section 4): traits[].id
 ## unique, effects[].trait refs a known trait id, effects[].gte in 0..1.

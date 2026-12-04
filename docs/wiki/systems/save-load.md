@@ -27,6 +27,10 @@ Stats/skills/jobs additions, section 18.9: `stats`, `growth_points`, `skills`, `
 - Autosave at the start of each day (see systems/clock-calendar.md `day_changed` signal).
 - Determinism: seed the save's RNG state so reloading a `chance`/check roll does not change outcomes (section 16 point 6).
 - After loading, schedules, NPC positions and quest states must resume correctly (not just raw data — derived state like active schedule block must be recomputed or restored).
+- Step 17 additions not yet in the save shape above (see docs/wiki/open-questions.md): `GameState.rumors` (Array of `{id, reach, believed, corrected}`,
+  matches the section 15 sketch's top-level `rumors: []` field, just not yet written/read by a SaveManager) and `GameState.unlocked_services`
+  (Array[String], e.g. `["jeepney_fast_travel"]`; no section 15 field exists for it yet). Both reset to empty in `GameState.reset()`, ready
+  for Step 19's SaveManager to pick up the same way it will for `quest_progress`/`npc_relationships`/etc.
 
 ## Interfaces
 - Autoload: `SaveManager` (TBD — not yet created).

@@ -1,0 +1,27 @@
+{
+  "id": "jeepney_barker_manong_ben_intro",
+  "speaker": "jeepney_barker_manong_ben",
+  "start": "greeting",
+  "nodes": {
+    "greeting": {
+      "text_key": "ben.intro.first",
+      "next": "menu"
+    },
+    "menu": {
+      "text_key": "ben.menu",
+      "choices": [
+        { "text_key": "pc.ask_fast_travel", "requires": { "service_unlocked": "jeepney_fast_travel" }, "next": "travel_menu" },
+        { "text_key": "pc.leave", "end": true }
+      ]
+    },
+    "travel_menu": {
+      "text_key": "ben.travel_menu",
+      "choices": [
+        { "text_key": "fast_travel.stop.tricycle_terminal", "choice_id": "travel:tricycle_terminal", "end": true },
+        { "text_key": "fast_travel.stop.sari_sari_store", "choice_id": "travel:sari_sari_store", "end": true },
+        { "text_key": "fast_travel.stop.poso", "choice_id": "travel:poso", "end": true },
+        { "text_key": "pc.cancel_travel", "end": true }
+      ]
+    }
+  }
+}

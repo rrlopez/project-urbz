@@ -118,3 +118,17 @@ signal debug_lifecycle_tick_requested()
 ## Emitted by CityVisuals.recompute() when a world_state's active/inactive
 ## status changes (systems/city-state.md `visual_thresholds`).
 signal city_world_state_changed(world_state: String, active: bool)
+
+## Emitted by GameState.start_rumor whenever a rumor starts spreading.
+signal rumor_started(id: String)
+## Emitted by GameState.set_rumor_reach whenever a rumor's reach changes (RumorSystem tick).
+signal rumor_spread(id: String, reach: float)
+## Emitted by GameState.believe_rumor when a rumor's effects_when_believed have run.
+signal rumor_believed(id: String)
+## Emitted by GameState.correct_rumor when a correction stops a rumor's spread.
+signal rumor_corrected(id: String, correction_id: String)
+## Emitted by GameState.unlock_service whenever a new service id is unlocked (data_templates.md section 3 `services`).
+signal service_unlocked(id: String)
+## Emitted by FastTravel.travel whenever the player uses fast travel to stop_id;
+## district scripts handle the actual teleport the same way as debug_teleport_requested.
+signal fast_travel_requested(stop_id: String)

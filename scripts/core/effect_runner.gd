@@ -7,8 +7,7 @@ extends Node
 
 ## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
 const STUBBED_KEYS: PackedStringArray = [
-	"start_rumor",
-	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
+	"play_event", "unlock_district", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 ]
@@ -61,6 +60,10 @@ func run_one(effect: Dictionary) -> void:
 			_apply_move_npc_home(payload as Dictionary)
 		"spawn_npc":
 			get_node("/root/GameState").spawn_npc(String(payload))
+		"start_rumor":
+			get_node("/root/RumorSystem").start_rumor(String(payload))
+		"unlock_service":
+			get_node("/root/GameState").unlock_service(String(payload))
 		_:
 			if STUBBED_KEYS.has(key):
 				_stub(key, payload)

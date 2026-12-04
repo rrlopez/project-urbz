@@ -20,7 +20,10 @@ BARKS_DIR = DATA_DIR / "dialogue" / "barks"
 QUESTS_DIR = DATA_DIR / "quests"
 CITY_STATE_DIR = DATA_DIR / "city_state"
 DEBUG_DIR = DATA_DIR / "debug"
+RUMORS_DIR = DATA_DIR / "rumors"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
+# Valid rumor `channels` keys (data_templates.md section 14 example: gossip/radio/social_media).
+RUMOR_CHANNEL_IDS = {"gossip", "radio", "social_media"}
 # The six city variable ids (data_templates.md section 12; systems/city-state.md).
 CITY_VAR_IDS = {
     "housing_security", "flood_readiness", "corruption_level",
@@ -37,11 +40,11 @@ KNOWN_EFFECT_KEYS = {
     "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
     "add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
     "relationship_delta", "add_schedule_override", "set_npc_state", "move_npc_home", "spawn_npc",
+    "start_rumor", "unlock_service",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "start_rumor",
-    "play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
+    "play_event", "unlock_district", "add_skill_xp", "add_stat",
     "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
     "quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 }
@@ -324,8 +327,90 @@ def validate_vacancy_fields(path: Path, payload: dict, npc_ids: set[str]) -> lis
     return errors
 
 
+def validate_npc_discovery_fields(
+    path: Path, payload: dict, location_ids: set[str], quest_ids: set[str]
+) -> list[str]:
+    """Checks an NPC's `discovery`/`unlock_on_favor`/`services` fields
+    (data_templates.md section 3.1): discovery.locations present in
+    data/locations; unlock_on_favor.quest present in data/quests;
+    services[].id unique per npc and stops[] present in data/locations."""
+    errors: list[str] = []
+    discovery = payload.get("discovery")
+    if isinstance(discovery, dict):
+        for location in discovery.get("locations", []) or []:
+            if location_ids and location not in location_ids:
+                errors.append(f"{path}: discovery.locations '{location}' not found in locations")
+    unlock_on_favor = payload.get("unlock_on_favor")
+    if isinstance(unlock_on_favor, dict):
+        quest_id = unlock_on_favor.get("quest")
+        if quest_id and quest_ids and quest_id not in quest_ids:
+            errors.append(f"{path}: unlock_on_favor.quest '{quest_id}' not found in quests")
+    services = payload.get("services")
+    if isinstance(services, list):
+        seen_ids: set[str] = set()
+        for service in services:
+            if not isinstance(service, dict):
+                errors.append(f"{path}: services entry must be an object")
+                continue
+            service_id = service.get("id")
+            if not service_id:
+                errors.append(f"{path}: services missing required field 'id'")
+                service_id = ""
+            elif service_id in seen_ids:
+                errors.append(f"{path}: duplicate service id '{service_id}'")
+            else:
+                seen_ids.add(service_id)
+            for stop in service.get("stops", []) or []:
+                if location_ids and stop not in location_ids:
+                    errors.append(f"{path}: services.{service_id}.stops '{stop}' not found in locations")
+    return errors
+
+
+def validate_rumor(path: Path, payload: object, text_keys: set[str], npc_ids: set[str], trait_ids: set[str]) -> list[str]:
+    """Checks data/rumors/<id>.json (data_templates.md section 14): required
+    text_key (resolving), spread_rate a number, channels keys a subset of
+    RUMOR_CHANNEL_IDS with numeric weights, effects_when_believed a valid
+    effects array, can_be_corrected_by (if present) an array."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    text_key = payload.get("text_key")
+    if not text_key:
+        errors.append(f"{path}: missing required field 'text_key'")
+    elif text_keys and text_key not in text_keys:
+        errors.append(f"{path}: text_key '{text_key}' not found in {TEXT_EN_PATH}")
+    spread_rate = payload.get("spread_rate")
+    if not isinstance(spread_rate, (int, float)) or isinstance(spread_rate, bool):
+        errors.append(f"{path}: spread_rate missing or not a number")
+    channels = payload.get("channels")
+    if not isinstance(channels, dict) or len(channels) == 0:
+        errors.append(f"{path}: missing or empty required field 'channels'")
+    else:
+        for channel_id, weight in channels.items():
+            if channel_id not in RUMOR_CHANNEL_IDS:
+                errors.append(f"{path}: channels '{channel_id}' is not one of {sorted(RUMOR_CHANNEL_IDS)}")
+            if not isinstance(weight, (int, float)) or isinstance(weight, bool):
+                errors.append(f"{path}: channels.{channel_id} must be a number")
+    effects_when_believed = payload.get("effects_when_believed")
+    if not isinstance(effects_when_believed, list):
+        errors.append(f"{path}: missing required field 'effects_when_believed' (array)")
+    else:
+        errors.extend(validate_effects_array(path, "effects_when_believed", effects_when_believed, text_keys, npc_ids, trait_ids))
+    can_be_corrected_by = payload.get("can_be_corrected_by")
+    if can_be_corrected_by is not None and not isinstance(can_be_corrected_by, list):
+        errors.append(f"{path}: can_be_corrected_by must be an array")
+    return errors
+
+
 def validate_npc(
-    path: Path, payload: object, text_keys: set[str], location_ids: set[str], trait_ids: set[str], npc_ids: set[str]
+    path: Path,
+    payload: object,
+    text_keys: set[str],
+    location_ids: set[str],
+    trait_ids: set[str],
+    npc_ids: set[str],
+    quest_ids: set[str] | None = None,
 ) -> list[str]:
     """Checks data/npcs/<id>.json against data_templates.md section 3: id
     matches the filename and is snake_case, required display_name/tier/
@@ -374,6 +459,7 @@ def validate_npc(
         errors.append(f"{path}: absence_bark_key '{absence_bark_key}' not found in {TEXT_EN_PATH}")
     errors.extend(validate_life_events(path, payload, text_keys, npc_ids, trait_ids))
     errors.extend(validate_vacancy_fields(path, payload, npc_ids))
+    errors.extend(validate_npc_discovery_fields(path, payload, location_ids, quest_ids or set()))
     return errors
 
 
@@ -1492,7 +1578,9 @@ def main() -> int:
         if path.parent == LOCATIONS_DIR:
             errors.extend(validate_locations(path, payload, text_keys))
         if path.parent == NPCS_DIR:
-            errors.extend(validate_npc(path, payload, text_keys, location_ids, trait_ids, npc_ids))
+            errors.extend(validate_npc(path, payload, text_keys, location_ids, trait_ids, npc_ids, quest_ids))
+        if path.parent == RUMORS_DIR:
+            errors.extend(validate_rumor(path, payload, text_keys, npc_ids, trait_ids))
         if path.parent == BARKS_DIR:
             errors.extend(validate_barks(path, payload, text_keys, npc_ids))
         elif path.parent == DIALOGUE_DIR:

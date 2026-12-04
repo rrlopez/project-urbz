@@ -132,6 +132,21 @@ layout_mode = 2
 focus_mode = 2
 text = "City: Reset Vars"
 
+[node name="StartBarkerRumorButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Rumor: Start Barker Rumor"
+
+[node name="CorrectBarkerRumorButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Rumor: Correct Barker Rumor"
+
+[node name="ForceTime1500WeekdayButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Force 15:00 Weekday"
+
 [node name="NpcTraitsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 autowrap_mode = 2
