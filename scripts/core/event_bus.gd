@@ -146,3 +146,14 @@ signal game_saved(slot: int)
 ## Emitted by SaveManager.load_slot once a slot's save file has been restored into
 ## GameState/GameClock/Needs/the player; NpcDirector resyncs schedules/positions on this.
 signal game_loaded(slot: int)
+
+## Emitted by the gameplay scene's own _ready() once it consumes
+## GameState.is_new_game == true (Step 20 MainMenu "New Game"); IntroDirector
+## starts the arrival dialogue/quest on this.
+signal game_started_new()
+## Emitted by TutorialDirector when a tutorial step's prompt becomes visible.
+signal tutorial_step_shown(id: String)
+## Emitted by TutorialDirector when a tutorial step's completion condition is met.
+signal tutorial_step_completed(id: String)
+## Emitted by PauseMenu's Main Menu button before leaving the gameplay scene.
+signal main_menu_requested()

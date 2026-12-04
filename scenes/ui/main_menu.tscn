@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/save_menu.tscn" id="2_save_menu"]
+
+[node name="MainMenu" type="CanvasLayer"]
+script = ExtResource("1_menu")
+
+[node name="Panel" type="Panel" parent="."]
+offset_left = 400.0
+offset_top = 180.0
+offset_right = 880.0
+offset_bottom = 400.0
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 464.0
+offset_bottom = 204.0
+
+[node name="NewGameButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 36)
+focus_mode = 2
+text = "New Game"
+
+[node name="ContinueButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 36)
+focus_mode = 2
+text = "Continue"
+
+[node name="LoadButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 36)
+focus_mode = 2
+text = "Load"
+
+[node name="QuitButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 36)
+focus_mode = 2
+text = "Quit"
+
+[node name="SaveMenu" parent="." instance=ExtResource("2_save_menu")]
+in_game = false

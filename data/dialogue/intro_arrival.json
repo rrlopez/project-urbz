@@ -1,0 +1,36 @@
+{
+  "id": "intro_arrival",
+  "speaker": "lola_pacing",
+  "start": "arrival",
+  "nodes": {
+    "arrival": {
+      "text_key": "intro.arrival.narration",
+      "next": "lola_greets"
+    },
+    "lola_greets": {
+      "text_key": "lola.intro.arrival_offer",
+      "next": "kuwaderno_found"
+    },
+    "kuwaderno_found": {
+      "text_key": "intro.kuwaderno_found",
+      "choices": [
+        {
+          "text_key": "pc.offer_help",
+          "effects": [
+            { "set_flag": "met_lola_pacing" },
+            { "add_debt": { "direction": "owed_to_player", "npc": "lola_pacing", "size": "small", "note_key": "debt.lola.first_week" } },
+            { "trait_delta": { "npc": "lola_pacing", "trait": "trusting", "amount": 0.1 } },
+            { "add_memory": { "npc": "lola_pacing", "tag": "helped_store" } },
+            { "set_flag": "kuwaderno_found" }
+          ],
+          "end": true
+        },
+        {
+          "text_key": "pc.leave",
+          "effects": [ { "set_flag": "kuwaderno_found" } ],
+          "end": true
+        }
+      ]
+    }
+  }
+}

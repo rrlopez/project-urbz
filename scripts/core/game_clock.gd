@@ -108,6 +108,15 @@ func increase_speed() -> void:
 	speed_index = ClockMath.next_speed(speed_index, tuning.speed_presets.size() - 1)
 	get_node("/root/EventBus").time_speed_changed.emit(speed_index, paused)
 
+## Resets the clock to a fresh game's start time (tuning.start_hour on day 1),
+## clearing any forced day type and pending speed/pause state (MainMenu's
+## New Game, Step 20) without replaying minute_changed/hour_changed/day_changed.
+func reset() -> void:
+	paused = false
+	speed_index = 1
+	forced_day_type = ""
+	set_total_minutes(tuning.start_hour * 60)
+
 ## Sets total_minutes directly without replaying minute_changed/hour_changed/
 ## day_changed (SaveManager.load_slot restore, Step 19): resets any pending
 ## fractional accumulation and recomputes _last_day_type so the next real

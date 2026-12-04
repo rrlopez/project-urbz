@@ -10,6 +10,7 @@ var _dialogue_runner: Node
 
 func before_each() -> void:
 	get_node("/root/GameState").reset()
+	get_node("/root/GameState").set_flag("kuwaderno_found")  # Step 20: panel is gated until the intro finds it
 	_clock = get_node("/root/GameClock")
 	_dialogue_runner = get_node("/root/DialogueRunner")
 	_panel = load("res://scenes/ui/kuwaderno.tscn").instantiate()
@@ -27,6 +28,11 @@ func _press(action: String) -> InputEventAction:
 	return event
 
 func test_hidden_by_default() -> void:
+	assert_false(_panel.visible)
+
+func test_does_not_open_before_kuwaderno_found_flag_is_set() -> void:
+	get_node("/root/GameState").flags.erase("kuwaderno_found")
+	_panel._unhandled_input(_press("notebook"))
 	assert_false(_panel.visible)
 
 func test_notebook_opens_and_closes() -> void:

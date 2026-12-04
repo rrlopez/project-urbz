@@ -59,6 +59,7 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_rumors(index, sources, text_keys, errors)
 	_validate_npc_discovery(index, sources, errors)
 	_validate_events(index, sources, text_keys, errors)
+	_validate_tutorial(index, sources, text_keys, errors)
 	return errors
 
 ## Checks every entry under type "events" (data_templates.md section 13;
@@ -102,6 +103,46 @@ static func _validate_events(index: Dictionary, sources: Dictionary, text_keys: 
 				else:
 					_validate_effects_array(file, "outcomes[%d].effects" % i, outcome["effects"], index, text_keys, errors)
 		_validate_check_fail_forward(file, "trigger", data.get("trigger"), errors)
+
+## Checks the "tutorial" entry (data/tutorial/tutorial_steps.json,
+## data_templates.md section 19): `steps` a non-empty array of unique
+## snake_case `id`s, `text_key` resolving, `complete_on` exactly one of
+## `{"input": true}` / `{"event": "<name>"}`, `glyph_action` (if present) a
+## known InputMap action.
+static func _validate_tutorial(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var tutorial: Dictionary = index.get("tutorial", {})
+	if not tutorial.has("tutorial_steps"):
+		return
+	var data: Dictionary = tutorial["tutorial_steps"]
+	var file: String = String(sources.get("tutorial/tutorial_steps", "?"))
+	var steps: Variant = data.get("steps")
+	if not (steps is Array) or (steps as Array).is_empty():
+		errors.append("%s: steps: missing or empty required field" % file)
+		return
+	var seen_ids: Dictionary = {}
+	for step_variant in (steps as Array):
+		var step: Dictionary = step_variant
+		var step_id: String = String(step.get("id", ""))
+		if step_id.is_empty() or not _is_snake_case(step_id):
+			errors.append("%s: steps: id '%s' is missing or not snake_case" % [file, step_id])
+		elif seen_ids.has(step_id):
+			errors.append("%s: steps: duplicate step id '%s'" % [file, step_id])
+		else:
+			seen_ids[step_id] = true
+		_require(file, step, "text_key", "String", errors)
+		_check_text_key(file, "steps.%s.text_key" % step_id, String(step.get("text_key", "")), text_keys, errors)
+		var glyph_action: String = String(step.get("glyph_action", ""))
+		if not glyph_action.is_empty() and not InputMap.has_action(glyph_action):
+			errors.append("%s: steps.%s.glyph_action: '%s' is not a known InputMap action" % [file, step_id, glyph_action])
+		var complete_on: Variant = step.get("complete_on")
+		if not (complete_on is Dictionary) or (complete_on as Dictionary).is_empty():
+			errors.append("%s: steps.%s.complete_on: missing required field" % [file, step_id])
+			continue
+		var complete_dict: Dictionary = complete_on
+		var has_input: bool = complete_dict.has("input")
+		var has_event: bool = complete_dict.has("event")
+		if has_input == has_event:
+			errors.append("%s: steps.%s.complete_on: must have exactly one of input/event" % [file, step_id])
 
 ## Valid rumor `channels` keys (data_templates.md section 14 example: gossip/radio/social_media).
 const RUMOR_CHANNEL_IDS: PackedStringArray = ["gossip", "radio", "social_media"]

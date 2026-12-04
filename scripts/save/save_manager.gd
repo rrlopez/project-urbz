@@ -13,6 +13,12 @@ const SLOT_COUNT: int = 3
 ## docs/wiki/open-questions.md).
 const AUTOSAVE_SLOT: int = 100
 
+## Slot MainMenu's Continue/Load asked the gameplay scene to load once it
+## finishes loading, or -1 for none (Step 20: set before change_scene_to_file,
+## consumed by the gameplay scene's own _ready() — see godot-api-notes.md
+## 2026-12-04 for why this can't just be an `await` after the scene change).
+var pending_load_slot: int = -1
+
 func _ready() -> void:
 	get_node("/root/EventBus").day_changed.connect(_on_day_changed)
 
@@ -37,6 +43,7 @@ func _on_day_changed(_day_index: int) -> void:
 func save_slot(slot: int) -> bool:
 	var snapshot: Dictionary = _build_snapshot()
 	var data: Dictionary = SaveLogic.build(snapshot)
+	data["saved_at"] = Time.get_unix_time_from_system()
 	var path: String = SaveLogic.slot_path(slot)
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -87,6 +94,57 @@ func slot_info(slot: int) -> Dictionary:
 ## Returns whether slot has a save file on disk.
 func has_slot(slot: int) -> bool:
 	return FileAccess.file_exists(SaveLogic.slot_path(slot))
+
+## Public wrapper around _build_snapshot(), for callers outside the save
+## pipeline that need the full current-state Dictionary without writing it to
+## a slot (BugReport's F8 dump, Step 20 plan).
+func snapshot() -> Dictionary:
+	return _build_snapshot()
+
+## Returns the most recent save timestamp across every manual slot plus the
+## autosave slot ("" if none have ever been saved), by comparing each slot
+## file's `saved_at` (Unix time, stamped by save_slot). Used by MainMenu's
+## Continue button (Step 20 Decision 4: newest of autosave/manual by timestamp).
+func newest_slot() -> int:
+	var best_slot: int = -1
+	var best_time: float = -1.0
+	for slot in _all_slots():
+		var path: String = SaveLogic.slot_path(slot)
+		if not FileAccess.file_exists(path):
+			continue
+		var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+		var text: String = file.get_as_text()
+		file.close()
+		var parsed: Variant = JSON.parse_string(text)
+		if not (parsed is Dictionary):
+			continue
+		var saved_at: float = float((parsed as Dictionary).get("saved_at", 0.0))
+		if saved_at > best_time:
+			best_time = saved_at
+			best_slot = slot
+	return best_slot
+
+## Returns whether any manual slot or the autosave slot has a save file.
+func has_any_slot() -> bool:
+	for slot in _all_slots():
+		if has_slot(slot):
+			return true
+	return false
+
+## Every slot index MainMenu's Continue considers: manual slots 1..SLOT_COUNT
+## plus AUTOSAVE_SLOT.
+func _all_slots() -> Array:
+	var slots: Array = [AUTOSAVE_SLOT]
+	for slot in range(1, SLOT_COUNT + 1):
+		slots.append(slot)
+	return slots
+
+## Returns pending_load_slot and resets it to -1 (one-shot consume; the
+## gameplay scene's own _ready() calls this, Step 20).
+func consume_pending_load_slot() -> int:
+	var slot: int = pending_load_slot
+	pending_load_slot = -1
+	return slot
 
 ## Assembles the full save Dictionary: GameState's portion (GameState.to_save)
 ## plus clock/needs/player position and each tracked NPC's live location

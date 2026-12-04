@@ -745,9 +745,12 @@ Global trigger-and-effect rules (`/data/rules/world_rules.json`), evaluated dail
   "world_rules_fired": {},
   "life_events_fired": {},
   "vacancy_days": {},
-  "filled_vacancies": {}
+  "filled_vacancies": {},
+  "tutorial": { "completed_steps": [] }
 }
 ```
+
+`tutorial.completed_steps` (added Step 20, section 19): Array of completed tutorial step ids, so a reload/Continue doesn't re-show a finished prompt.
 
 `player.name`/`player.trait`/`player.pesos` and `player.needs`' `season` field are not written yet: no GameState field backs them (docs/wiki/open-questions.md). `npcs.<id>.location` is write-only (the NPC's live resolved block when the save was written); on load it is always recomputed by NpcDirector/ScheduleResolver, never restored from the file. `flags` is written as an array of the true-valued flag ids; on load it is rebuilt into a dict with each id set to `true`.
 
@@ -1234,3 +1237,25 @@ Not yet written by SaveManager (scripts/save/save_manager.gd, Step 19): no GameS
 - **Web-routing validator:** warn if a quest goal is reachable only by one skill or stat, or has no no-requirement route.
 - **Debug panel:** set stats and skill levels, add XP and see the XP breakdown, force job promotion or firing, show a check's score and chance before rolling.
 - **Telemetry (local):** log which stats and skills players use to cross quest webs, so you can balance later.
+
+## 19. Tutorial Steps (`/data/tutorial/tutorial_steps.json`) — added Step 20
+
+A single file, `{ "steps": [ ... ] }`, listing the in-world tutorial prompts shown in order (movement, interaction, needs, Kuwaderno, routines). Each step:
+
+```json
+{
+  "id": "move",
+  "text_key": "tutorial.move",
+  "glyph_action": "move_up",
+  "complete_on": { "input": true }
+}
+```
+
+- `id` (string, required, unique, snake_case): referred to by the save shape's `tutorial.completed_steps`.
+- `text_key` (string, required): must resolve in `/data/text/en.json`.
+- `glyph_action` (string, optional): an InputMap action name, shown as a glyph next to the prompt (reuses the Step 3 text-glyph approach, no icon table). Empty/absent means no glyph.
+- `complete_on` (object, required): exactly one of:
+  - `{ "input": true }` — completes the first time ANY movement input action (`move_up`/`move_down`/`move_left`/`move_right`) is pressed.
+  - `{ "event": "<EventBus signal name>" }` — completes the first time that EventBus signal fires at all (any arguments), e.g. `interact_target_changed`, `need_changed`, `kuwaderno_opened`, `npc_block_changed`.
+
+Steps are shown one at a time, in file order, skipping any whose `id` is already in the save's `tutorial.completed_steps` (so a reload/Continue never re-shows a finished step). Persisted in the save shape (section 15) as `tutorial: { "completed_steps": ["move", "interact"] }`.

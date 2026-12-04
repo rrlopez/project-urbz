@@ -27,6 +27,22 @@ func _ready() -> void:
 	get_node("/root/EventBus").fast_travel_requested.connect(_on_debug_teleport_requested)
 	await _bake_navigation()
 	get_node("/root/NpcDirector").spawn_district(_npcs, "tabing_ilog")
+	_consume_main_menu_handoff()
+
+## Resolves whatever MainMenu asked for before swapping to this scene (Step
+## 20): a pending save slot to load (SaveManager.pending_load_slot, Continue/
+## Load) takes priority over a plain new-game start (GameState.is_new_game,
+## New Game), since both can't be true at once, but only one needs handling.
+## Both are one-shot transient fields, not part of the save shape, read here
+## rather than via a cross-scene `await` (godot-api-notes.md 2026-12-04).
+func _consume_main_menu_handoff() -> void:
+	var save_manager: Node = get_node("/root/SaveManager")
+	var pending_slot: int = save_manager.consume_pending_load_slot()
+	if pending_slot >= 0:
+		save_manager.load_slot(pending_slot)
+		return
+	if get_node("/root/GameState").consume_new_game_flag():
+		get_node("/root/EventBus").game_started_new.emit()
 
 ## Bakes the NavigationRegion3D's navmesh one frame after _ready (a freshly
 ## added NavigationRegion3D must be in the tree for a full frame before its

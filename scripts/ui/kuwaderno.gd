@@ -65,11 +65,14 @@ func _toggle() -> void:
 	else:
 		_open()
 
-## Opens the panel (no-op while a dialogue is open): locks player input, pauses
-## GameClock (remembering its prior state), rebuilds every tab, and emits
-## EventBus.kuwaderno_opened.
+## Opens the panel (no-op while a dialogue is open, or until the intro's
+## discovery beat sets the "kuwaderno_found" flag gate, Step 20 Decision):
+## locks player input, pauses GameClock (remembering its prior state),
+## rebuilds every tab, and emits EventBus.kuwaderno_opened.
 func _open() -> void:
 	if bool(get_node("/root/DialogueRunner").get("is_open")):
+		return
+	if not get_node("/root/GameState").has_flag("kuwaderno_found"):
 		return
 	_is_open = true
 	visible = true

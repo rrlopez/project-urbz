@@ -1,0 +1,10 @@
+{
+  "id": "tutorial_steps",
+  "steps": [
+    { "id": "move", "text_key": "tutorial.move", "glyph_action": "move_up", "complete_on": { "input": true } },
+    { "id": "interact", "text_key": "tutorial.interact", "glyph_action": "interact", "complete_on": { "event": "interact_target_changed" } },
+    { "id": "needs", "text_key": "tutorial.needs", "glyph_action": "", "complete_on": { "event": "need_changed" } },
+    { "id": "kuwaderno", "text_key": "tutorial.kuwaderno", "glyph_action": "notebook", "complete_on": { "event": "kuwaderno_opened" } },
+    { "id": "routines", "text_key": "tutorial.routines", "glyph_action": "", "complete_on": { "event": "npc_block_changed" } }
+  ]
+}

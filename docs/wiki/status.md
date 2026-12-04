@@ -1,43 +1,45 @@
 # Status
 
 ## Current step
-Prompt sequence Step 19 done (save and load).
+Prompt sequence Step 20 done (vertical slice polish and playtest pass) — this
+was the last prompt in docs/design/UGNAYAN_prompt_sequence.md.
 
 ## Last completed
-Step 19: save and load. `SaveLogic` (pure: `build`/`migrate`/`slot_path`) +
-`SaveManager` autoload write/read `user://save_slot_<n>.json` as JSON (3
-manual slots via `SaveManager.slot_count()`, plus a dedicated `AUTOSAVE_SLOT`
-separate from and not counted among them, written on every `EventBus.day_changed`).
-`GameState.to_save()`/`from_save(d)` cover the full section 15 shape plus the
-extra bookkeeping keys added to data_templates.md section 15 this step (`rng`,
-`unlocked_services`, `events_fired`, `quest_progress`, `side_quest_ripples_fired`,
-`npc_extra` until_flag/return_effects/home_override, `world_rules_fired`,
-`life_events_fired`, `vacancy_days`, `filled_vacancies`, next debt number),
-re-casting every JSON-float-turned-int field with `int()`. `GameClock.set_total_minutes`
-and `Needs.set_values` restore derived state without replaying
-minute_changed/hour_changed/day_changed. `SaveManager` also saves/restores
-player needs/inventory/trust/influence/position and the clock's
-day/time/season/day_type/total_minutes/forced_day_type; `npcs.<id>.location`
-is write-only from `NpcDirector.get_npc_location`, never restored (NpcDirector's
-new `EventBus.game_loaded` handler despawns and respawns every active NPC
-fresh, snapping each into its freshly-resolved schedule block instead).
-`SaveMenu` (focus-navigable, opens on `pause`/closes on `cancel`, pauses the
-clock while open) has one Save/Load row per manual slot; F1 panel gained
-optional Save/Load Slot 1 buttons. `player.name`/`trait`/`pesos` and section
-18.9's stats/skills/jobs fields are still not written (no GameState fields
-exist for them). `bash tools/check_all.sh` passes (567/567, up from 552/552).
+Step 20: vertical slice polish and playtest pass. `run/main_scene` is now
+`scenes/ui/main_menu.tscn` (New Game/Continue/Load/Quit; `MainMenu` resets
+GameState/GameClock/Needs and marks `GameState.is_new_game` before
+`change_scene_to_file`, since cross-scene `await` after that call is unsafe —
+see godot-api-notes.md 2026-12-04; the gameplay scene's own `_ready()`
+consumes `is_new_game`/`SaveManager.pending_load_slot` instead). In-gameplay
+`pause` now opens a new `PauseMenu` (Resume/Save-Load/Main Menu/Quit);
+`SaveMenu` no longer self-opens on `pause` (exposes public `open()`/`close()`
+and an `in_game` export so MainMenu's Load button can reuse its rows without
+a Save option). `IntroDirector` (new scene node) plays a new, minimal
+`data/dialogue/intro_arrival.json` on `EventBus.game_started_new`, reusing
+Lola Pacing's existing first-debt effects and adding a `kuwaderno_found` flag
+that now gates `KuwadernoPanel._open()`. `TutorialDirector` + `TutorialLogic`
+walk a new `data/tutorial/tutorial_steps.json` (new data_templates.md section
+19 + section 15 `tutorial.completed_steps` save key) showing one
+`TutorialPrompt` at a time for move/interact/needs/Kuwaderno/routines,
+advancing on movement input or the first matching EventBus signal (generic
+per-arity dispatch, same pattern as the new `EventLog` autoload). New debug/
+playtest tooling: `EventLog` (ring buffer of the last 50 EventBus emissions),
+`BugReport` (F8 -> `user://bug_report_<unix_time>.txt`, full
+`SaveManager.snapshot()` + last 50 events), `RouteLog` (appends
+`user://route_log.jsonl` on every quest_node route start/completion). New
+docs: `docs/wiki/known-issues.md` (consolidated checklist) and
+`docs/playtest-script.md`. `bash tools/check_all.sh` passes (606/606, up
+from 567/567 at the end of Step 19).
 
 ## Next
-Continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md
-(Prompt 20, if any, or the next unimplemented item).
+The prompt sequence (docs/design/UGNAYAN_prompt_sequence.md) is complete
+through Prompt 20. Further work is playtesting/tuning the placeholders listed
+in docs/wiki/known-issues.md, or a new prompt sequence for Act 2+ once the
+user specifies one.
 
 ## Known issues
-- `NpcDirector._on_game_loaded` respawns every active NPC regardless of district (no filter like `spawn_district` has); harmless with only one district, fix before district 2 ships. See open-questions.md.
-- Kuwaderno's Debts/Promises/People tabs render rows as plain non-focusable Labels; fix before any step adds per-row interaction. See open-questions.md.
-- `avoid_public_blocks` trait modifier is not wired into schedule resolution (no "public" block field yet); `go_to`/`use_object` quest objectives have no real in-game trigger/target; warn or test-drive directly, never crash.
-- New migrant-family NPCs and Manong Ben are minimal placeholders (no full characterization/dialogue depth yet); flagged for a stereotype review once they get real content. See open-questions.md.
-- Crowd-density visual variant and a "neutral" between-thresholds drain state are undecided; current scene variants only cover the four worked threshold examples. See open-questions.md.
-- Rumor `truth` enum and `can_be_corrected_by` have no real in-game trigger beyond the debug button yet; `reach` is a single global 0..1 value, not per-location. See open-questions.md.
+See docs/wiki/known-issues.md (consolidated from this section plus every
+still-unchecked docs/wiki/open-questions.md item, Step 20).
 
 ## Blocked
 None.

@@ -303,5 +303,26 @@
   "save.load_button": "Load",
   "save.close_button": "Close",
   "save.empty_slot": "Slot %d: (empty)",
-  "save.slot_info": "Slot %d: Day %d, %s"
+  "save.slot_info": "Slot %d: Day %d, %s",
+
+  "pause.resume_button": "Resume",
+  "pause.save_load_button": "Save / Load",
+  "pause.main_menu_button": "Main Menu",
+  "pause.quit_button": "Quit",
+
+  "main_menu.title": "UGNAYAN",
+  "main_menu.new_game_button": "New Game",
+  "main_menu.continue_button": "Continue",
+  "main_menu.load_button": "Load",
+  "main_menu.quit_button": "Quit",
+
+  "intro.arrival.narration": "The bus pulls away in a cloud of dust, and just like that, you're the newest resident of Santa Luningning.",
+  "intro.kuwaderno_found": "Tucked in your bag, under the clothes you packed in a hurry, is a battered notebook -- your Kuwaderno. Someone, somewhere, is going to expect you to keep good notes.",
+  "lola.intro.arrival_offer": "Bagong salta ka, ano? Walang maiwan dito nang walang trabaho -- tulungan mo akong ayusin ito, bata.",
+
+  "tutorial.move": "Use the move controls to walk around Tabing-Ilog.",
+  "tutorial.interact": "Press interact near something glowing to look closer or use it.",
+  "tutorial.needs": "Watch your six needs in the top-left corner -- they drop over time.",
+  "tutorial.kuwaderno": "Open your Kuwaderno to see debts, promises, clues and more.",
+  "tutorial.routines": "Everyone in town keeps a daily routine -- come back at different hours to catch them."
 }

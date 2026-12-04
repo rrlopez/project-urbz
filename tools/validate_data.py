@@ -22,6 +22,7 @@ CITY_STATE_DIR = DATA_DIR / "city_state"
 DEBUG_DIR = DATA_DIR / "debug"
 RUMORS_DIR = DATA_DIR / "rumors"
 EVENTS_DIR = DATA_DIR / "events"
+TUTORIAL_DIR = DATA_DIR / "tutorial"
 TEXT_EN_PATH = DATA_DIR / "text" / "en.json"
 # Valid rumor `channels` keys (data_templates.md section 14 example: gossip/radio/social_media).
 RUMOR_CHANNEL_IDS = {"gossip", "radio", "social_media"}
@@ -1436,6 +1437,47 @@ def validate_vacancies(path: Path, payload: object, npc_ids: set[str]) -> list[s
     return errors
 
 
+def validate_tutorial(path: Path, payload: object, text_keys: set[str]) -> list[str]:
+    """Checks data/tutorial/tutorial_steps.json (data_templates.md section 19):
+    `steps` a non-empty list of unique snake_case `id`s, `text_key` present in
+    data/text/en.json, `complete_on` exactly one of {"input": true}/{"event": name}."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    steps = payload.get("steps")
+    if not isinstance(steps, list) or len(steps) == 0:
+        errors.append(f"{path}: missing or empty required field 'steps'")
+        return errors
+    seen_ids: set[str] = set()
+    for step in steps:
+        if not isinstance(step, dict):
+            errors.append(f"{path}: steps entry must be an object")
+            continue
+        step_id = step.get("id")
+        if not step_id or not SNAKE_CASE_RE.match(step_id):
+            errors.append(f"{path}: steps id '{step_id}' is missing or not snake_case")
+            step_id = step_id or ""
+        elif step_id in seen_ids:
+            errors.append(f"{path}: steps duplicate step id '{step_id}'")
+        else:
+            seen_ids.add(step_id)
+        text_key = step.get("text_key")
+        if not text_key:
+            errors.append(f"{path}: steps.{step_id}.text_key missing required field")
+        elif text_keys and text_key not in text_keys:
+            errors.append(f"{path}: steps.{step_id}.text_key '{text_key}' not found in {TEXT_EN_PATH}")
+        complete_on = step.get("complete_on")
+        if not isinstance(complete_on, dict) or len(complete_on) == 0:
+            errors.append(f"{path}: steps.{step_id}.complete_on missing required field")
+            continue
+        has_input = "input" in complete_on
+        has_event = "event" in complete_on
+        if has_input == has_event:
+            errors.append(f"{path}: steps.{step_id}.complete_on must have exactly one of input/event")
+    return errors
+
+
 def validate_city_state(path: Path, payload: object) -> list[str]:
     """Checks data/city_state/city_state.json (data_templates.md section 12,
     systems/city-state.md): `vars` has exactly the six known city variable
@@ -1638,6 +1680,8 @@ def main() -> int:
             errors.extend(validate_city_state(path, payload))
         if path.parent == DEBUG_DIR and path.name == "city_demos.json":
             errors.extend(validate_city_demos(path, payload, text_keys))
+        if path.parent == TUTORIAL_DIR and path.name == "tutorial_steps.json":
+            errors.extend(validate_tutorial(path, payload, text_keys))
         if path.parent == ITEMS_DIR:
             errors.extend(validate_item(path, payload, text_keys, need_ids))
         if path.parent == LOCATIONS_DIR:

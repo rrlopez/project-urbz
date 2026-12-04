@@ -2,9 +2,22 @@ class_name SaveMenu
 extends CanvasLayer
 ## Focus-navigable save/load menu: one row per manual save slot
 ## (SaveManager.slot_count(), separate from SaveManager.AUTOSAVE_SLOT) with
-## Save/Load buttons, plus a Close button. Opens on "pause", closes on
-## "cancel" or Close (consumed so it doesn't also toggle the debug panel).
-## Pauses GameClock while open so the world doesn't keep advancing behind it.
+## Save/Load buttons, plus a Close button. Does NOT open itself on "pause"
+## (Step 20: PauseMenu owns that action now and calls open() from its own
+## Save/Load button); closes itself on "cancel" or Close (consumed so it
+## doesn't also toggle the debug panel). Pauses GameClock while open so the
+## world doesn't keep advancing behind it. When used from MainMenu (no live
+## game to save/pause yet), set `in_game = false` before _ready() runs:
+## Save buttons are hidden and Load emits `load_slot_requested(slot)` instead
+## of calling SaveManager.load_slot directly (MainMenu needs to swap to the
+## gameplay scene first, godot-api-notes.md 2026-12-04).
+
+## False when this menu is reused from MainMenu rather than in a live game.
+@export var in_game: bool = true
+
+## Emitted instead of calling SaveManager.load_slot directly when `in_game`
+## is false (MainMenu reads this to load after swapping to the gameplay scene).
+signal load_slot_requested(slot: int)
 
 @onready var _rows: VBoxContainer = $Panel/VBoxContainer
 @onready var _close_button: Button = $Panel/CloseButton
@@ -16,32 +29,37 @@ func _ready() -> void:
 	visible = false
 	_close_button.text = ObjectLoader.get_text("save.close_button")
 	_build_rows()
-	_close_button.pressed.connect(_close)
+	_close_button.pressed.connect(close)
+	if not in_game:
+		for row in _rows.get_children():
+			(row.get_node("SaveButton") as Button).visible = false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible and event.is_action_pressed("pause"):
-		_open()
-		get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed("cancel"):
-		_close()
+	if visible and event.is_action_pressed("cancel"):
+		close()
 		get_viewport().set_input_as_handled()
 
 ## Opens the menu, refreshes every slot's summary label, pauses the clock,
-## and focuses the first row's Save button.
-func _open() -> void:
+## and focuses the first row's Save button. Public: called by PauseMenu's
+## Save/Load button (Step 20).
+func open() -> void:
 	_refresh_labels()
 	visible = true
-	var clock: Node = get_node("/root/GameClock")
-	_was_clock_paused = bool(clock.paused)
-	clock.paused = true
+	if in_game:
+		var clock: Node = get_node("/root/GameClock")
+		_was_clock_paused = bool(clock.paused)
+		clock.paused = true
 	if _rows.get_child_count() > 0:
 		var first_row: HBoxContainer = _rows.get_child(0) as HBoxContainer
-		(first_row.get_node("SaveButton") as Button).grab_focus()
+		var focus_target: String = "SaveButton" if in_game else "LoadButton"
+		(first_row.get_node(focus_target) as Button).grab_focus()
 
-## Closes the menu and restores GameClock's pause state to what it was before opening.
-func _close() -> void:
+## Closes the menu and restores GameClock's pause state to what it was before
+## opening (skipped when `in_game` is false: no live game clock to touch).
+func close() -> void:
 	visible = false
-	get_node("/root/GameClock").paused = _was_clock_paused
+	if in_game:
+		get_node("/root/GameClock").paused = _was_clock_paused
 
 ## Builds one row per manual save slot (Label + Save + Load buttons) and
 ## chains their focus order, ending with the Close button.
@@ -89,8 +107,11 @@ func _on_save_pressed(slot: int) -> void:
 	_refresh_labels()
 
 func _on_load_pressed(slot: int) -> void:
-	get_node("/root/SaveManager").load_slot(slot)
-	_close()
+	if in_game:
+		get_node("/root/SaveManager").load_slot(slot)
+		close()
+	else:
+		load_slot_requested.emit(slot)
 
 ## Rewrites every row's SlotLabel from SaveManager.slot_info (empty-slot
 ## wording if that slot has never been saved to).

@@ -111,6 +111,16 @@ var unlocked_services: Array = []
 ## 13) already played via `EventRunner.play_event`, so one can never fire
 ## twice. Not yet part of the section 15 save shape — see docs/wiki/open-questions.md.
 var events_fired: Array[String] = []
+## Ids of tutorial steps (data/tutorial/tutorial_steps.json) already completed
+## (data_templates.md section 19/15 `tutorial.completed_steps`, added Step
+## 20), so a reload/Continue never re-shows a finished prompt.
+var completed_tutorial_steps: Array[String] = []
+## Transient (not part of to_save/from_save): set by MainMenu's New Game
+## button right before change_scene_to_file, consumed by the gameplay scene's
+## own _ready() to fire EventBus.game_started_new once it's actually loaded
+## (Step 20; see godot-api-notes.md 2026-12-04 for why this isn't just an
+## `await` after the scene change).
+var is_new_game: bool = false
 
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
@@ -486,6 +496,16 @@ func unlock_service(service_id: String) -> void:
 func is_service_unlocked(service_id: String) -> bool:
 	return unlocked_services.has(service_id)
 
+## Marks tutorial step_id completed (idempotent); TutorialDirector calls this
+## when a step's `complete_on` condition fires.
+func complete_tutorial_step(step_id: String) -> void:
+	if not completed_tutorial_steps.has(step_id):
+		completed_tutorial_steps.append(step_id)
+
+## Returns whether tutorial step_id has already been completed.
+func is_tutorial_step_completed(step_id: String) -> bool:
+	return completed_tutorial_steps.has(step_id)
+
 ## Returns a deterministic, reproducible float in [0,1): seeds a fresh
 ## RandomNumberGenerator from hash([rng_seed, roll_counter]), then advances
 ## roll_counter so the next call yields a different value with the same seed.
@@ -575,6 +595,7 @@ func to_save() -> Dictionary:
 		"life_events_fired": life_events_fired.duplicate(true),
 		"vacancy_days": vacancy_days.duplicate(true),
 		"filled_vacancies": filled_vacancies.duplicate(true),
+		"tutorial": {"completed_steps": completed_tutorial_steps.duplicate()},
 	}
 
 ## Restores this autoload's fields from a save Dictionary built by to_save
@@ -644,6 +665,9 @@ func from_save(d: Dictionary) -> void:
 	life_events_fired = (d.get("life_events_fired", {}) as Dictionary).duplicate(true)
 	vacancy_days = _int_dict(d.get("vacancy_days", {}))
 	filled_vacancies = (d.get("filled_vacancies", {}) as Dictionary).duplicate(true)
+	completed_tutorial_steps = []
+	for step_id_variant in (d.get("tutorial", {}) as Dictionary).get("completed_steps", []):
+		completed_tutorial_steps.append(String(step_id_variant))
 
 ## Returns a copy of d with every value cast to int (JSON round-trip helper).
 func _int_dict(d: Dictionary) -> Dictionary:
@@ -741,6 +765,13 @@ func _cast_ripples_fired(d: Dictionary) -> Dictionary:
 		result[String(key_variant)] = ints
 	return result
 
+## Returns is_new_game and resets it to false (one-shot consume; the gameplay
+## scene's own _ready() calls this, Step 20).
+func consume_new_game_flag() -> bool:
+	var value: bool = is_new_game
+	is_new_game = false
+	return value
+
 ## Resets all runtime state to defaults (used by tests and new-game start).
 func reset() -> void:
 	flags = {}
@@ -772,6 +803,7 @@ func reset() -> void:
 	rumors = []
 	unlocked_services = []
 	events_fired = []
+	completed_tutorial_steps = []
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1

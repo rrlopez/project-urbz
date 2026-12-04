@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/characters/player_placeholder.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/objects/follow_camera.tscn" id="2_camera"]
@@ -20,6 +20,9 @@
 [ext_resource type="Script" path="res://scripts/world/city_variant_node.gd" id="18_city_variant"]
 [ext_resource type="PackedScene" path="res://scenes/ui/city_status_hud.tscn" id="19_city_status_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_menu.tscn" id="20_save_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="21_pause_menu"]
+[ext_resource type="Script" path="res://scripts/tutorial/intro_director.gd" id="22_intro_director"]
+[ext_resource type="Script" path="res://scripts/tutorial/tutorial_director.gd" id="23_tutorial_director"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -303,6 +306,15 @@ light_path = NodePath("../DirectionalLight3D")
 [node name="Kuwaderno" parent="." instance=ExtResource("17_kuwaderno")]
 
 [node name="SaveMenu" parent="." instance=ExtResource("20_save_menu")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("21_pause_menu")]
+save_menu_path = NodePath("../SaveMenu")
+
+[node name="IntroDirector" type="Node" parent="."]
+script = ExtResource("22_intro_director")
+
+[node name="TutorialDirector" type="Node" parent="."]
+script = ExtResource("23_tutorial_director")
 
 [node name="Locations" type="Node3D" parent="."]
 

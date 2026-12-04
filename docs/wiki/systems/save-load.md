@@ -20,13 +20,15 @@ Save data shape at data-templates section 15:
   "spawned_npcs": [], "kuwaderno": {}, "timers": [], "rumors": [],
   "rng": { "seed": 1, "roll_counter": 0 },
   "unlocked_services": [], "events_fired": [], "side_quest_ripples_fired": {},
-  "world_rules_fired": {}, "life_events_fired": {}, "vacancy_days": {}, "filled_vacancies": {}
+  "world_rules_fired": {}, "life_events_fired": {}, "vacancy_days": {}, "filled_vacancies": {},
+  "tutorial": { "completed_steps": [] }
 }
 ```
 Stats/skills/jobs additions, section 18.9: `stats`, `growth_points`, `skills`, `perks`, `titles`, `jobs`, `check_log` — not yet written (no GameState fields exist for them yet; see open-questions.md).
+`tutorial.completed_steps` (section 19, added Step 20): completed tutorial-step ids, so a reload/Continue doesn't re-show a finished prompt.
 
 ## Rules and numbers
-- Save includes (section 15, prompt sequence Step 19): clock, player (needs, inventory, trust, influence, position), factions, city, flags, quests + quest_progress, NPC states/traits/memories/active_overrides + npc_extra (until_flag/return_effects/home_override), spawned_npcs, Kuwaderno, timers, rumors, rng, unlocked_services, events_fired, side_quest_ripples_fired, world_rules_fired, life_events_fired, vacancy_days, filled_vacancies.
+- Save includes (section 15, prompt sequence Step 19): clock, player (needs, inventory, trust, influence, position), factions, city, flags, quests + quest_progress, NPC states/traits/memories/active_overrides + npc_extra (until_flag/return_effects/home_override), spawned_npcs, Kuwaderno, timers, rumors, rng, unlocked_services, events_fired, side_quest_ripples_fired, world_rules_fired, life_events_fired, vacancy_days, filled_vacancies, tutorial.completed_steps (Step 20).
 - `player.name`/`player.trait`/`player.pesos` and a `season` save field are not written: no GameState field backs them yet (docs/wiki/open-questions.md).
 - `npcs.<id>.location` is write-only (NpcDirector's live resolved block at save time); on load it is always recomputed by NpcDirector/ScheduleResolver, never restored from the file.
 - `flags` is written as an array of the true-valued flag ids; on load it is rebuilt into a dict with each id set to `true`.

@@ -74,6 +74,12 @@ func _on_need_delta_requested(need_id: String, amount: float) -> void:
 	var new_values: Dictionary = NeedsMath.apply_delta(values, need_id, amount)
 	_apply_new_values(new_values)
 
+## Resets every need back to its data/rules/needs.json `start` value (MainMenu's
+## New Game, Step 20). Does not emit need_changed/need_critical_changed (a
+## fresh scene's HUD reads the reset values directly on its own _ready).
+func reset() -> void:
+	_load_defs()
+
 ## Restores need values from a save (SaveManager.load_slot, Step 19), casting
 ## every value to float (JSON turns ints into floats and back is a no-op) and
 ## reusing _apply_new_values so need_changed/need_critical_changed still fire
