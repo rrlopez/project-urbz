@@ -142,6 +142,13 @@ func test_quest_key_reflects_set_quest_state() -> void:
 	_state.set_quest_state("demo_quest_xyz", "active")
 	assert_true(_evaluator.evaluate({"quest": {"id": "demo_quest_xyz", "state": "active"}}))
 
+func test_npc_relationship_gte_and_lte() -> void:
+	assert_eq(_state.get_relationship("jun_jun_pacheco"), 0)
+	assert_true(_evaluator.evaluate({"npc_relationship": {"npc": "jun_jun_pacheco", "gte": 0}}))
+	_state.add_relationship("jun_jun_pacheco", 15)
+	assert_true(_evaluator.evaluate({"npc_relationship": {"npc": "jun_jun_pacheco", "gte": 10}}))
+	assert_false(_evaluator.evaluate({"npc_relationship": {"npc": "jun_jun_pacheco", "lte": 10}}))
+
 func test_memory_key() -> void:
 	assert_false(_evaluator.evaluate({"memory": {"npc": "lola_pacing", "tag": "helped_store"}}))
 	_state.add_memory("lola_pacing", "helped_store")

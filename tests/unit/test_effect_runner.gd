@@ -77,11 +77,9 @@ func test_add_memory_effect_defaults_weight_and_public() -> void:
 
 func test_stub_keys_run_without_error() -> void:
 	var stub_effects: Array = [
-		{"relationship_delta": {"npc": "lola_pacing", "amount": 10}},
 		{"set_npc_state": {"npc": "kapitan_gar", "state": "hidden"}},
 		{"move_npc_home": {"npc": "lola_pacing", "location": "resettlement_site_north"}},
 		{"spawn_npc": "new_vendor_a"},
-		{"add_schedule_override": {"npc": "lola_pacing", "override_id": "late_night_open"}},
 		{"start_rumor": "rumor_gar_took_money"},
 		{"play_event": "barangay_meeting"},
 		{"unlock_district": "palengke_row"},
@@ -105,6 +103,26 @@ func test_stub_keys_run_without_error() -> void:
 func test_start_quest_effect_transitions_locked_to_active() -> void:
 	_runner.run_one({"start_quest": "demo_quest_xyz"})
 	assert_eq(_state.get_quest_state("demo_quest_xyz"), "active")
+
+func test_relationship_delta_effect_is_live() -> void:
+	_runner.run_one({"relationship_delta": {"npc": "lola_pacing", "amount": 10}})
+	assert_eq(_state.get_relationship("lola_pacing"), 10)
+	_runner.run_one({"relationship_delta": {"npc": "lola_pacing", "amount": -3}})
+	assert_eq(_state.get_relationship("lola_pacing"), 7)
+
+func test_add_schedule_override_effect_is_live_for_a_real_override() -> void:
+	get_node("/root/DataRegistry").load_all()
+	_runner.run_one({"add_schedule_override": {"npc": "tonyo_bully", "override_id": "plays_at_court"}})
+	assert_true((_state.active_schedule_overrides.get("tonyo_bully", []) as Array).has("plays_at_court"))
+
+func test_add_schedule_override_effect_warns_on_unknown_npc_and_does_not_crash() -> void:
+	_runner.run_one({"add_schedule_override": {"npc": "no_such_npc", "override_id": "whatever"}})
+	assert_false(_state.active_schedule_overrides.has("no_such_npc"))
+
+func test_add_schedule_override_effect_warns_on_unknown_override_id_and_does_not_crash() -> void:
+	get_node("/root/DataRegistry").load_all()
+	_runner.run_one({"add_schedule_override": {"npc": "lola_pacing", "override_id": "not_a_real_override"}})
+	assert_false((_state.active_schedule_overrides.get("lola_pacing", []) as Array).has("not_a_real_override"))
 
 func test_start_quest_effect_noop_when_already_active() -> void:
 	_runner.run_one({"start_quest": "demo_quest_xyz"})

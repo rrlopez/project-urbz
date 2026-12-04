@@ -14,7 +14,16 @@
       "choices": [
         { "text_key": "pc.ask_route", "effects": [ { "set_flag": "met_jun_jun_pacheco" }, { "add_clue": "stamp_clerk_rumor" } ], "end": true },
         { "text_key": "pc.offer_tip", "effects": [ { "relationship_delta": { "npc": "jun_jun_pacheco", "amount": 5 } } ], "end": true },
+        { "text_key": "pc.ask_about_court", "requires": { "quest": { "id": "bullying_court", "state": "available" } }, "next": "bullying_offer" },
+        { "text_key": "pc.organize_older_kids", "requires": { "all": [ { "quest": { "id": "bullying_court", "state": "active" } }, { "faction": { "id": "residents", "gte": 10 } } ] }, "choice_id": "bullying_court:organize_older_kids", "end": true },
         { "text_key": "pc.leave", "end": true }
+      ]
+    },
+    "bullying_offer": {
+      "text_key": "junjun.court.offer",
+      "choices": [
+        { "text_key": "pc.accept_help_tonyo", "effects": [ { "start_quest": "bullying_court" } ], "end": true },
+        { "text_key": "pc.decline_help_tonyo", "end": true }
       ]
     }
   }

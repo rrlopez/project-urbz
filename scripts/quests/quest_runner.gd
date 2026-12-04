@@ -22,6 +22,7 @@ func _ready() -> void:
 	event_bus.trust_changed.connect(_on_recheck_signal)
 	event_bus.influence_changed.connect(_on_recheck_signal)
 	event_bus.faction_changed.connect(_on_recheck_signal)
+	event_bus.relationship_changed.connect(_on_recheck_signal)
 	event_bus.npc_talk_requested.connect(_on_talk_to)
 	event_bus.action_finished.connect(_on_action_finished)
 	event_bus.quest_choice_made.connect(_on_choice_made)
@@ -66,21 +67,118 @@ func force_state(id: String, state: String) -> void:
 			_process_unlocks(node)
 			_check_web_completion(id)
 
-## Re-evaluates every loaded quest/web's `requires` and promotes locked ->
-## available where it now passes (data_templates.md section 16.5: locked ->
-## available transition). Called on data load and on any condition-relevant
-## GameState signal.
+## Re-evaluates every loaded quest/web/side_quest's gating condition
+## (`requires` for quest_node/web, `available_when` for side_quest) and
+## promotes locked -> available where it now passes (data_templates.md
+## section 16.5: locked -> available transition). Also re-checks every
+## side_quest's `fail_state` and `ripple` entries (data_templates.md section
+## 6). Called on data load and on any condition-relevant GameState signal.
 func recheck_all() -> void:
 	var registry: Node = get_node("/root/DataRegistry")
 	var state_node: Node = get_node("/root/GameState")
 	var evaluator: Node = get_node("/root/ConditionEvaluator")
 	for id_variant in registry.get_ids("quests"):
 		var id: String = String(id_variant)
-		if state_node.get_quest_state(id) != "locked":
-			continue
 		var data: Dictionary = registry.get_entry("quests", id)
-		if evaluator.evaluate(data.get("requires")):
+		if String(data.get("type", "")) == "side_quest":
+			continue
+		if state_node.get_quest_state(id) == "locked" and evaluator.evaluate(data.get("requires")):
 			state_node.set_quest_state(id, "available")
+	_recheck_side_quests()
+
+## Re-evaluates every loaded side_quest's `available_when` (promoting locked ->
+## available, data_templates.md section 16.5) and its `fail_state`/`ripple`
+## entries. Kept separate from the quest_node/web `requires` promotion above
+## so that re-running it (e.g. right after a node completes) never re-opens a
+## web sibling a prior `_check_web_completion` deliberately locked back down.
+func _recheck_side_quests() -> void:
+	var registry: Node = get_node("/root/DataRegistry")
+	var state_node: Node = get_node("/root/GameState")
+	var evaluator: Node = get_node("/root/ConditionEvaluator")
+	for id_variant in registry.get_ids("quests"):
+		var id: String = String(id_variant)
+		var data: Dictionary = registry.get_entry("quests", id)
+		if String(data.get("type", "")) != "side_quest":
+			continue
+		if state_node.get_quest_state(id) == "locked" and evaluator.evaluate(data.get("available_when")):
+			state_node.set_quest_state(id, "available")
+		_process_side_quest(id, data)
+
+## Re-checks one side_quest's `fail_state` (while active/done) and fires any
+## newly-matching `ripple[]` entries (data_templates.md section 6).
+func _process_side_quest(id: String, data: Dictionary) -> void:
+	var state_node: Node = get_node("/root/GameState")
+	var state: String = state_node.get_quest_state(id)
+	if state == "active" or state == "done":
+		_check_side_quest_fail(id, data)
+	_fire_side_quest_ripples(id, data)
+
+## If `data.fail_state.when` passes, forces id to "failed" and starts
+## `followup_quest` (if it's a known quests entry; otherwise warns and skips,
+## Decision 2, docs/wiki/plans/step-14.md).
+func _check_side_quest_fail(id: String, data: Dictionary) -> void:
+	var fail_state: Dictionary = data.get("fail_state", {})
+	if fail_state.is_empty():
+		return
+	if not get_node("/root/ConditionEvaluator").evaluate(fail_state.get("when")):
+		return
+	force_state(id, "failed")
+	var followup_id: String = String(fail_state.get("followup_quest", ""))
+	if followup_id.is_empty():
+		return
+	if get_node("/root/DataRegistry").has_entry("quests", followup_id):
+		start_quest(followup_id)
+	else:
+		push_warning("[QuestRunner] side_quest '%s' fail_state.followup_quest '%s' not found" % [id, followup_id])
+
+## Runs the effects of every `ripple[]` entry of id whose `when` now passes and
+## has not already fired (GameState.side_quest_ripples_fired, tracked by index).
+func _fire_side_quest_ripples(id: String, data: Dictionary) -> void:
+	var state_node: Node = get_node("/root/GameState")
+	var ripples: Array = data.get("ripple", [])
+	if ripples.is_empty():
+		return
+	var fired: Array = state_node.side_quest_ripples_fired.get(id, [])
+	var matcher: Callable = Callable(get_node("/root/ConditionEvaluator"), "evaluate")
+	var effect_runner: Node = get_node("/root/EffectRunner")
+	for index in SideQuestLogic.pending_ripples(ripples, fired, matcher):
+		effect_runner.run((ripples[index] as Dictionary).get("effects", []))
+		fired.append(index)
+	state_node.side_quest_ripples_fired[id] = fired
+
+## Picks `solution_id` for the active side_quest `quest_id` (quest_choice_made
+## format "<quest_id>:<solution_id>", Decision 3, docs/wiki/plans/step-14.md):
+## no-op if the quest isn't active, the solution is unknown, or it's not
+## currently allowed (SideQuestLogic.solution_allowed: hidden_until/requires).
+## Runs its effects, then marks the quest done unless its `fail_state` just
+## became true (in which case it's failed instead, via _check_side_quest_fail).
+func _apply_side_quest_solution(quest_id: String, solution_id: String) -> void:
+	var state_node: Node = get_node("/root/GameState")
+	if state_node.get_quest_state(quest_id) != "active":
+		return
+	var data: Dictionary = get_node("/root/DataRegistry").get_entry("quests", quest_id)
+	var solution: Dictionary = _find_solution(data, solution_id)
+	if solution.is_empty():
+		return
+	var matcher: Callable = Callable(get_node("/root/ConditionEvaluator"), "evaluate")
+	if not SideQuestLogic.solution_allowed(solution, matcher):
+		return
+	get_node("/root/EffectRunner").run(solution.get("effects", []))
+	var fail_state: Dictionary = data.get("fail_state", {})
+	var now_failed: bool = not fail_state.is_empty() and get_node("/root/ConditionEvaluator").evaluate(fail_state.get("when"))
+	if now_failed:
+		_check_side_quest_fail(quest_id, data)
+	elif state_node.get_quest_state(quest_id) == "active":
+		force_state(quest_id, "done")
+	recheck_all()
+
+## Returns `data.solutions[]`'s entry whose id matches solution_id, or {} if none.
+func _find_solution(data: Dictionary, solution_id: String) -> Dictionary:
+	for solution_variant in data.get("solutions", []):
+		var solution: Dictionary = solution_variant
+		if String(solution.get("id", "")) == solution_id:
+			return solution
+	return {}
 
 func _on_data_loaded(_error_count: int) -> void:
 	recheck_all()
@@ -98,7 +196,17 @@ func _on_talk_to(npc_id: String) -> void:
 func _on_action_finished(object_id: String, action_id: String) -> void:
 	_dispatch_event({"type": "use_object", "object_id": object_id, "action_id": action_id})
 
+## Routes a dialogue `choice_id` either to a side_quest's solution picker
+## (format "<quest_id>:<solution_id>", Decision 3, docs/wiki/plans/step-14.md)
+## or, for any other choice_id, to the normal quest_node `choice` objective dispatch.
 func _on_choice_made(choice_id: String) -> void:
+	var separator: int = choice_id.find(":")
+	if separator > 0:
+		var quest_id: String = choice_id.substr(0, separator)
+		var registry: Node = get_node("/root/DataRegistry")
+		if registry.has_entry("quests", quest_id) and String(registry.get_entry("quests", quest_id).get("type", "")) == "side_quest":
+			_apply_side_quest_solution(quest_id, choice_id.substr(separator + 1))
+			return
 	_dispatch_event({"type": "choice", "choice_id": choice_id})
 
 func _on_location_entered(location_id: String) -> void:
@@ -151,13 +259,18 @@ func _check_have_item_objectives() -> void:
 		if QuestLogic.objective_met(obj, {"type": "have_item", "count": count}):
 			_advance(node_id)
 
-## Polls every active quest_node whose current objective is wait_until,
-## comparing today against the day it entered that objective.
+## Polls every available/active quest_node whose current objective is
+## wait_until, comparing today against the day it entered that objective. An
+## "available" node with a wait_until as its first objective self-activates
+## here (same as any other objective type does via _advance/_dispatch_event),
+## so a requirement-free wait_until-only node (e.g. `arrival_first_week`,
+## docs/wiki/plans/step-14.md) completes on its own in normal play.
 func _check_wait_until_objectives(today: int) -> void:
 	var state_node: Node = get_node("/root/GameState")
 	var registry: Node = get_node("/root/DataRegistry")
 	for node_id in _quest_node_ids():
-		if state_node.get_quest_state(node_id) != "active":
+		var state: String = state_node.get_quest_state(node_id)
+		if state != "active" and state != "available":
 			continue
 		var node: Dictionary = registry.get_entry("quests", node_id)
 		var objectives: Array = node.get("objectives", [])
@@ -167,6 +280,8 @@ func _check_wait_until_objectives(today: int) -> void:
 		var obj: Dictionary = objectives[index]
 		if String(obj.get("type", "")) != "wait_until":
 			continue
+		if state == "available":
+			start_quest(node_id)
 		var progress: Dictionary = state_node.quest_progress.get(node_id, {})
 		var started_day: int = int(progress.get("objective_started_day", today))
 		if QuestLogic.objective_met(obj, {"type": "wait_until", "day": today, "start_day": started_day}):
@@ -232,10 +347,16 @@ func _enter_objective(node_id: String, node: Dictionary, index: int) -> void:
 	state_node.quest_progress[node_id] = progress
 
 ## Runs node_id's on_complete effects, then force-marks it done (which handles
-## timer cleanup, unlocks and the parent web's clear check).
+## timer cleanup, unlocks and the parent web's clear check), then rechecks
+## every quest/side_quest's gating condition: a `quest` condition keyed on
+## node_id's new "done" state (e.g. a side_quest's `available_when`, per
+## `arrival_first_week` -> `bullying_court`) can only be re-evaluated once this
+## node's own state is actually "done", which is after on_complete's own
+## set_flag/etc. effects already triggered a recheck mid-flight.
 func _complete_node(node_id: String, node: Dictionary) -> void:
 	get_node("/root/EffectRunner").run(node.get("on_complete", []))
 	force_state(node_id, "done")
+	_recheck_side_quests()
 
 ## Promotes every `unlocks` target that is a known, currently-locked quest/web
 ## id to "available" (Decision 4: unknown targets are ignored silently at runtime).

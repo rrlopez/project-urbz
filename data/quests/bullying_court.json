@@ -1,0 +1,70 @@
+{
+  "id": "bullying_court",
+  "type": "side_quest",
+  "district": "tabing_ilog",
+  "title_key": "sq.bullying_court.title",
+  "giver": "jun_jun_pacheco",
+  "available_when": { "all": [ { "quest": { "id": "arrival_first_week", "state": "done" } }, { "npc_relationship": { "npc": "jun_jun_pacheco", "gte": 0 } } ] },
+  "location": "basketball_court",
+  "actors": ["jun_jun_pacheco", "tonyo_bully", "teacher_maam_rosario"],
+
+  "setup_key": "sq.bullying_court.setup",
+  "reveal": {
+    "id": "tonyo_backstory",
+    "clue_text_key": "sq.bullying_court.reveal",
+    "how": ["talk_to_tonyo_alone", "ask_lola_pacing", "notice_empty_lunchbox"]
+  },
+
+  "solutions": [
+    {
+      "id": "talk_it_out",
+      "label_key": "sq.bullying_court.opt.talk",
+      "requires": { "any": [ { "trust_gte": 10 }, { "flag": "trait_friendly" } ] },
+      "steps": ["find_tonyo", "listen_to_backstory", "offer_help_or_deal"],
+      "effects": [
+        { "trait_delta": { "npc": "tonyo_bully", "trait": "bitter", "amount": -0.2 } },
+        { "relationship_delta": { "npc": "tonyo_bully", "amount": 15 } },
+        { "add_trust": 3 },
+        { "set_flag": "court_peaceful" }
+      ]
+    },
+    {
+      "id": "involve_teacher",
+      "label_key": "sq.bullying_court.opt.teacher",
+      "steps": ["find_teacher", "persuade_teacher", "teacher_intervenes"],
+      "effects": [
+        { "add_influence": 1 },
+        { "set_flag": "teacher_watching_court" },
+        { "add_schedule_override": { "npc": "teacher_maam_rosario", "override_id": "court_patrol" } }
+      ]
+    },
+    {
+      "id": "organize_older_kids",
+      "label_key": "sq.bullying_court.opt.organize",
+      "requires": { "faction": { "id": "residents", "gte": 10 } },
+      "steps": ["recruit_two_older_kids", "run_pickup_game_truce"],
+      "effects": [
+        { "add_trust": 4 },
+        { "city_delta": { "var": "community_cohesion", "amount": 2 } },
+        { "add_schedule_override": { "npc": "tonyo_bully", "override_id": "plays_at_court" } }
+      ]
+    },
+    {
+      "id": "pick_a_side_badly",
+      "label_key": "sq.bullying_court.opt.escalate",
+      "hidden_until": "player_tries_threatening_tonyo",
+      "effects": [
+        { "trait_delta": { "npc": "tonyo_bully", "trait": "bitter", "amount": 0.3 } },
+        { "set_flag": "court_tension_high" },
+        { "start_rumor": "rumor_gang_forming_at_court" }
+      ]
+    }
+  ],
+
+  "comedy_beat_key": "sq.bullying_court.joke",
+  "fail_state": { "when": { "flag": "court_tension_high" }, "followup_quest": "court_gang_rumor" },
+
+  "ripple": [
+    { "when": { "flag": "court_peaceful" }, "effects": [ { "add_schedule_override": { "npc": "jun_jun_pacheco", "override_id": "plays_after_school" } } ] }
+  ]
+}

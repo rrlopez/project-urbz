@@ -23,10 +23,14 @@ func test_set_flag_effect_sets_the_flag() -> void:
 	get_node("/root/EffectRunner").run([{"set_flag": "met_someone"}])
 	assert_true(get_node("/root/GameState").has_flag("met_someone"))
 
-func test_relationship_delta_effect_is_stubbed_not_errored() -> void:
+func test_relationship_delta_effect_is_live_not_stubbed() -> void:
+	var state: Node = get_node("/root/GameState")
+	state.reset()
 	watch_signals(get_node("/root/EventBus"))
 	get_node("/root/EffectRunner").run([{"relationship_delta": {"npc": "lola_pacing", "amount": 5}}])
-	assert_signal_emitted(get_node("/root/EventBus"), "effect_stubbed")
+	assert_signal_emitted(get_node("/root/EventBus"), "relationship_changed")
+	assert_eq(state.get_relationship("lola_pacing"), 5)
+	state.reset()
 
 func test_end_true_branch_has_no_next() -> void:
 	var branch: Dictionary = {"text_key": "pc.leave", "end": true}

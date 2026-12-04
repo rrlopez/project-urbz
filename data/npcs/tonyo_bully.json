@@ -1,0 +1,32 @@
+{
+  "id": "tonyo_bully",
+  "display_name": "Tonyo",
+  "tier": "supporting",
+  "faction": "residents",
+  "home_location": "basketball_court",
+  "traits": { "bitter": 0.6 },
+  "trait_limits": { "min": 0.0, "max": 1.0 },
+  "memory_tags": ["player_helped", "player_threatened"],
+  "schedules": {
+    "weekday": [
+      { "from": "05:30", "to": "07:00", "location": "sari_sari_store", "activity": "scrounge_breakfast", "mood": "hungry" },
+      { "from": "07:00", "to": "15:00", "location": "basketball_court", "activity": "skip_school_at_court", "mood": "bored" },
+      { "from": "15:00", "to": "18:30", "location": "basketball_court", "activity": "bully_smaller_kids", "mood": "sour" },
+      { "from": "18:30", "to": "05:30", "location": "basketball_court", "activity": "sleep", "mood": "asleep" }
+    ],
+    "weekend": [
+      { "from": "08:00", "to": "18:00", "location": "basketball_court", "activity": "bully_smaller_kids", "mood": "sour" },
+      { "from": "18:00", "to": "08:00", "location": "basketball_court", "activity": "sleep", "mood": "asleep" }
+    ]
+  },
+  "schedule_overrides": [
+    {
+      "id": "plays_at_court",
+      "priority": 15,
+      "add_blocks": [
+        { "day_type": "weekday", "from": "15:00", "to": "18:30", "location": "basketball_court", "activity": "play_pickup_game", "mood": "relieved" },
+        { "day_type": "weekend", "from": "08:00", "to": "18:00", "location": "basketball_court", "activity": "play_pickup_game", "mood": "relieved" }
+      ]
+    }
+  ]
+}

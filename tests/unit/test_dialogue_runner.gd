@@ -43,13 +43,16 @@ func test_set_flag_choice_sets_met_flag_and_ends() -> void:
 	assert_true(get_node("/root/GameState").has_flag("met_lola_pacing"))
 	assert_false(_runner.is_open)
 
-func test_relationship_delta_choice_stubs_without_crashing() -> void:
+func test_relationship_delta_choice_applies_live_without_crashing() -> void:
+	get_node("/root/GameState").reset()
 	watch_signals(_event_bus)
 	_runner.start("jun_jun_pacheco_intro")
 	_runner.continue_dialogue()
-	_runner.choose(1) # pc.offer_tip -> relationship_delta (stub), end: true
-	assert_signal_emitted(_event_bus, "effect_stubbed")
+	_runner.choose(1) # pc.offer_tip -> relationship_delta (live), end: true
+	assert_signal_emitted(_event_bus, "relationship_changed")
+	assert_eq(get_node("/root/GameState").get_relationship("jun_jun_pacheco"), 5)
 	assert_false(_runner.is_open)
+	get_node("/root/GameState").reset()
 
 func test_greeting_variant_changes_once_met_flag_is_set() -> void:
 	get_node("/root/GameState").set_flag("met_lola_pacing")

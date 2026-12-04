@@ -1,0 +1,35 @@
+{
+  "id": "tonyo_bully_intro",
+  "speaker": "tonyo_bully",
+  "start": "find_tonyo",
+  "nodes": {
+    "find_tonyo": {
+      "variants": [
+        { "when": { "not_flag": "met_tonyo_bully" }, "text_key": "tonyo.intro.first", "next": "menu" },
+        { "when": {}, "text_key": "tonyo.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "tonyo.menu",
+      "choices": [
+        { "text_key": "pc.ask_why_bullying", "effects": [ { "set_flag": "met_tonyo_bully" } ], "next": "listen_to_backstory" },
+        { "text_key": "pc.threaten_tonyo", "effects": [ { "set_flag": "player_tries_threatening_tonyo" } ], "next": "after_threat" },
+        { "text_key": "pc.press_escalate", "requires": { "flag": "player_tries_threatening_tonyo" }, "choice_id": "bullying_court:pick_a_side_badly", "end": true },
+        { "text_key": "pc.leave", "end": true }
+      ]
+    },
+    "listen_to_backstory": {
+      "text_key": "tonyo.backstory",
+      "choices": [
+        { "text_key": "pc.offer_help_tonyo", "effects": [ { "add_clue": "tonyo_backstory" } ], "choice_id": "bullying_court:talk_it_out", "end": true },
+        { "text_key": "pc.leave", "effects": [ { "add_clue": "tonyo_backstory" } ], "end": true }
+      ]
+    },
+    "after_threat": {
+      "text_key": "tonyo.after_threat",
+      "choices": [
+        { "text_key": "pc.leave", "end": true }
+      ]
+    }
+  }
+}

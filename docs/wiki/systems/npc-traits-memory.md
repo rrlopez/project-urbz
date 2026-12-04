@@ -48,6 +48,8 @@ These numbers are placeholders to tune in playtests, not final balance.
 - Condition keys: `npc_trait` (live, gte/lte via `GameState.get_trait`), `memory` (live, via `GameState.has_memory`) — see systems/condition-effect-engine.md.
 - Debug: F1 panel NPC-cycle button + label (scripts/ui/debug_panel.gd) showing the selected NPC's traits, active modifiers, and memories.
 - Not wired: `avoid_public_blocks` modifier is computed but not consumed by schedule resolution (no "public block" field yet); no condition key exists yet for gating a dialogue variant on a modifier like `dialogue_nervous_variant`.
+- NPC relationships (Step 14, distinct from traits): `GameState.npc_relationships[npc_id] -> int` (default 0, no clamp), `get_relationship(npc)`/`add_relationship(npc, amount)` (emits `EventBus.relationship_changed`). Effect `relationship_delta` (live) and condition `npc_relationship: {npc, gte|lte}` (live) — see systems/condition-effect-engine.md. First real use: `bullying_court`'s `talk_it_out` solution raises `tonyo_bully`'s relationship; its `available_when` reads `jun_jun_pacheco`'s.
+- `tonyo_bully` (Step 14) is the first NPC with a single seeded trait at authoring time (`bitter: 0.6`) rather than starting at the 0.0 default, so his bitterness is already meaningfully high before any `trait_delta` runs.
 
 ## Required tests
 - Performing the Lola Pacing store-help action changes her trust-related trait, adds a memory, and the debug view reflects both.

@@ -69,6 +69,9 @@ func test_reset_clears_all_state() -> void:
 	_state.add_debt({"direction": "owed_to_player", "npc": "lola_pacing", "size": "small"})
 	_state.set_promise({"id": "p_001", "npc": "sol_camacho", "text_key": "promise.sol.clinic_saturday"})
 	_state.pinned_connections.append({"from": "a", "to": "b"})
+	_state.add_relationship("jun_jun_pacheco", 10)
+	_state.add_schedule_override("tonyo_bully", "plays_at_court")
+	_state.side_quest_ripples_fired["bullying_court"] = [0]
 	_state.next_roll()
 	_state.reset()
 	assert_false(_state.has_flag("some_flag"))
@@ -81,4 +84,24 @@ func test_reset_clears_all_state() -> void:
 	assert_true(_state.debts.is_empty())
 	assert_true(_state.promises.is_empty())
 	assert_true(_state.pinned_connections.is_empty())
+	assert_eq(_state.get_relationship("jun_jun_pacheco"), 0)
+	assert_true(_state.active_schedule_overrides.is_empty())
+	assert_true(_state.side_quest_ripples_fired.is_empty())
 	assert_eq(_state.roll_counter, 0)
+
+func test_get_relationship_default_zero() -> void:
+	assert_eq(_state.get_relationship("jun_jun_pacheco"), 0)
+
+func test_add_relationship_accumulates_and_emits_signal() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.add_relationship("jun_jun_pacheco", 5)
+	_state.add_relationship("jun_jun_pacheco", -2)
+	assert_eq(_state.get_relationship("jun_jun_pacheco"), 3)
+	assert_signal_emitted_with_parameters(get_node("/root/EventBus"), "relationship_changed", ["jun_jun_pacheco", 3])
+
+func test_add_schedule_override_is_idempotent_and_emits_signal() -> void:
+	watch_signals(get_node("/root/EventBus"))
+	_state.add_schedule_override("tonyo_bully", "plays_at_court")
+	_state.add_schedule_override("tonyo_bully", "plays_at_court")
+	assert_eq((_state.active_schedule_overrides["tonyo_bully"] as Array).size(), 1)
+	assert_signal_emit_count(get_node("/root/EventBus"), "schedule_overrides_changed", 2)

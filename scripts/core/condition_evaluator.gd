@@ -9,7 +9,7 @@ extends Node
 
 ## Condition keys with no backing system yet; always false, with a warning.
 const STUBBED_KEYS: PackedStringArray = [
-	"npc_state", "npc_relationship",
+	"npc_state",
 	"stat_gte", "stat_lte", "skill_gte", "skill_lte", "has_perk",
 	"job", "job_performance_gte", "has_title",
 ]
@@ -72,6 +72,8 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 			return _evaluate_quest(value as Dictionary)
 		"npc_trait":
 			return _evaluate_npc_trait(value as Dictionary)
+		"npc_relationship":
+			return _evaluate_npc_relationship(value as Dictionary)
 		"memory":
 			return _evaluate_memory(value as Dictionary)
 		"day_type":
@@ -117,6 +119,21 @@ func _evaluate_npc_trait(value: Dictionary) -> bool:
 	if value.has("lte"):
 		return current <= float(value["lte"])
 	push_error("[ConditionEvaluator] npc_trait condition missing gte/lte: %s" % [value])
+	return false
+
+## `npc_relationship`: value is {"npc": ..., "gte"|"lte": n} (data_templates.md
+## section 1; authored as `{"npc": ..., "gte"|"lte": n}` — Decision 1,
+## docs/wiki/plans/step-14.md, resolving the design doc's undocumented
+## `relationship_delta_gte` shorthand); true when GameState.get_relationship(npc)
+## passes the threshold.
+func _evaluate_npc_relationship(value: Dictionary) -> bool:
+	var npc: String = String(value.get("npc", ""))
+	var current: int = get_node("/root/GameState").get_relationship(npc)
+	if value.has("gte"):
+		return current >= int(value["gte"])
+	if value.has("lte"):
+		return current <= int(value["lte"])
+	push_error("[ConditionEvaluator] npc_relationship condition missing gte/lte: %s" % [value])
 	return false
 
 ## `memory`: value is {"npc": ..., "tag": ...} (data_templates.md section 4);

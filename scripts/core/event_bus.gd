@@ -98,3 +98,8 @@ signal quest_choice_made(choice_id: String)
 ## QuestRunner listens for it to drive `go_to` objectives — see
 ## docs/wiki/open-questions.md.
 signal location_entered(location_id: String)
+
+## Emitted by GameState.add_relationship whenever an NPC relationship value changes.
+signal relationship_changed(npc_id: String, value: int)
+## Emitted by GameState.add_schedule_override whenever an NPC's forced override set changes.
+signal schedule_overrides_changed(npc_id: String)

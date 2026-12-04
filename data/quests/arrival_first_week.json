@@ -1,0 +1,17 @@
+{
+  "id": "arrival_first_week",
+  "type": "quest_node",
+  "route_type": "longcut",
+  "district": "tabing_ilog",
+  "title_key": "quest.arrival_first_week.title",
+  "objectives": [
+    { "id": "settle_in", "type": "wait_until", "days": 1, "label_key": "quest.arrival_first_week.obj.settle_in" }
+  ],
+  "delivers": { "clue": "arrived_in_santa_luningning", "suspense": "new_in_town_jitters", "comedy": "wrong_jeepney_twice" },
+  "on_complete": [
+    { "add_clue": "arrived_in_santa_luningning" },
+    { "set_flag": "arrival_first_week_done" }
+  ],
+  "timers": [],
+  "unlocks": []
+}

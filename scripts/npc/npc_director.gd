@@ -36,6 +36,7 @@ func _ready() -> void:
 	event_bus.day_type_changed.connect(_on_day_type_changed)
 	event_bus.debug_npc_activity_toggled.connect(_on_debug_npc_activity_toggled)
 	event_bus.npc_bark.connect(_on_npc_bark)
+	event_bus.schedule_overrides_changed.connect(_on_schedule_overrides_changed)
 
 ## Instantiates every data/npcs NPC whose home_location belongs to
 ## district_id as a child of root, at its current expected block location
@@ -116,6 +117,12 @@ func _on_debug_npc_activity_toggled(visible: bool) -> void:
 		if is_instance_valid(npc_variant):
 			(npc_variant as NpcCharacter).set_activity_label_visible(visible)
 
+## Handler for EventBus.schedule_overrides_changed: a force-activated override
+## can change npc_id's resolved block even if no other signal fired, so
+## recompute just that one NPC.
+func _on_schedule_overrides_changed(npc_id: String) -> void:
+	_update_npc(npc_id, false)
+
 ## Handler for EventBus.npc_bark: shows the resolved bark line above npc_id's
 ## head for ~4s (Decision 4), if it's currently spawned (owns the NpcCharacter
 ## BarkDirector itself has no scene reference to).
@@ -136,7 +143,15 @@ func _update_npc(npc_id: String, force_snap: bool) -> void:
 	var game_clock: Node = get_node("/root/GameClock")
 	var npc_data: Dictionary = data_registry.get_entry("npcs", npc_id)
 	var day_type: String = game_clock.get_day_type()
-	var matcher: Callable = Callable(get_node("/root/ConditionEvaluator"), "evaluate")
+	var evaluator: Node = get_node("/root/ConditionEvaluator")
+	var game_state: Node = get_node("/root/GameState")
+	var matcher: Callable = func(when: Variant, override_id: String) -> bool:
+		var forced: Array = game_state.active_schedule_overrides.get(npc_id, [])
+		if forced.has(override_id):
+			return true
+		if when == null:
+			return false
+		return evaluator.evaluate(when)
 	var blocks: Array = ScheduleResolver.resolve_blocks(npc_data, day_type, matcher)
 	var block: Dictionary = ScheduleResolver.active_block(blocks, game_clock.get_minute_of_day())
 	var location_id: String = String(block.get("location", npc_data.get("home_location", "")))

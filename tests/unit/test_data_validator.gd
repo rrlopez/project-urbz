@@ -1,6 +1,10 @@
 extends GutTest
 
 const TEXT_KEYS: Dictionary = {"item.ok": "OK", "loc.ok": "OK"}
+const _VALID_LOCATION: Dictionary = {"id": "somewhere", "name_key": "loc.ok", "tags": [], "anchors": ["door"]}
+
+func _valid_npc() -> Dictionary:
+	return {"id": "jun_jun_pacheco", "display_name": "x", "tier": "supporting", "faction": "residents", "home_location": "somewhere"}
 
 func test_valid_item_has_no_errors() -> void:
 	var index: Dictionary = {
@@ -427,7 +431,7 @@ func test_quest_entry_bad_type_reports_error() -> void:
 	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
 	var found: bool = false
 	for error in errors:
-		if error.contains("is not 'web' or 'quest_node'"):
+		if error.contains("is not 'web', 'quest_node' or 'side_quest'"):
 			found = true
 	assert_true(found, "expected a bad quest type error, got: %s" % [errors])
 
@@ -504,6 +508,84 @@ func test_web_dangling_node_reports_error() -> void:
 		if error.contains("'no_such_node' not found as a quest_node"):
 			found = true
 	assert_true(found, "expected a dangling web node error, got: %s" % [errors])
+
+func _valid_side_quest() -> Dictionary:
+	return {
+		"id": "sq_a", "type": "side_quest", "giver": "jun_jun_pacheco", "title_key": "item.ok",
+		"setup_key": "item.ok", "comedy_beat_key": "item.ok",
+		"reveal": {"id": "rev_a", "clue_text_key": "item.ok"},
+		"solutions": [{"id": "sol_a", "label_key": "item.ok", "effects": []}],
+	}
+
+func test_valid_side_quest_has_no_errors() -> void:
+	var index: Dictionary = {"locations": {"somewhere": _VALID_LOCATION}, "npcs": {"jun_jun_pacheco": _valid_npc()}, "quests": {"sq_a": _valid_side_quest()}}
+	var sources: Dictionary = {"quests/sq_a": "res://fake/sq_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	assert_eq(errors.size(), 0, "errors: %s" % [errors])
+
+func test_side_quest_missing_giver_reports_error() -> void:
+	var data: Dictionary = _valid_side_quest()
+	data.erase("giver")
+	var index: Dictionary = {"quests": {"sq_a": data}}
+	var sources: Dictionary = {"quests/sq_a": "res://fake/sq_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("giver") and error.contains("missing required field"):
+			found = true
+	assert_true(found, "expected a missing giver error, got: %s" % [errors])
+
+func test_side_quest_dangling_giver_reports_error() -> void:
+	var index: Dictionary = {"quests": {"sq_a": _valid_side_quest()}}
+	var sources: Dictionary = {"quests/sq_a": "res://fake/sq_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("giver") and error.contains("dangling reference 'jun_jun_pacheco'"):
+			found = true
+	assert_true(found, "expected a dangling giver error, got: %s" % [errors])
+
+func test_side_quest_duplicate_solution_id_reports_error() -> void:
+	var data: Dictionary = _valid_side_quest()
+	data["solutions"] = [{"id": "sol_a", "label_key": "item.ok", "effects": []}, {"id": "sol_a", "label_key": "item.ok", "effects": []}]
+	var index: Dictionary = {"locations": {"somewhere": _VALID_LOCATION}, "npcs": {"jun_jun_pacheco": _valid_npc()}, "quests": {"sq_a": data}}
+	var sources: Dictionary = {"quests/sq_a": "res://fake/sq_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("duplicate solution id 'sol_a'"):
+			found = true
+	assert_true(found, "expected a duplicate solution id error, got: %s" % [errors])
+
+func test_side_quest_add_schedule_override_unknown_override_id_reports_error() -> void:
+	var data: Dictionary = _valid_side_quest()
+	data["solutions"] = [{"id": "sol_a", "label_key": "item.ok", "effects": [{"add_schedule_override": {"npc": "tonyo_bully", "override_id": "no_such_override"}}]}]
+	var tonyo: Dictionary = _valid_npc()
+	tonyo["schedule_overrides"] = [{"id": "plays_at_court", "priority": 1, "add_blocks": []}]
+	var index: Dictionary = {
+		"locations": {"somewhere": _VALID_LOCATION},
+		"npcs": {"jun_jun_pacheco": _valid_npc(), "tonyo_bully": tonyo},
+		"quests": {"sq_a": data},
+	}
+	var sources: Dictionary = {"quests/sq_a": "res://fake/sq_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("override_id") and error.contains("no_such_override"):
+			found = true
+	assert_true(found, "expected an unknown override_id error, got: %s" % [errors])
+
+func test_side_quest_requires_check_missing_fail_forward_reports_error() -> void:
+	var data: Dictionary = _valid_side_quest()
+	data["solutions"] = [{"id": "sol_a", "label_key": "item.ok", "effects": [], "requires": {"check": {"id": "c1", "difficulty": 0}}}]
+	var index: Dictionary = {"locations": {"somewhere": _VALID_LOCATION}, "npcs": {"jun_jun_pacheco": _valid_npc()}, "quests": {"sq_a": data}}
+	var sources: Dictionary = {"quests/sq_a": "res://fake/sq_a.json"}
+	var errors: PackedStringArray = DataValidator.validate(index, sources, TEXT_KEYS)
+	var found: bool = false
+	for error in errors:
+		if error.contains("missing required field 'fail_forward'"):
+			found = true
+	assert_true(found, "expected a missing fail_forward error, got: %s" % [errors])
 
 func test_district_wrapper_entry_is_skipped() -> void:
 	var index: Dictionary = {

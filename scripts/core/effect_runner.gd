@@ -7,8 +7,7 @@ extends Node
 
 ## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
 const STUBBED_KEYS: PackedStringArray = [
-	"relationship_delta",
-	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
+	"set_npc_state", "move_npc_home", "spawn_npc", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
@@ -46,6 +45,10 @@ func run_one(effect: Dictionary) -> void:
 			get_node("/root/GameState").set_promise(payload as Dictionary)
 		"trait_delta":
 			_apply_trait_delta(payload as Dictionary)
+		"relationship_delta":
+			_apply_relationship_delta(payload as Dictionary)
+		"add_schedule_override":
+			_apply_add_schedule_override(payload as Dictionary)
 		"add_memory":
 			_apply_add_memory(payload as Dictionary)
 		"start_quest":
@@ -76,6 +79,31 @@ func _apply_city_delta(payload: Dictionary) -> void:
 func _apply_trait_delta(payload: Dictionary) -> void:
 	var state: Node = get_node("/root/GameState")
 	state.add_trait(String(payload.get("npc", "")), String(payload.get("trait", "")), float(payload.get("amount", 0.0)))
+
+## `relationship_delta`: {"npc": ..., "amount": n} nudges that NPC's
+## relationship value (no clamp; docs/wiki/open-questions.md).
+func _apply_relationship_delta(payload: Dictionary) -> void:
+	get_node("/root/GameState").add_relationship(String(payload.get("npc", "")), int(payload.get("amount", 0)))
+
+## `add_schedule_override`: {"npc": ..., "override_id": ...} force-activates
+## that NPC's named `schedule_overrides[]` entry (idempotent) regardless of its
+## own `when`. Warns (never errors) if the NPC or override id isn't found in data.
+func _apply_add_schedule_override(payload: Dictionary) -> void:
+	var npc_id: String = String(payload.get("npc", ""))
+	var override_id: String = String(payload.get("override_id", ""))
+	var npc_data: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", npc_id)
+	if npc_data.is_empty():
+		push_warning("[EffectRunner] add_schedule_override: npc '%s' not found" % npc_id)
+		return
+	var found: bool = false
+	for override_variant in npc_data.get("schedule_overrides", []):
+		if String((override_variant as Dictionary).get("id", "")) == override_id:
+			found = true
+			break
+	if not found:
+		push_warning("[EffectRunner] add_schedule_override: override '%s' not found on npc '%s'" % [override_id, npc_id])
+		return
+	get_node("/root/GameState").add_schedule_override(npc_id, override_id)
 
 ## `add_memory`: {"npc": ..., "tag": ..., "weight": n, "public": bool} adds or
 ## refreshes a memory (section 18.4: npc/tag required; weight/public optional,

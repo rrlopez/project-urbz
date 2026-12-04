@@ -1,0 +1,27 @@
+{
+  "id": "teacher_maam_rosario_intro",
+  "speaker": "teacher_maam_rosario",
+  "start": "find_teacher",
+  "nodes": {
+    "find_teacher": {
+      "variants": [
+        { "when": { "not_flag": "met_teacher_maam_rosario" }, "text_key": "teacher.intro.first", "next": "menu" },
+        { "when": {}, "text_key": "teacher.greet.default", "next": "menu" }
+      ]
+    },
+    "menu": {
+      "text_key": "teacher.menu",
+      "choices": [
+        { "text_key": "pc.ask_about_court_problem", "effects": [ { "set_flag": "met_teacher_maam_rosario" } ], "next": "persuade" },
+        { "text_key": "pc.leave", "end": true }
+      ]
+    },
+    "persuade": {
+      "text_key": "teacher.persuade",
+      "choices": [
+        { "text_key": "pc.persuade_teacher", "choice_id": "bullying_court:involve_teacher", "end": true },
+        { "text_key": "pc.leave", "end": true }
+      ]
+    }
+  }
+}

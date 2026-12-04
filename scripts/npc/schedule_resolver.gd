@@ -46,14 +46,19 @@ static func active_block(blocks: Array, minute: int) -> Dictionary:
 ## day type has no schedule of its own (open question Q3). Every matching
 ## override's add_blocks entries for this day_type are then layered on top,
 ## lowest-priority first, so a later/higher-priority block wins an overlap
-## (active_block's tie-break). matcher(when_condition) -> bool decides which
-## overrides match (ConditionEvaluator.evaluate in production).
+## (active_block's tie-break). matcher(when_condition, override_id) -> bool
+## decides which overrides match: the production matcher (built by NpcDirector)
+## treats an override as matching when its id was force-activated via
+## GameState.active_schedule_overrides (the `add_schedule_override` effect) OR
+## its own `when` evaluates true via ConditionEvaluator; an override with no
+## `when` at all (`when == null`) can only ever match by force-activation
+## (Decision, docs/wiki/plans/step-14.md).
 static func resolve_blocks(npc: Dictionary, day_type: String, matcher: Callable) -> Array:
 	var overrides: Array = npc.get("schedule_overrides", [])
 	var matching: Array = []
 	for override_variant in overrides:
 		var override: Dictionary = override_variant
-		if matcher.call(override.get("when")):
+		if matcher.call(override.get("when"), String(override.get("id", ""))):
 			matching.append(override)
 	matching.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("priority", 0)) > int(b.get("priority", 0)))

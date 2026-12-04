@@ -69,9 +69,17 @@ Side quest schema (section 6, `bullying_court`): `giver`, `available_when`, `set
 - Web validator flags a goal reachable by only one route type, or with no no-requirement route.
 - Quest state transitions (`locked`→`available`→`active`→`done`/`failed`) fire correctly.
 - Timer `on_expire` effects apply; side-quest `fail_state` triggers its `followup_quest`.
+- `bullying_court` (Step 14): each solution's `requires`/`hidden_until` gating, its effects, the fail path, and the ripple firing once (see below).
+
+## Side quests (Step 14)
+- `type: "side_quest"` branches in `QuestRunner` away from node/web logic, same state vocabulary/signals. Gating field is `available_when` (not `requires`) — recheck_all handles the two kinds of quests/webs separately so re-promoting side quests never re-opens a web sibling a prior web completion locked back down.
+- A dialogue choice's `choice_id` of the form `"<quest_id>:<solution_id>"` (reusing Step 13's `quest_choice_made` mechanism) picks a solution: `QuestRunner._apply_side_quest_solution` checks `SideQuestLogic.solution_allowed` (its `requires` and, if present, that its `hidden_until` flag is set), runs the solution's `effects`, then marks the side quest `done` unless its `fail_state.when` just became true (-> `failed`, and `start_quest`s `fail_state.followup_quest` if that's a known quest id, else `push_warning`).
+- `ripple[]` entries fire once each: `QuestLogic`-sibling `SideQuestLogic.pending_ripples` returns the indices whose `when` now passes and aren't yet in `GameState.side_quest_ripples_fired[id]`.
+- `arrival_first_week` (Step 14): a minimal placeholder `quest_node` (no `requires`, one `wait_until: 1 day` objective) that self-activates and completes within the first in-game day with zero player action, so `bullying_court`'s `available_when` (`{"quest": {"id": "arrival_first_week", "state": "done"}}`) is reachable in normal play. Required widening `QuestRunner._check_wait_until_objectives` to also self-start an `available` node whose first objective is `wait_until`.
+- First side_quest authored: `bullying_court` (data/quests/bullying_court.json) — giver `jun_jun_pacheco` (via a new gated node in his existing `_intro` dialogue, not a second dialogue file), 4 solutions (one hidden until a flag), a reveal clue, a comedy beat, a fail path, and a ripple. New NPCs `tonyo_bully`/`teacher_maam_rosario` (systems/npc-schedules.md).
 
 ## Source refs
 - docs/design/UGNAYAN_data_templates.md sections 5, 6
 - docs/design/UGNAYAN_design_brief.md section 7 (Narrative Web Structure)
-- docs/design/UGNAYAN_prompt_sequence.md Prompt 13 (Quest runner and the first web nodes)
+- docs/design/UGNAYAN_prompt_sequence.md Prompt 13 (Quest runner and the first web nodes), Prompt 14 (bullying_court side quest)
 - .claude/rules/data-json.md

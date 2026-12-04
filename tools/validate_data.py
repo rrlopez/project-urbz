@@ -29,11 +29,11 @@ DAY_TYPES = {
 KNOWN_EFFECT_KEYS = {
     "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
     "add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
+    "relationship_delta", "add_schedule_override",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "relationship_delta",
-    "set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
+    "set_npc_state", "move_npc_home", "spawn_npc", "start_rumor",
     "play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
     "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
     "quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
@@ -965,6 +965,150 @@ def validate_quest_node(
     return errors
 
 
+def validate_add_schedule_override_payload(path: Path, field_prefix: str, payload: object, npc_ids: set[str], npc_overrides: dict[str, set[str]]) -> list[str]:
+    """Checks an `add_schedule_override` effect payload: npc present in
+    data/npcs, override_id present in that NPC's own schedule_overrides ids."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    npc = payload.get("npc")
+    if not npc:
+        errors.append(f"{path}: {field_prefix}.npc missing required field")
+    elif npc_ids and npc not in npc_ids:
+        errors.append(f"{path}: {field_prefix}.npc '{npc}' not found in npcs")
+    override_id = payload.get("override_id")
+    if npc in npc_overrides and override_id not in npc_overrides.get(npc, set()):
+        errors.append(f"{path}: {field_prefix}.override_id '{override_id}' not found on npc '{npc}' schedule_overrides")
+    return errors
+
+
+def validate_side_quest_solution(
+    path: Path,
+    solution: object,
+    text_keys: set[str],
+    npc_ids: set[str],
+    trait_ids: set[str],
+    npc_overrides: dict[str, set[str]],
+    seen_ids: set[str],
+) -> list[str]:
+    """Checks one solutions[] entry (data_templates.md section 6): unique
+    non-empty id, label_key (resolving), effects[] (add_schedule_override
+    payloads checked further), and requires' checks all carry fail_forward."""
+    errors: list[str] = []
+    if not isinstance(solution, dict):
+        errors.append(f"{path}: solutions entry must be an object")
+        return errors
+    solution_id = solution.get("id")
+    if not solution_id:
+        errors.append(f"{path}: solutions missing required field 'id'")
+        solution_id = ""
+    elif solution_id in seen_ids:
+        errors.append(f"{path}: solutions duplicate solution id '{solution_id}'")
+    else:
+        seen_ids.add(solution_id)
+    label_key = solution.get("label_key")
+    if not label_key:
+        errors.append(f"{path}: solutions.{solution_id}.label_key missing required field")
+    elif text_keys and label_key not in text_keys:
+        errors.append(f"{path}: solutions.{solution_id}.label_key '{label_key}' not found in {TEXT_EN_PATH}")
+    effects = solution.get("effects")
+    if not isinstance(effects, list):
+        errors.append(f"{path}: solutions.{solution_id}.effects missing required field (array)")
+    else:
+        errors.extend(validate_effects_array(path, f"solutions.{solution_id}.effects", effects, text_keys, npc_ids, trait_ids))
+        for effect in effects:
+            if isinstance(effect, dict) and effect and next(iter(effect.keys())) == "add_schedule_override":
+                errors.extend(
+                    validate_add_schedule_override_payload(
+                        path, f"solutions.{solution_id}.effects.add_schedule_override", effect["add_schedule_override"], npc_ids, npc_overrides
+                    )
+                )
+    errors.extend(validate_check_fail_forward(path, f"solutions.{solution_id}.requires", solution.get("requires")))
+    return errors
+
+
+def validate_side_quest(
+    path: Path,
+    payload: dict,
+    text_keys: set[str],
+    location_ids: set[str],
+    npc_ids: set[str],
+    trait_ids: set[str],
+    quest_ids: set[str],
+    npc_overrides: dict[str, set[str]],
+) -> list[str]:
+    """Checks a side_quest entry (data_templates.md section 6): required
+    giver/title_key/setup_key/comedy_beat_key (resolving text keys),
+    giver/actors/location present in npcs/locations, reveal.id +
+    reveal.clue_text_key (resolving), a non-empty solutions[] with unique ids,
+    fail_state.followup_quest (unknown target warns, same as a quest_node's
+    unlocks), and available_when's checks all carry fail_forward."""
+    errors: list[str] = []
+    for field in ("giver", "title_key", "setup_key", "comedy_beat_key"):
+        if not payload.get(field):
+            errors.append(f"{path}: missing required field '{field}'")
+    for key in ("title_key", "setup_key", "comedy_beat_key"):
+        value = payload.get(key)
+        if value and text_keys and value not in text_keys:
+            errors.append(f"{path}: {key} '{value}' not found in {TEXT_EN_PATH}")
+    giver = payload.get("giver")
+    if giver and npc_ids and giver not in npc_ids:
+        errors.append(f"{path}: giver '{giver}' not found in npcs")
+    for actor in payload.get("actors", []) or []:
+        if npc_ids and actor not in npc_ids:
+            errors.append(f"{path}: actors '{actor}' not found in npcs")
+    location = payload.get("location")
+    if location and location_ids and location not in location_ids:
+        errors.append(f"{path}: location '{location}' not found in locations")
+    reveal = payload.get("reveal")
+    if not isinstance(reveal, dict):
+        errors.append(f"{path}: missing required field 'reveal'")
+    else:
+        if not reveal.get("id"):
+            errors.append(f"{path}: reveal.id missing required field")
+        clue_text_key = reveal.get("clue_text_key")
+        if not clue_text_key:
+            errors.append(f"{path}: reveal.clue_text_key missing required field")
+        elif text_keys and clue_text_key not in text_keys:
+            errors.append(f"{path}: reveal.clue_text_key '{clue_text_key}' not found in {TEXT_EN_PATH}")
+    solutions = payload.get("solutions")
+    if not isinstance(solutions, list) or len(solutions) == 0:
+        errors.append(f"{path}: missing or empty required field 'solutions'")
+    else:
+        seen_ids: set[str] = set()
+        for solution in solutions:
+            errors.extend(validate_side_quest_solution(path, solution, text_keys, npc_ids, trait_ids, npc_overrides, seen_ids))
+    fail_state = payload.get("fail_state")
+    if isinstance(fail_state, dict) and "followup_quest" in fail_state:
+        followup_id = fail_state["followup_quest"]
+        if quest_ids and followup_id not in quest_ids:
+            print(f"WARNING: {path}: fail_state.followup_quest '{followup_id}' not found in quests")
+    errors.extend(validate_check_fail_forward(path, "available_when", payload.get("available_when")))
+    return errors
+
+
+def load_npc_schedule_override_ids() -> dict[str, set[str]]:
+    """Maps every NPC id to the set of its own `schedule_overrides[].id`s
+    (data_templates.md section 3), for checking `add_schedule_override` targets."""
+    overrides_by_npc: dict[str, set[str]] = {}
+    if not NPCS_DIR.exists():
+        return overrides_by_npc
+    for path in NPCS_DIR.glob("*.json"):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            npc_id = payload.get("id") or path.stem
+            ids: set[str] = set()
+            for override in payload.get("schedule_overrides", []) or []:
+                if isinstance(override, dict) and override.get("id"):
+                    ids.add(override["id"])
+            overrides_by_npc[npc_id] = ids
+    return overrides_by_npc
+
+
 def validate_web(path: Path, payload: dict, quests_by_id: dict) -> list[str]:
     """Checks a web entry (data_templates.md section 5): required title_key/
     goal, nodes[] each resolve to a known quest_node, min_nodes_to_clear a
@@ -1023,6 +1167,7 @@ def main() -> int:
     npc_memory_tags = load_npc_memory_tags()
     quests_by_id = load_quests_by_id()
     quest_ids = set(quests_by_id.keys())
+    npc_overrides = load_npc_schedule_override_ids()
 
     for path in files:
         if not path.exists():
@@ -1067,8 +1212,12 @@ def main() -> int:
                 errors.extend(validate_web(path, payload, quests_by_id))
             elif quest_type == "quest_node":
                 errors.extend(validate_quest_node(path, payload, text_keys, location_ids, npc_ids, trait_ids, quest_ids))
+            elif quest_type == "side_quest":
+                errors.extend(
+                    validate_side_quest(path, payload, text_keys, location_ids, npc_ids, trait_ids, quest_ids, npc_overrides)
+                )
             else:
-                errors.append(f"{path}: type '{quest_type}' is not 'web' or 'quest_node'")
+                errors.append(f"{path}: type '{quest_type}' is not 'web', 'quest_node' or 'side_quest'")
 
     for error in errors:
         print(error)

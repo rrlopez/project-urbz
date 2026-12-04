@@ -57,6 +57,20 @@ var quest_progress: Dictionary = {}
 ## Array of {"quest_id", "timer_id", "start_day"} for every quest node timer
 ## currently running (data_templates.md section 5 `timers`).
 var quest_timers: Array = []
+## NPC id -> relationship value (int, no documented range yet; data_templates.md
+## section 1 `npc_relationship` condition, section 2 `relationship_delta`
+## effect). Default 0 for any NPC never nudged. Not yet part of the section 15
+## save shape — see docs/wiki/open-questions.md.
+var npc_relationships: Dictionary = {}
+## NPC id -> Array[String] of that NPC's `schedule_overrides[].id`s force-
+## activated by the `add_schedule_override` effect, regardless of their own
+## `when` (data_templates.md section 2; Decision, docs/wiki/plans/step-14.md).
+## Not yet part of the section 15 save shape — see docs/wiki/open-questions.md.
+var active_schedule_overrides: Dictionary = {}
+## Side-quest id -> Array[int] of `ripple[]` entry indices already fired
+## (QuestRunner's own bookkeeping, data_templates.md section 6). Not yet part
+## of the section 15 save shape — see docs/wiki/open-questions.md.
+var side_quest_ripples_fired: Dictionary = {}
 
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
@@ -260,6 +274,27 @@ func set_quest_state(id: String, state: String) -> void:
 	quest_states[id] = state
 	get_node("/root/EventBus").quest_state_changed.emit(id, state)
 
+## Returns npc_id's current relationship value (0 if never nudged).
+func get_relationship(npc_id: String) -> int:
+	return int(npc_relationships.get(npc_id, 0))
+
+## Adds amount to npc_id's relationship value (no clamp; open-questions.md)
+## and emits EventBus.relationship_changed.
+func add_relationship(npc_id: String, amount: int) -> void:
+	var new_value: int = get_relationship(npc_id) + amount
+	npc_relationships[npc_id] = new_value
+	get_node("/root/EventBus").relationship_changed.emit(npc_id, new_value)
+
+## Force-activates override_id on npc_id's schedule regardless of its own
+## `when` (idempotent: adding the same id twice is a no-op the second time),
+## and emits EventBus.schedule_overrides_changed so NpcDirector re-resolves it.
+func add_schedule_override(npc_id: String, override_id: String) -> void:
+	var ids: Array = active_schedule_overrides.get(npc_id, [])
+	if not ids.has(override_id):
+		ids.append(override_id)
+	active_schedule_overrides[npc_id] = ids
+	get_node("/root/EventBus").schedule_overrides_changed.emit(npc_id)
+
 ## Returns a deterministic, reproducible float in [0,1): seeds a fresh
 ## RandomNumberGenerator from hash([rng_seed, roll_counter]), then advances
 ## roll_counter so the next call yields a different value with the same seed.
@@ -286,6 +321,9 @@ func reset() -> void:
 	quest_states = {}
 	quest_progress = {}
 	quest_timers = []
+	npc_relationships = {}
+	active_schedule_overrides = {}
+	side_quest_ripples_fired = {}
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1

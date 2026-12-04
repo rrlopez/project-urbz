@@ -18,5 +18,14 @@
       { "from": "14:00", "to": "18:00", "location": "tricycle_terminal", "activity": "drive_route", "mood": "focused" },
       { "from": "18:00", "to": "07:00", "location": "tricycle_terminal", "activity": "sleep", "mood": "asleep" }
     ]
-  }
+  },
+  "schedule_overrides": [
+    {
+      "id": "plays_after_school",
+      "priority": 15,
+      "add_blocks": [
+        { "day_type": "weekday", "from": "18:00", "to": "19:00", "location": "basketball_court", "activity": "cheer_at_court", "mood": "proud" }
+      ]
+    }
+  ]
 }

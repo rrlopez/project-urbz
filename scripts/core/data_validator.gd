@@ -16,12 +16,12 @@ const DAY_TYPES: PackedStringArray = [
 const KNOWN_EFFECT_KEYS: PackedStringArray = [
 	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
 	"add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
+	"relationship_delta", "add_schedule_override",
 ]
 ## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
 ## has no autoload access).
 const STUBBED_EFFECT_KEYS: PackedStringArray = [
-	"relationship_delta",
-	"set_npc_state", "move_npc_home", "spawn_npc", "add_schedule_override", "start_rumor",
+	"set_npc_state", "move_npc_home", "spawn_npc", "start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
@@ -170,8 +170,10 @@ static func _validate_quests(index: Dictionary, sources: Dictionary, text_keys: 
 			_validate_web(file, data, quests, errors)
 		elif quest_type == "quest_node":
 			_validate_quest_node(file, data, index, text_keys, errors)
+		elif quest_type == "side_quest":
+			_validate_side_quest(file, data, index, quests, text_keys, errors)
 		else:
-			errors.append("%s: type: '%s' is not 'web' or 'quest_node'" % [file, quest_type])
+			errors.append("%s: type: '%s' is not 'web', 'quest_node' or 'side_quest'" % [file, quest_type])
 
 ## Checks a web entry (data_templates.md section 5): required title_key/goal,
 ## nodes[] each resolve to a known quest_node, min_nodes_to_clear a positive
@@ -231,6 +233,95 @@ static func _validate_quest_node(file: String, data: Dictionary, index: Dictiona
 		if not index.get("quests", {}).has(target_id):
 			push_warning("[DataValidator] %s: unlocks: '%s' not found in quests" % [file, target_id])
 	_validate_check_fail_forward(file, "requires", data.get("requires"), errors)
+
+## Checks a side_quest entry (data_templates.md section 6): required
+## giver/title_key/setup_key/comedy_beat_key (title_key/setup_key/comedy_beat_key
+## resolving in text_keys), giver/actors/location resolve against npcs/locations,
+## reveal.id + reveal.clue_text_key (resolving), a non-empty solutions[] with
+## unique ids (each solution's effects checked via _validate_effects_array, and
+## any `add_schedule_override` payload's npc+override_id resolve against that
+## NPC's own schedule_overrides), fail_state.followup_quest (if present,
+## unknown target warns rather than errors, same as a quest_node's `unlocks`),
+## and any `check` nested in available_when/solution.requires carries fail_forward.
+static func _validate_side_quest(file: String, data: Dictionary, index: Dictionary, quests: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	_require(file, data, "giver", "String", errors)
+	_require(file, data, "title_key", "String", errors)
+	_require(file, data, "setup_key", "String", errors)
+	_require(file, data, "comedy_beat_key", "String", errors)
+	_check_text_key(file, "title_key", String(data.get("title_key", "")), text_keys, errors)
+	_check_text_key(file, "setup_key", String(data.get("setup_key", "")), text_keys, errors)
+	_check_text_key(file, "comedy_beat_key", String(data.get("comedy_beat_key", "")), text_keys, errors)
+	if data.get("giver") is String:
+		_check_ref(file, "giver", index, "npcs", String(data["giver"]), errors)
+	for actor_variant in data.get("actors", []):
+		_check_ref(file, "actors", index, "npcs", String(actor_variant), errors)
+	if data.has("location"):
+		_check_ref(file, "location", index, "locations", String(data["location"]), errors)
+	var reveal: Variant = data.get("reveal")
+	if not (reveal is Dictionary):
+		errors.append("%s: reveal: missing required field" % file)
+	else:
+		var reveal_dict: Dictionary = reveal
+		_require(file, reveal_dict, "id", "String", errors)
+		_require(file, reveal_dict, "clue_text_key", "String", errors)
+		_check_text_key(file, "reveal.clue_text_key", String(reveal_dict.get("clue_text_key", "")), text_keys, errors)
+	var solutions_variant: Variant = data.get("solutions")
+	if not (solutions_variant is Array) or (solutions_variant as Array).is_empty():
+		errors.append("%s: solutions: missing or empty required field" % file)
+	else:
+		var seen_ids: Dictionary = {}
+		for solution_variant in (solutions_variant as Array):
+			_validate_side_quest_solution(file, solution_variant as Dictionary, index, text_keys, seen_ids, errors)
+	var fail_state: Variant = data.get("fail_state")
+	if fail_state is Dictionary and (fail_state as Dictionary).has("followup_quest"):
+		var followup_id: String = String((fail_state as Dictionary)["followup_quest"])
+		if not quests.has(followup_id):
+			push_warning("[DataValidator] %s: fail_state.followup_quest: '%s' not found in quests" % [file, followup_id])
+	_validate_check_fail_forward(file, "available_when", data.get("available_when"), errors)
+
+## Checks one solutions[] entry: unique non-empty id, label_key (resolving),
+## effects[] (see _validate_effects_array, plus add_schedule_override payload
+## checks), and `requires`'s `check` conditions all carry fail_forward.
+static func _validate_side_quest_solution(file: String, solution: Dictionary, index: Dictionary, text_keys: Dictionary, seen_ids: Dictionary, errors: PackedStringArray) -> void:
+	var solution_id: String = String(solution.get("id", ""))
+	if solution_id.is_empty():
+		errors.append("%s: solutions: missing required field 'id'" % file)
+	elif seen_ids.has(solution_id):
+		errors.append("%s: solutions: duplicate solution id '%s'" % [file, solution_id])
+	else:
+		seen_ids[solution_id] = true
+	_require(file, solution, "label_key", "String", errors)
+	_check_text_key(file, "solutions.%s.label_key" % solution_id, String(solution.get("label_key", "")), text_keys, errors)
+	if not (solution.get("effects") is Array):
+		errors.append("%s: solutions.%s.effects: missing required field (array)" % [file, solution_id])
+	else:
+		_validate_effects_array(file, "solutions.%s.effects" % solution_id, solution["effects"], index, text_keys, errors)
+		for effect_variant in (solution["effects"] as Array):
+			if not (effect_variant is Dictionary) or (effect_variant as Dictionary).is_empty():
+				continue
+			var effect: Dictionary = effect_variant
+			if String(effect.keys()[0]) == "add_schedule_override":
+				_validate_add_schedule_override_payload(file, "solutions.%s.effects.add_schedule_override" % solution_id, effect["add_schedule_override"], index, errors)
+	_validate_check_fail_forward(file, "solutions.%s.requires" % solution_id, solution.get("requires"), errors)
+
+## Checks an `add_schedule_override` effect payload: npc resolves against type
+## "npcs", and override_id matches one of that NPC's own `schedule_overrides[].id`.
+static func _validate_add_schedule_override_payload(file: String, field_prefix: String, payload: Variant, index: Dictionary, errors: PackedStringArray) -> void:
+	if not (payload is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	var payload_dict: Dictionary = payload
+	var npc: String = String(payload_dict.get("npc", ""))
+	_check_ref(file, "%s.npc" % field_prefix, index, "npcs", npc, errors)
+	var override_id: String = String(payload_dict.get("override_id", ""))
+	var npc_data: Dictionary = index.get("npcs", {}).get(npc, {})
+	var found: bool = false
+	for override_variant in npc_data.get("schedule_overrides", []):
+		if String((override_variant as Dictionary).get("id", "")) == override_id:
+			found = true
+			break
+	if not found:
+		errors.append("%s: %s.override_id: '%s' not found on npc '%s' schedule_overrides" % [file, field_prefix, override_id, npc])
 
 ## Checks one objectives[] entry: unique non-empty id, type in
 ## SCHEMA_OBJECTIVE_TYPES (unsupported-but-legal types warn, not error; any

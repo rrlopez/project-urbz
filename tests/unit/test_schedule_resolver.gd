@@ -2,7 +2,7 @@ extends GutTest
 ## Pure ScheduleResolver tests (block lookup, midnight wrap, 24:00, gaps);
 ## no autoloads involved.
 
-func _always_false(_cond: Variant) -> bool:
+func _always_false(_cond: Variant, _override_id: String) -> bool:
 	return false
 
 func test_parse_hhmm_parses_normal_times() -> void:
@@ -81,7 +81,7 @@ func test_resolve_blocks_higher_priority_replace_wins() -> void:
 				"blocks": [{"from": "00:00", "to": "24:00", "location": "high_place"}]},
 		],
 	}
-	var blocks: Array = ScheduleResolver.resolve_blocks(npc, "weekday", func(_c): return true)
+	var blocks: Array = ScheduleResolver.resolve_blocks(npc, "weekday", func(_c, _id): return true)
 	assert_eq(blocks.size(), 1)
 	assert_eq(blocks[0].location, "high_place")
 
@@ -93,7 +93,7 @@ func test_resolve_blocks_add_blocks_layers_on_top_of_base() -> void:
 				"add_blocks": [{"day_type": "weekday", "from": "10:00", "to": "11:00", "location": "extra"}]},
 		],
 	}
-	var blocks: Array = ScheduleResolver.resolve_blocks(npc, "weekday", func(_c): return true)
+	var blocks: Array = ScheduleResolver.resolve_blocks(npc, "weekday", func(_c, _id): return true)
 	assert_eq(blocks.size(), 2)
 	assert_eq(ScheduleResolver.active_block(blocks, 630).location, "extra") # 10:30
 	assert_eq(ScheduleResolver.active_block(blocks, 60).location, "home") # 01:00
