@@ -125,6 +125,15 @@ func test_array_condition_requires_all() -> void:
 	assert_false(_evaluator.evaluate([{"flag": "a"}, {"trust_gte": 6}]))
 
 func test_stub_key_returns_false() -> void:
+	assert_false(_evaluator.evaluate({"stat_gte": {"stat": "tapang", "gte": 1}}))
+
+func test_npc_state_defaults_to_starting_state_active() -> void:
+	assert_true(_evaluator.evaluate({"npc_state": {"npc": "kapitan_gar", "is": "active"}}))
+	assert_false(_evaluator.evaluate({"npc_state": {"npc": "kapitan_gar", "is": "hidden"}}))
+
+func test_npc_state_reflects_set_npc_state() -> void:
+	_state.set_npc_state("kapitan_gar", "hidden")
+	assert_true(_evaluator.evaluate({"npc_state": {"npc": "kapitan_gar", "is": "hidden"}}))
 	assert_false(_evaluator.evaluate({"npc_state": {"npc": "kapitan_gar", "is": "active"}}))
 
 func test_npc_trait_gte_and_lte() -> void:

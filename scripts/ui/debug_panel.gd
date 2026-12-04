@@ -26,6 +26,11 @@ func _ready() -> void:
 	_wire_button("InfluencePlusButton", "debug.influence_plus", _on_influence_plus_pressed)
 	_wire_button("InfluenceMinusButton", "debug.influence_minus", _on_influence_minus_pressed)
 	_wire_button("CycleNpcButton", "debug.cycle_npc", _on_cycle_npc_pressed)
+	_wire_button("LolaHospitalizedButton", "debug.lola_hospitalized", _on_lola_hospitalized_pressed)
+	_wire_button("LolaRecoversButton", "debug.lola_recovers", _on_lola_recovers_pressed)
+	_wire_button("GarScandalButton", "debug.gar_scandal", _on_gar_scandal_pressed)
+	_wire_button("DebugTyphoonButton", "debug.typhoon", _on_debug_typhoon_pressed)
+	_wire_button("RunLifecycleTickButton", "debug.run_lifecycle_tick", _on_run_lifecycle_tick_pressed)
 	_add_teleport_buttons()
 	_chain_focus()
 	_refresh_npc_label()
@@ -134,6 +139,38 @@ func _on_cycle_npc_pressed() -> void:
 		return
 	_npc_cycle_index = (_npc_cycle_index + 1) % npc_ids.size()
 	_refresh_npc_label()
+
+## Runs data/debug/lifecycle_demos.json's effects for key via EffectRunner
+## (same pattern as _on_kuwaderno_samples_pressed).
+func _run_lifecycle_demo(key: String) -> void:
+	var data: Dictionary = get_node("/root/DataRegistry").get_entry("debug", "lifecycle_demos")
+	get_node("/root/EffectRunner").run(data.get(key, []))
+
+## Sets the debug flag that lola_pacing's `lola_hospitalized_after_flood`
+## life_event is gated on (npc-lifecycle.md demo 1).
+func _on_lola_hospitalized_pressed() -> void:
+	_run_lifecycle_demo("lola_hospitalized")
+
+## Sets `lola_recovered`, returning her to "active" immediately via
+## NpcLifecycle's flag_set listener (npc-lifecycle.md demo 1).
+func _on_lola_recovers_pressed() -> void:
+	_run_lifecycle_demo("lola_recovers")
+
+## Sets the debug flag that kapitan_gar's `gar_scandal_breaks` life_event is
+## gated on; use the Jump Day button afterwards to accumulate his
+## `barangay_captain` vacancy's when_vacant_for_days (npc-lifecycle.md demo 2).
+func _on_gar_scandal_pressed() -> void:
+	_run_lifecycle_demo("gar_scandal")
+
+## Sets `typhoon_landfall_done`, the flag world_rules.json's
+## `new_migrants_after_typhoon` rule is gated on (npc-lifecycle.md demo 3).
+func _on_debug_typhoon_pressed() -> void:
+	_run_lifecycle_demo("typhoon")
+
+## Requests an immediate NpcLifecycle daily sweep (life events/world
+## rules/vacancies) without waiting for a real day_changed crossing.
+func _on_run_lifecycle_tick_pressed() -> void:
+	get_node("/root/EventBus").debug_lifecycle_tick_requested.emit()
 
 ## Refreshes on any trait/memory change, in case it affects the currently shown NPC.
 func _on_npc_trait_or_memory_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:

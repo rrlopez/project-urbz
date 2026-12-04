@@ -1,0 +1,11 @@
+{
+  "id": "world_rules",
+  "rules": [
+    {
+      "id": "new_migrants_after_typhoon",
+      "when": { "flag": "typhoon_landfall_done" },
+      "effects": [ { "spawn_npc": "migrant_family_a" }, { "spawn_npc": "migrant_family_b" } ],
+      "once": true
+    }
+  ]
+}

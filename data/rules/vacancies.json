@@ -1,0 +1,10 @@
+{
+  "id": "vacancies",
+  "roles": {
+    "barangay_captain": {
+      "when_vacant_for_days": 3,
+      "fill_from": ["kapitan_replacement_a"],
+      "select_by": {}
+    }
+  }
+}

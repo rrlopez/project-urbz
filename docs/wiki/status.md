@@ -1,53 +1,41 @@
 # Status
 
 ## Current step
-Prompt sequence Step 14 done (bullying_court side quest).
+Prompt sequence Step 15 done (NPC lifecycle: states, life events, world rules, vacancies).
 
 ## Last completed
-Step 14: `QuestRunner` gained a `type == "side_quest"` branch (same state vocabulary/
-signals as quest_node/web, gated on `available_when` instead of `requires`, kept in a
-separate `_recheck_side_quests()` pass so re-promoting a side quest never re-opens a
-web sibling a prior web completion locked back down) plus pure helper
-`scripts/quests/side_quest_logic.gd` (`is_available`, `solution_allowed`,
-`visible_solutions`, `pending_ripples`). A dialogue choice's `choice_id` of
-`"<quest_id>:<solution_id>"` picks a solution (effects run, then done/failed via
-`fail_state`); `ripple[]` entries fire once each (tracked in new
-`GameState.side_quest_ripples_fired`). New GameState fields `npc_relationships`/
-`active_schedule_overrides` (+ `get_relationship`/`add_relationship`/
-`add_schedule_override`) and EventBus signals `relationship_changed`/
-`schedule_overrides_changed`. `relationship_delta`/`npc_relationship` and
-`add_schedule_override` are now live (de-stubbed) in EffectRunner/ConditionEvaluator.
-`ScheduleResolver.resolve_blocks`'s `matcher` signature changed to `(when,
-override_id) -> bool` so `NpcDirector` can force-activate an override by id
-(GameState.active_schedule_overrides) even when it has no `when` at all (now optional);
-`NpcDirector` also re-resolves one NPC on `schedule_overrides_changed`. Authored
-`data/quests/bullying_court.json` (4 solutions incl. one hidden until a flag, a reveal
-clue, a comedy beat, a fail path -> `followup_quest` warn-not-crash, a ripple) and a
-minimal placeholder `data/quests/arrival_first_week.json` (self-completing `wait_until`
-quest_node, so `bullying_court`'s gate is reachable in normal play — required widening
-`QuestRunner._check_wait_until_objectives` to self-start an `available` wait_until
-node). New NPCs `tonyo_bully`/`teacher_maam_rosario` (data/npcs/, with schedules and
-force-only `schedule_overrides`) and dialogue files `tonyo_bully_intro.json`/
-`teacher_maam_rosario_intro.json`; `jun_jun_pacheco_intro.json` gained the quest-offer
-and `organize_older_kids` choices (giver stays one dialogue file, no new NPC schema
-field) plus his own `plays_after_school` override. data_validator.gd/validate_data.py
-both gained side_quest validation (required fields, giver/actors/location/reveal refs,
-unique solution ids, `add_schedule_override` payload checks, `fail_state.followup_quest`
-warn-not-error, `check`s need `fail_forward`). `bash tools/check_all.sh` passes
-(439/439 tests, up from 404/404).
+Step 15: new autoload `NpcLifecycle` (scripts/npc/npc_lifecycle.gd) + pure helper
+`scripts/npc/lifecycle_logic.gd` run once per `day_changed`: per-NPC `life_events`
+(once each), global `world_rules.json` rules (`cooldown_days`/`once`), vacancy fills
+(`vacancies.json`: `when_vacant_for_days`/`fill_from`/`select_by`), and `until_flag`
+returns to `active` (immediate on `flag_set` + a daily sweep). De-stubbed the
+`npc_state` condition and `set_npc_state`/`move_npc_home`/`spawn_npc` effects in
+ConditionEvaluator/EffectRunner/both validators. New GameState fields `npc_states`,
+`npc_home_overrides`, `spawned_npcs`, `world_rules_fired`, `life_events_fired`,
+`vacancy_days`, `filled_vacancies` (+ get/set_npc_state, set_npc_home, spawn_npc/
+is_spawned); EventBus gained `npc_state_changed`/`npc_spawned`/`npc_home_changed`/
+`debug_lifecycle_tick_requested`. `NpcDirector` now gates scheduling on
+`state == "active"` and spawns/despawns individual NPCs on those signals. New optional
+NPC field `absence_bark_key` (not in the design doc) drives a bark from a same-district
+NPC when one goes non-active. Authored `data/rules/world_rules.json`
+(`new_migrants_after_typhoon`), `data/rules/vacancies.json` (`barangay_captain` role),
+life_events on `lola_pacing`/`kapitan_gar`, and new NPCs `kapitan_replacement_a`,
+`migrant_family_a`/`migrant_family_b` (minimal placeholders, no schedules yet). F1
+debug panel gained 5 buttons (Lola hospitalized/recovers, Gar scandal, debug typhoon,
+run daily rules now) driven by `data/debug/lifecycle_demos.json`, making all three
+Prompt 15 demo cases reachable end to end. `bash tools/check_all.sh` passes
+(469/469 tests, up from 439/439).
 
 ## Next
-Continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md (Prompt 15 onward).
+Continue the prompt sequence from docs/design/UGNAYAN_prompt_sequence.md (Prompt 16 onward).
 
 ## Known issues
-- Kuwaderno's Debts/Promises/People tabs render rows as plain non-focusable Labels (only Clues-tab and Quests-tab rows are focusable Buttons); acceptable since no row-level actions exist yet for those three tabs, but must be fixed before any step adds per-row interaction (e.g. forgiving a debt). See open-questions.md.
-- `notebook` action shares the Tab key with Godot's built-in focus-cycling (`ui_focus_next`); if a Clues-tab card has focus, Tab cycles focus instead of closing the panel. `cancel`/K/controller Y still close it reliably. Flagged, not fixed.
-- `avoid_public_blocks` trait modifier (afraid >= 0.7) is computed and tested but not wired into schedule resolution: no field marks a schedule block "public" yet. See open-questions.md.
-- `go_to` quest objectives and the longcut node's `use_object` objectives have no real in-game trigger yet (no `EventBus.location_entered` emitter, no clinic scene/objects); tests drive both directly. See open-questions.md.
-- `bullying_court`'s `fail_state.followup_quest` (`court_gang_rumor`) doesn't exist yet (depends on the rumor system, Step 17+); warns at validate-time and at runtime, never crashes. See open-questions.md.
+- Kuwaderno's Debts/Promises/People tabs render rows as plain non-focusable Labels; fix before any step adds per-row interaction. See open-questions.md.
+- `avoid_public_blocks` trait modifier is not wired into schedule resolution (no "public" block field yet); `go_to`/`use_object` quest objectives and `bullying_court`'s `fail_state.followup_quest` (needs Step 17+ rumors) have no real in-game trigger/target; warn or test-drive directly, never crash.
+- New migrant-family NPCs are minimal placeholders (no characterization/dialogue/schedules yet); flagged for a stereotype review once they get real content. See open-questions.md.
 
 ## Blocked
 None.
 
 ## Open design decisions pending
-See docs/wiki/open-questions.md (cross-referenced with file paths for every unresolved item): camera tuning, main-scene choice, placeholder defaults from Steps 2-5, Step 6 items (`need_lt`, pesos/wallet field, trust/influence/faction/city clamping, RNG seed, `late_year` season value), Step 8 items (district layout/scale, anchor names for 3 locations, store pocket-interior scene, unlocks.json, player_room as outdoor placeholder), Step 9 items (NPC walk speed / snap-on-jump threshold placeholders), Step 10 item (NPC-to-dialogue linking only supports one dialogue per NPC), Step 11 items (debt expiry/real size values, clue text source convention, trust/influence/faction clamping still unresolved, Kuwaderno row focus-navigability), Step 12 items (what makes a schedule block "public" so `avoid_public_blocks` can be wired in, no condition key yet for trait-driven dialogue-variant modifiers like `dialogue_nervous_variant`/`sarcastic_variant`), Step 13 items (no `location_entered` emitter or clinic scene/objects yet, `quest_progress` not in the section 15 save shape, the objective schema's new `label_key` field not in the design doc, both `accept_stamp`/`walk_away` choices complete the shortcut node identically), and new Step 14 items (`npc_relationships`/`active_schedule_overrides`/`side_quest_ripples_fired` not in the section 15 save shape, a side_quest solution's `steps[]` has no runtime objective schema, `bullying_court`'s `fail_state.followup_quest` (`court_gang_rumor`) doesn't exist yet) — all to tune/decide in playtest or with the user.
+See docs/wiki/open-questions.md (cross-referenced with file paths for every unresolved item): camera tuning, main-scene choice, placeholder defaults from Steps 2-9, Step 10-14 items (NPC-to-dialogue linking, debt/clue/trust-influence-faction clamping unresolved, Kuwaderno row focus-navigability, `avoid_public_blocks` wiring, `location_entered`/clinic triggers, save-shape gaps for `quest_progress`/`npc_relationships`/`active_schedule_overrides`/`side_quest_ripples_fired`, `bullying_court` followup quest), and new Step 15 items (`until_flag` return timing, absence-acknowledgment mechanism now fixed as a bark but field not in design doc, double-spawn no-op placeholder, vacancy candidate ranking/`select_by` granularity unspecified, `relocated` state semantics beyond a home move unspecified, migrant-family NPCs need schedules + stereotype review) — all to tune/decide in playtest or with the user.

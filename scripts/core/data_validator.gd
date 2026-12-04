@@ -16,16 +16,18 @@ const DAY_TYPES: PackedStringArray = [
 const KNOWN_EFFECT_KEYS: PackedStringArray = [
 	"set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
 	"add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
-	"relationship_delta", "add_schedule_override",
+	"relationship_delta", "add_schedule_override", "set_npc_state", "move_npc_home", "spawn_npc",
 ]
 ## Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated here: this validator
 ## has no autoload access).
 const STUBBED_EFFECT_KEYS: PackedStringArray = [
-	"set_npc_state", "move_npc_home", "spawn_npc", "start_rumor",
+	"start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 ]
+## Valid `set_npc_state`/`npc_state` lifecycle states (data_templates.md section 1/2).
+const NPC_STATES: PackedStringArray = ["active", "hidden", "relocated", "gone"]
 ## Valid `add_debt` direction values (data_templates.md section 1/2).
 const DEBT_DIRECTIONS: PackedStringArray = ["owed_to_player", "owed_by_player"]
 ## Valid `add_debt` size values (data_templates.md section 2, data/rules/debt_sizes.json keys).
@@ -46,12 +48,14 @@ static func validate(index: Dictionary, sources: Dictionary, text_keys: Dictiona
 	_validate_locations(index, sources, text_keys, errors)
 	_validate_objects(index, sources, text_keys, errors)
 	_validate_needs(index, sources, errors)
-	_validate_npcs(index, sources, errors)
+	_validate_npcs(index, sources, text_keys, errors)
 	_validate_dialogue(index, sources, text_keys, errors)
 	_validate_barks(index, sources, text_keys, errors)
 	_validate_debt_sizes(index, sources, errors)
 	_validate_traits_rules(index, sources, errors)
 	_validate_quests(index, sources, text_keys, errors)
+	_validate_world_rules(index, sources, text_keys, errors)
+	_validate_vacancies_rules(index, sources, errors)
 	return errors
 
 ## Checks data/rules/traits.json (data_templates.md section 4): traits[].id
@@ -375,8 +379,9 @@ static func _validate_timer(file: String, timer: Dictionary, index: Dictionary, 
 		_validate_effects_array(file, "timers.%s.on_expire" % timer_id, timer["on_expire"], index, text_keys, errors)
 
 ## Checks an effects[] array (data_templates.md section 2): every entry's key
-## is known or stubbed, with add_debt/trait_delta/add_memory payloads checked
-## further (same per-key checks as _validate_dialogue_choice).
+## is known or stubbed, with add_debt/trait_delta/add_memory/set_npc_state/
+## move_npc_home/spawn_npc payloads checked further (same per-key checks as
+## _validate_dialogue_choice).
 static func _validate_effects_array(file: String, field_prefix: String, effects: Array, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
 	for effect_variant in effects:
 		if not (effect_variant is Dictionary) or (effect_variant as Dictionary).is_empty():
@@ -391,6 +396,35 @@ static func _validate_effects_array(file: String, field_prefix: String, effects:
 			_validate_trait_delta_payload(file, "%s.trait_delta" % field_prefix, effect["trait_delta"], index, errors)
 		if key == "add_memory":
 			_validate_add_memory_payload(file, "%s.add_memory" % field_prefix, effect["add_memory"], index, errors)
+		if key == "set_npc_state":
+			_validate_set_npc_state_payload(file, "%s.set_npc_state" % field_prefix, effect["set_npc_state"], index, errors)
+		if key == "move_npc_home":
+			_validate_move_npc_home_payload(file, "%s.move_npc_home" % field_prefix, effect["move_npc_home"], index, errors)
+		if key == "spawn_npc":
+			_check_ref(file, "%s.spawn_npc" % field_prefix, index, "npcs", String(effect["spawn_npc"]), errors)
+
+## Checks a `set_npc_state` effect payload (data_templates.md section 2): npc
+## resolves against type "npcs", state is one of NPC_STATES, until_flag (if
+## present) is a String.
+static func _validate_set_npc_state_payload(file: String, field_prefix: String, payload: Variant, index: Dictionary, errors: PackedStringArray) -> void:
+	if not (payload is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	var payload_dict: Dictionary = payload
+	_check_ref(file, "%s.npc" % field_prefix, index, "npcs", String(payload_dict.get("npc", "")), errors)
+	var state: String = String(payload_dict.get("state", ""))
+	if not NPC_STATES.has(state):
+		errors.append("%s: %s.state: '%s' is not one of %s" % [file, field_prefix, state, NPC_STATES])
+
+## Checks a `move_npc_home` effect payload (data_templates.md section 2): npc
+## resolves against type "npcs", location resolves against type "locations".
+static func _validate_move_npc_home_payload(file: String, field_prefix: String, payload: Variant, index: Dictionary, errors: PackedStringArray) -> void:
+	if not (payload is Dictionary):
+		errors.append("%s: %s: must be an object" % [file, field_prefix])
+		return
+	var payload_dict: Dictionary = payload
+	_check_ref(file, "%s.npc" % field_prefix, index, "npcs", String(payload_dict.get("npc", "")), errors)
+	_check_ref(file, "%s.location" % field_prefix, index, "locations", String(payload_dict.get("location", "")), errors)
 
 ## Recursively checks every `check` condition nested in cond (through
 ## all/any/not) for a `fail_forward` field (.claude/rules/data-json.md: "every
@@ -503,10 +537,13 @@ static func _validate_needs(index: Dictionary, sources: Dictionary, errors: Pack
 ## Checks every entry under type "npcs" (data_templates.md section 3): id
 ## matches the file stem and is snake_case, required display_name/tier/
 ## faction/home_location (home_location must resolve against type
-## "locations"), schedules keyed by a known day type with valid blocks, and
+## "locations"), schedules keyed by a known day type with valid blocks,
 ## schedule_overrides (id unique per NPC, int priority, exactly one of
-## add_blocks / (replace_day_type + blocks), add_blocks entries need day_type).
-static func _validate_npcs(index: Dictionary, sources: Dictionary, errors: PackedStringArray) -> void:
+## add_blocks / (replace_day_type + blocks), add_blocks entries need
+## day_type), starting_state (if present, one of NPC_STATES), absence_bark_key
+## (if present, resolves in text_keys), life_events (see _validate_life_events)
+## and vacancy_role/replacement_pool (see _validate_vacancy_fields).
+static func _validate_npcs(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
 	var npcs: Dictionary = index.get("npcs", {})
 	for npc_id in npcs.keys():
 		var data: Dictionary = npcs[npc_id]
@@ -533,6 +570,107 @@ static func _validate_npcs(index: Dictionary, sources: Dictionary, errors: Packe
 		var overrides: Variant = data.get("schedule_overrides")
 		if overrides is Array:
 			_validate_overrides(file, overrides as Array, index, errors)
+		if data.has("starting_state") and not NPC_STATES.has(String(data["starting_state"])):
+			errors.append("%s: starting_state: '%s' is not one of %s" % [file, data["starting_state"], NPC_STATES])
+		if data.has("absence_bark_key"):
+			_check_text_key(file, "absence_bark_key", String(data["absence_bark_key"]), text_keys, errors)
+		_validate_life_events(file, data, index, text_keys, errors)
+		_validate_vacancy_fields(file, data, index, errors)
+
+## Checks an NPC's `life_events` field (data_templates.md section 3): each
+## entry has a unique-per-npc id, and its effects[]/return_effects[] (if
+## present) are valid effects arrays (_validate_effects_array).
+static func _validate_life_events(file: String, data: Dictionary, index: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var life_events: Variant = data.get("life_events")
+	if not (life_events is Array):
+		return
+	var seen_ids: Dictionary = {}
+	for event_variant in (life_events as Array):
+		if not (event_variant is Dictionary):
+			errors.append("%s: life_events: each entry must be an object" % file)
+			continue
+		var event: Dictionary = event_variant
+		var event_id: String = String(event.get("id", ""))
+		if event_id.is_empty():
+			errors.append("%s: life_events: missing required field 'id'" % file)
+		elif seen_ids.has(event_id):
+			errors.append("%s: life_events: duplicate event id '%s'" % [file, event_id])
+		else:
+			seen_ids[event_id] = true
+		if event.get("effects") is Array:
+			_validate_effects_array(file, "life_events.%s.effects" % event_id, event["effects"], index, text_keys, errors)
+		if event.get("return_effects") is Array:
+			_validate_effects_array(file, "life_events.%s.return_effects" % event_id, event["return_effects"], index, text_keys, errors)
+
+## Checks an NPC's `vacancy_role`/`replacement_pool` fields (data_templates.md
+## section 3): replacement_pool entries resolve against type "npcs".
+static func _validate_vacancy_fields(file: String, data: Dictionary, index: Dictionary, errors: PackedStringArray) -> void:
+	for replacement_variant in data.get("replacement_pool", []):
+		_check_ref(file, "replacement_pool", index, "npcs", String(replacement_variant), errors)
+
+## Checks data/rules/world_rules.json (data_templates.md section 13): rules[]
+## unique non-empty ids, cooldown_days (if present) an int >= 0, once (if
+## present) a bool, effects[] valid, and `when` conditions' `check`s carry
+## fail_forward.
+static func _validate_world_rules(index: Dictionary, sources: Dictionary, text_keys: Dictionary, errors: PackedStringArray) -> void:
+	var rules_bucket: Dictionary = index.get("rules", {})
+	if not rules_bucket.has("world_rules"):
+		return
+	var data: Dictionary = rules_bucket["world_rules"]
+	var file: String = String(sources.get("rules/world_rules", "?"))
+	var rules_list: Variant = data.get("rules")
+	if not (rules_list is Array) or (rules_list as Array).is_empty():
+		errors.append("%s: rules: missing or empty required field" % file)
+		return
+	var seen_ids: Dictionary = {}
+	for rule_variant in (rules_list as Array):
+		var rule: Dictionary = rule_variant
+		var rule_id: String = String(rule.get("id", ""))
+		if rule_id.is_empty():
+			errors.append("%s: rules: missing required field 'id'" % file)
+		elif seen_ids.has(rule_id):
+			errors.append("%s: rules: duplicate rule id '%s'" % [file, rule_id])
+		else:
+			seen_ids[rule_id] = true
+		if rule.has("cooldown_days"):
+			var cooldown: Variant = rule["cooldown_days"]
+			if not (cooldown is int or cooldown is float) or int(cooldown) < 0:
+				errors.append("%s: rules.%s.cooldown_days: must be an int >= 0" % [file, rule_id])
+		if rule.has("once") and not (rule["once"] is bool):
+			errors.append("%s: rules.%s.once: must be a bool" % [file, rule_id])
+		if not (rule.get("effects") is Array):
+			errors.append("%s: rules.%s.effects: missing required field (array)" % [file, rule_id])
+		else:
+			_validate_effects_array(file, "rules.%s.effects" % rule_id, rule["effects"], index, text_keys, errors)
+		_validate_check_fail_forward(file, "rules.%s.when" % rule_id, rule.get("when"), errors)
+
+## Checks data/rules/vacancies.json (data_templates.md section 13):
+## roles.<role>.when_vacant_for_days a positive int, fill_from a non-empty
+## array resolving against type "npcs", and select_by's `check`s carry
+## fail_forward.
+static func _validate_vacancies_rules(index: Dictionary, sources: Dictionary, errors: PackedStringArray) -> void:
+	var rules_bucket: Dictionary = index.get("rules", {})
+	if not rules_bucket.has("vacancies"):
+		return
+	var data: Dictionary = rules_bucket["vacancies"]
+	var file: String = String(sources.get("rules/vacancies", "?"))
+	var roles: Variant = data.get("roles")
+	if not (roles is Dictionary) or (roles as Dictionary).is_empty():
+		errors.append("%s: roles: missing or empty required field" % file)
+		return
+	for role_id_variant in (roles as Dictionary).keys():
+		var role_id: String = String(role_id_variant)
+		var role: Dictionary = (roles as Dictionary)[role_id_variant]
+		var days: Variant = role.get("when_vacant_for_days")
+		if not (days is int or days is float) or int(days) <= 0:
+			errors.append("%s: roles.%s.when_vacant_for_days: must be a positive int" % [file, role_id])
+		var fill_from: Variant = role.get("fill_from")
+		if not (fill_from is Array) or (fill_from as Array).is_empty():
+			errors.append("%s: roles.%s.fill_from: missing or empty required field" % [file, role_id])
+		else:
+			for npc_variant in (fill_from as Array):
+				_check_ref(file, "roles.%s.fill_from" % role_id, index, "npcs", String(npc_variant), errors)
+		_validate_check_fail_forward(file, "roles.%s.select_by" % role_id, role.get("select_by"), errors)
 
 ## Checks an NPC's `traits` field (data_templates.md section 3): each key must
 ## be a known trait id (from data/rules/traits.json) and each value must fall
@@ -716,6 +854,12 @@ static func _validate_dialogue_choice(file: String, field_prefix: String, choice
 			_validate_trait_delta_payload(file, "%s.effects.trait_delta" % field_prefix, effect["trait_delta"], index, errors)
 		if key == "add_memory":
 			_validate_add_memory_payload(file, "%s.effects.add_memory" % field_prefix, effect["add_memory"], index, errors)
+		if key == "set_npc_state":
+			_validate_set_npc_state_payload(file, "%s.effects.set_npc_state" % field_prefix, effect["set_npc_state"], index, errors)
+		if key == "move_npc_home":
+			_validate_move_npc_home_payload(file, "%s.effects.move_npc_home" % field_prefix, effect["move_npc_home"], index, errors)
+		if key == "spawn_npc":
+			_check_ref(file, "%s.effects.spawn_npc" % field_prefix, index, "npcs", String(effect["spawn_npc"]), errors)
 
 ## Checks every entry under type "barks" (data_templates.md section 7): npc
 ## resolves against type "npcs", each barks[] entry has a positive int

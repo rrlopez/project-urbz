@@ -23,6 +23,10 @@ var active_district: String = "tabing_ilog"
 
 ## npc_id (String) -> NpcCharacter, populated by spawn_district().
 var _npcs: Dictionary = {}
+## Root node passed to the last spawn_district() call, reused by
+## _spawn_one_if_needed() to add a newly-active/spawned NPC at runtime
+## (data_templates.md section 2 `spawn_npc`/`set_npc_state`).
+var _root: Node
 ## npc_id (String) -> last resolved {"location": String, "activity": String}, so
 ## npc_block_changed only fires on an actual change.
 var _current_block: Dictionary = {}
@@ -37,6 +41,9 @@ func _ready() -> void:
 	event_bus.debug_npc_activity_toggled.connect(_on_debug_npc_activity_toggled)
 	event_bus.npc_bark.connect(_on_npc_bark)
 	event_bus.schedule_overrides_changed.connect(_on_schedule_overrides_changed)
+	event_bus.npc_state_changed.connect(_on_npc_state_changed)
+	event_bus.npc_spawned.connect(_on_npc_spawned)
+	event_bus.npc_home_changed.connect(_on_npc_home_changed)
 
 ## Instantiates every data/npcs NPC whose home_location belongs to
 ## district_id as a child of root, at its current expected block location
@@ -46,11 +53,15 @@ func _ready() -> void:
 ## references. Call once per district scene, after the district's navmesh
 ## sync wait (locations-anchors.md risk).
 func spawn_district(root: Node, district_id: String) -> void:
+	_root = root
 	_despawn_district(district_id)
 	var data_registry: Node = get_node("/root/DataRegistry")
+	var game_state: Node = get_node("/root/GameState")
 	for npc_id_variant in data_registry.get_ids("npcs"):
 		var npc_id: String = String(npc_id_variant)
 		if npc_district(npc_id) != district_id:
+			continue
+		if game_state.get_npc_state(npc_id) != "active":
 			continue
 		var npc_data: Dictionary = data_registry.get_entry("npcs", npc_id)
 		var npc: NpcCharacter = NpcCharacterScene.instantiate()
@@ -75,12 +86,16 @@ func _despawn_district(district_id: String) -> void:
 		_npcs.erase(npc_id)
 		_current_block.erase(npc_id)
 
-## Returns the district id that npc_id's home_location belongs to ("" if the
-## NPC or its home_location isn't found in any data/locations district file).
+## Returns the district id that npc_id currently belongs to: its
+## GameState.get_npc_home override (data_templates.md section 2
+## `move_npc_home`) if set, otherwise its data's home_location ("" if neither
+## resolves to a known data/locations district file entry).
 func npc_district(npc_id: String) -> String:
 	var data_registry: Node = get_node("/root/DataRegistry")
 	var npc_data: Dictionary = data_registry.get_entry("npcs", npc_id)
-	return _district_for_location(String(npc_data.get("home_location", "")))
+	var home_override: String = get_node("/root/GameState").get_npc_home(npc_id)
+	var location_id: String = home_override if not home_override.is_empty() else String(npc_data.get("home_location", ""))
+	return _district_for_location(location_id)
 
 ## Sets active_district and immediately snaps every tracked NPC belonging to
 ## it to its current expected location (world-layout 4.1/4.2: NPCs snap into
@@ -116,6 +131,59 @@ func _on_debug_npc_activity_toggled(visible: bool) -> void:
 	for npc_variant in _npcs.values():
 		if is_instance_valid(npc_variant):
 			(npc_variant as NpcCharacter).set_activity_label_visible(visible)
+
+## Handler for EventBus.npc_state_changed: spawns npc_id if it just became
+## active (and belongs to a currently-tracked district/was already spawned),
+## or despawns it otherwise (data_templates.md section 2 `set_npc_state`).
+func _on_npc_state_changed(npc_id: String, state: String) -> void:
+	if state == "active":
+		_spawn_one_if_needed(npc_id)
+	else:
+		_despawn_one(npc_id)
+
+## Handler for EventBus.npc_spawned (data_templates.md section 2
+## `spawn_npc`): GameState.spawn_npc already set the new NPC's state to
+## "active" (which also fires npc_state_changed above), so this only needs to
+## catch a double-emit edge case defensively; _spawn_one_if_needed is a no-op
+## if npc_id is already tracked.
+func _on_npc_spawned(npc_id: String) -> void:
+	_spawn_one_if_needed(npc_id)
+
+## Handler for EventBus.npc_home_changed (data_templates.md section 2
+## `move_npc_home`): npc_id's district may have changed, so despawn it from
+## wherever it was tracked and let _spawn_one_if_needed re-add it under its
+## new district if that NPC is active.
+func _on_npc_home_changed(npc_id: String, _location_id: String) -> void:
+	_despawn_one(npc_id)
+	_spawn_one_if_needed(npc_id)
+
+## Instantiates and tracks npc_id if it isn't already tracked, is currently
+## "active" (GameState.get_npc_state), and a spawn_district() root is known.
+## No-op (not an error) if any of those don't hold yet.
+func _spawn_one_if_needed(npc_id: String) -> void:
+	if _npcs.has(npc_id) or _root == null or not is_instance_valid(_root):
+		return
+	if get_node("/root/GameState").get_npc_state(npc_id) != "active":
+		return
+	var data_registry: Node = get_node("/root/DataRegistry")
+	var npc_data: Dictionary = data_registry.get_entry("npcs", npc_id)
+	if npc_data.is_empty():
+		return
+	var npc: NpcCharacter = NpcCharacterScene.instantiate()
+	npc.name = npc_id
+	_root.add_child(npc)
+	npc.set_display_name(String(npc_data.get("display_name", npc_id)))
+	npc.set_npc_id(npc_id)
+	_npcs[npc_id] = npc
+	_update_npc(npc_id, true)
+
+## Frees and un-tracks npc_id (no-op if it isn't currently tracked).
+func _despawn_one(npc_id: String) -> void:
+	var npc_variant: Variant = _npcs.get(npc_id)
+	if is_instance_valid(npc_variant):
+		(npc_variant as Node).queue_free()
+	_npcs.erase(npc_id)
+	_current_block.erase(npc_id)
 
 ## Handler for EventBus.schedule_overrides_changed: a force-activated override
 ## can change npc_id's resolved block even if no other signal fired, so

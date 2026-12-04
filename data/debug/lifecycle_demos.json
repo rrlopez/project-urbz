@@ -1,0 +1,7 @@
+{
+  "id": "lifecycle_demos",
+  "lola_hospitalized": [ { "set_flag": "debug_lola_hospitalized" } ],
+  "lola_recovers": [ { "set_flag": "lola_recovered" } ],
+  "gar_scandal": [ { "set_flag": "gar_scandal" } ],
+  "typhoon": [ { "set_flag": "typhoon_landfall_done" } ]
+}

@@ -14,6 +14,7 @@
 - systems/locations-anchors.md — location IDs, anchors, LocationService
 - systems/npc-schedules.md — schedule blocks, overrides, day types
 - systems/npc-traits-memory.md — NPC traits, memory tags, decay
+- systems/npc-lifecycle.md — NPC states, life events, spawn/vacancy, world rules
 - systems/dialogue.md — node dialogue, choices, barks, localization
 - systems/reputation.md — Trust, Influence, faction standings
 - systems/kuwaderno.md — case-board notebook: debts, clues, promises

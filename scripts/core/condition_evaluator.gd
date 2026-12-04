@@ -9,7 +9,6 @@ extends Node
 
 ## Condition keys with no backing system yet; always false, with a warning.
 const STUBBED_KEYS: PackedStringArray = [
-	"npc_state",
 	"stat_gte", "stat_lte", "skill_gte", "skill_lte", "has_perk",
 	"job", "job_performance_gte", "has_title",
 ]
@@ -74,6 +73,8 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 			return _evaluate_npc_trait(value as Dictionary)
 		"npc_relationship":
 			return _evaluate_npc_relationship(value as Dictionary)
+		"npc_state":
+			return _evaluate_npc_state(value as Dictionary)
 		"memory":
 			return _evaluate_memory(value as Dictionary)
 		"day_type":
@@ -135,6 +136,14 @@ func _evaluate_npc_relationship(value: Dictionary) -> bool:
 		return current <= int(value["lte"])
 	push_error("[ConditionEvaluator] npc_relationship condition missing gte/lte: %s" % [value])
 	return false
+
+## `npc_state`: value is {"npc": ..., "is": ...} (data_templates.md section 1,
+## "active"/"hidden"/"relocated"/"gone"); true when GameState.get_npc_state(npc)
+## equals is.
+func _evaluate_npc_state(value: Dictionary) -> bool:
+	var npc: String = String(value.get("npc", ""))
+	var is_state: String = String(value.get("is", ""))
+	return get_node("/root/GameState").get_npc_state(npc) == is_state
 
 ## `memory`: value is {"npc": ..., "tag": ...} (data_templates.md section 4);
 ## true when GameState.has_memory(npc, tag).

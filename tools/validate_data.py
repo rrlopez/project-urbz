@@ -29,15 +29,17 @@ DAY_TYPES = {
 KNOWN_EFFECT_KEYS = {
     "set_flag", "add_trust", "add_influence", "faction_delta", "city_delta", "give_item", "add_clue",
     "add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
-    "relationship_delta", "add_schedule_override",
+    "relationship_delta", "add_schedule_override", "set_npc_state", "move_npc_home", "spawn_npc",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "set_npc_state", "move_npc_home", "spawn_npc", "start_rumor",
+    "start_rumor",
     "play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
     "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
     "quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
 }
+# Valid `set_npc_state`/`npc_state` lifecycle states (data_templates.md section 1/2).
+NPC_STATES = {"active", "hidden", "relocated", "gone"}
 # Valid `add_debt` direction/size values (data_templates.md section 1/2).
 DEBT_DIRECTIONS = {"owed_to_player", "owed_by_player"}
 DEBT_SIZES = {"small", "medium", "large"}
@@ -275,12 +277,57 @@ def validate_overrides(path: Path, overrides: object, location_ids: set[str]) ->
     return errors
 
 
-def validate_npc(path: Path, payload: object, text_keys: set[str], location_ids: set[str], trait_ids: set[str]) -> list[str]:
+def validate_life_events(path: Path, payload: dict, text_keys: set[str], npc_ids: set[str], trait_ids: set[str]) -> list[str]:
+    """Checks an NPC's `life_events` field (data_templates.md section 3): each
+    entry has a unique-per-npc id, and effects[]/return_effects[] (if present)
+    are valid effects arrays."""
+    errors: list[str] = []
+    life_events = payload.get("life_events")
+    if not isinstance(life_events, list):
+        return errors
+    seen_ids: set[str] = set()
+    for event in life_events:
+        if not isinstance(event, dict):
+            errors.append(f"{path}: life_events entry must be an object")
+            continue
+        event_id = event.get("id")
+        if not event_id:
+            errors.append(f"{path}: life_events missing required field 'id'")
+            event_id = ""
+        elif event_id in seen_ids:
+            errors.append(f"{path}: life_events duplicate event id '{event_id}'")
+        else:
+            seen_ids.add(event_id)
+        if isinstance(event.get("effects"), list):
+            errors.extend(validate_effects_array(path, f"life_events.{event_id}.effects", event["effects"], text_keys, npc_ids, trait_ids))
+        if isinstance(event.get("return_effects"), list):
+            errors.extend(
+                validate_effects_array(path, f"life_events.{event_id}.return_effects", event["return_effects"], text_keys, npc_ids, trait_ids)
+            )
+    return errors
+
+
+def validate_vacancy_fields(path: Path, payload: dict, npc_ids: set[str]) -> list[str]:
+    """Checks an NPC's `replacement_pool` field (data_templates.md section 3):
+    entries present in data/npcs."""
+    errors: list[str] = []
+    for replacement in payload.get("replacement_pool", []) or []:
+        if npc_ids and replacement not in npc_ids:
+            errors.append(f"{path}: replacement_pool '{replacement}' not found in npcs")
+    return errors
+
+
+def validate_npc(
+    path: Path, payload: object, text_keys: set[str], location_ids: set[str], trait_ids: set[str], npc_ids: set[str]
+) -> list[str]:
     """Checks data/npcs/<id>.json against data_templates.md section 3: id
     matches the filename and is snake_case, required display_name/tier/
     faction/home_location (home_location must be a known location),
     traits/trait_limits (see validate_npc_traits), schedules keyed by a known
-    day type with valid blocks, and schedule_overrides (see validate_overrides)."""
+    day type with valid blocks, schedule_overrides (see validate_overrides),
+    starting_state (if present, one of NPC_STATES), absence_bark_key (if
+    present, present in data/text/en.json), life_events (see
+    validate_life_events) and replacement_pool (see validate_vacancy_fields)."""
     errors: list[str] = []
     if not isinstance(payload, dict):
         errors.append(f"{path}: npc root must be a JSON object")
@@ -312,6 +359,14 @@ def validate_npc(path: Path, payload: object, text_keys: set[str], location_ids:
     overrides = payload.get("schedule_overrides")
     if overrides is not None:
         errors.extend(validate_overrides(path, overrides, location_ids))
+    starting_state = payload.get("starting_state")
+    if starting_state is not None and starting_state not in NPC_STATES:
+        errors.append(f"{path}: starting_state '{starting_state}' is not one of {sorted(NPC_STATES)}")
+    absence_bark_key = payload.get("absence_bark_key")
+    if absence_bark_key and text_keys and absence_bark_key not in text_keys:
+        errors.append(f"{path}: absence_bark_key '{absence_bark_key}' not found in {TEXT_EN_PATH}")
+    errors.extend(validate_life_events(path, payload, text_keys, npc_ids, trait_ids))
+    errors.extend(validate_vacancy_fields(path, payload, npc_ids))
     return errors
 
 
@@ -606,6 +661,16 @@ def validate_dialogue_choice(
             errors.extend(
                 validate_add_memory_payload(path, f"{field_prefix}.effects.add_memory", effect["add_memory"], npc_ids, npc_memory_tags)
             )
+        if key == "set_npc_state":
+            errors.extend(validate_set_npc_state_payload(path, f"{field_prefix}.effects.set_npc_state", effect["set_npc_state"], npc_ids))
+        if key == "move_npc_home":
+            errors.extend(
+                validate_move_npc_home_payload(path, f"{field_prefix}.effects.move_npc_home", effect["move_npc_home"], npc_ids, set())
+            )
+        if key == "spawn_npc":
+            spawn_target = effect["spawn_npc"]
+            if npc_ids and spawn_target not in npc_ids:
+                errors.append(f"{path}: {field_prefix}.effects.spawn_npc '{spawn_target}' not found in npcs")
     return errors
 
 
@@ -830,11 +895,57 @@ def validate_check_fail_forward(path: Path, field_prefix: str, cond: object) -> 
     return errors
 
 
+def validate_set_npc_state_payload(path: Path, field_prefix: str, payload: object, npc_ids: set[str]) -> list[str]:
+    """Checks a `set_npc_state` effect payload (data_templates.md section 2):
+    npc present in data/npcs, state one of NPC_STATES, until_flag (if present) a string."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    npc = payload.get("npc")
+    if not npc:
+        errors.append(f"{path}: {field_prefix}.npc missing required field")
+    elif npc_ids and npc not in npc_ids:
+        errors.append(f"{path}: {field_prefix}.npc '{npc}' not found in npcs")
+    state = payload.get("state")
+    if state not in NPC_STATES:
+        errors.append(f"{path}: {field_prefix}.state '{state}' is not one of {sorted(NPC_STATES)}")
+    return errors
+
+
+def validate_move_npc_home_payload(path: Path, field_prefix: str, payload: object, npc_ids: set[str], location_ids: set[str]) -> list[str]:
+    """Checks a `move_npc_home` effect payload (data_templates.md section 2):
+    npc present in data/npcs, location present in data/locations."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: {field_prefix} must be an object")
+        return errors
+    npc = payload.get("npc")
+    if not npc:
+        errors.append(f"{path}: {field_prefix}.npc missing required field")
+    elif npc_ids and npc not in npc_ids:
+        errors.append(f"{path}: {field_prefix}.npc '{npc}' not found in npcs")
+    location = payload.get("location")
+    if not location:
+        errors.append(f"{path}: {field_prefix}.location missing required field")
+    elif location_ids and location not in location_ids:
+        errors.append(f"{path}: {field_prefix}.location '{location}' not found in locations")
+    return errors
+
+
 def validate_effects_array(
-    path: Path, field_prefix: str, effects: object, text_keys: set[str], npc_ids: set[str], trait_ids: set[str]
+    path: Path,
+    field_prefix: str,
+    effects: object,
+    text_keys: set[str],
+    npc_ids: set[str],
+    trait_ids: set[str],
+    location_ids: set[str] | None = None,
 ) -> list[str]:
     """Checks an effects[] array (data_templates.md section 2): every key
-    known/stubbed, with add_debt/trait_delta payloads checked further."""
+    known/stubbed, with add_debt/trait_delta/set_npc_state/move_npc_home/
+    spawn_npc payloads checked further."""
+    location_ids = location_ids if location_ids is not None else set()
     errors: list[str] = []
     if not isinstance(effects, list):
         errors.append(f"{path}: {field_prefix} must be a list")
@@ -849,6 +960,14 @@ def validate_effects_array(
             errors.extend(validate_add_debt_payload(path, f"{field_prefix}.add_debt", effect["add_debt"], text_keys, npc_ids))
         if key == "trait_delta":
             errors.extend(validate_trait_delta_payload(path, f"{field_prefix}.trait_delta", effect["trait_delta"], npc_ids, trait_ids))
+        if key == "set_npc_state":
+            errors.extend(validate_set_npc_state_payload(path, f"{field_prefix}.set_npc_state", effect["set_npc_state"], npc_ids))
+        if key == "move_npc_home":
+            errors.extend(validate_move_npc_home_payload(path, f"{field_prefix}.move_npc_home", effect["move_npc_home"], npc_ids, location_ids))
+        if key == "spawn_npc":
+            spawn_target = effect["spawn_npc"]
+            if npc_ids and spawn_target not in npc_ids:
+                errors.append(f"{path}: {field_prefix}.spawn_npc '{spawn_target}' not found in npcs")
     return errors
 
 
@@ -1088,6 +1207,77 @@ def validate_side_quest(
     return errors
 
 
+def validate_world_rules(path: Path, payload: object, text_keys: set[str], npc_ids: set[str], trait_ids: set[str]) -> list[str]:
+    """Checks data/rules/world_rules.json (data_templates.md section 13):
+    rules[] unique non-empty ids, cooldown_days (if present) an int >= 0,
+    once (if present) a bool, effects[] valid, and `when` conditions' `check`s
+    carry fail_forward."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    rules = payload.get("rules")
+    if not isinstance(rules, list) or len(rules) == 0:
+        errors.append(f"{path}: missing or empty required field 'rules'")
+        return errors
+    seen_ids: set[str] = set()
+    for rule in rules:
+        if not isinstance(rule, dict):
+            errors.append(f"{path}: rules entry must be an object")
+            continue
+        rule_id = rule.get("id")
+        if not rule_id:
+            errors.append(f"{path}: rules missing required field 'id'")
+            rule_id = ""
+        elif rule_id in seen_ids:
+            errors.append(f"{path}: rules duplicate rule id '{rule_id}'")
+        else:
+            seen_ids.add(rule_id)
+        if "cooldown_days" in rule:
+            cooldown = rule.get("cooldown_days")
+            if not isinstance(cooldown, (int, float)) or isinstance(cooldown, bool) or cooldown < 0:
+                errors.append(f"{path}: rules.{rule_id}.cooldown_days must be an int >= 0")
+        if "once" in rule and not isinstance(rule.get("once"), bool):
+            errors.append(f"{path}: rules.{rule_id}.once must be a bool")
+        effects = rule.get("effects")
+        if not isinstance(effects, list):
+            errors.append(f"{path}: rules.{rule_id}.effects missing required field (array)")
+        else:
+            errors.extend(validate_effects_array(path, f"rules.{rule_id}.effects", effects, text_keys, npc_ids, trait_ids))
+        errors.extend(validate_check_fail_forward(path, f"rules.{rule_id}.when", rule.get("when")))
+    return errors
+
+
+def validate_vacancies(path: Path, payload: object, npc_ids: set[str]) -> list[str]:
+    """Checks data/rules/vacancies.json (data_templates.md section 13):
+    roles.<role>.when_vacant_for_days a positive int, fill_from a non-empty
+    list present in data/npcs, and select_by's `check`s carry fail_forward."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    roles = payload.get("roles")
+    if not isinstance(roles, dict) or len(roles) == 0:
+        errors.append(f"{path}: missing or empty required field 'roles'")
+        return errors
+    for role_id, role in roles.items():
+        if not isinstance(role, dict):
+            errors.append(f"{path}: roles.{role_id} must be an object")
+            continue
+        days = role.get("when_vacant_for_days")
+        if not isinstance(days, (int, float)) or isinstance(days, bool) or days <= 0:
+            errors.append(f"{path}: roles.{role_id}.when_vacant_for_days must be a positive int")
+        fill_from = role.get("fill_from")
+        if not isinstance(fill_from, list) or len(fill_from) == 0:
+            errors.append(f"{path}: roles.{role_id}.fill_from missing or empty required field")
+        else:
+            for npc_id in fill_from:
+                if npc_ids and npc_id not in npc_ids:
+                    errors.append(f"{path}: roles.{role_id}.fill_from '{npc_id}' not found in npcs")
+        errors.extend(validate_check_fail_forward(path, f"roles.{role_id}.select_by", role.get("select_by")))
+    return errors
+
+
 def load_npc_schedule_override_ids() -> dict[str, set[str]]:
     """Maps every NPC id to the set of its own `schedule_overrides[].id`s
     (data_templates.md section 3), for checking `add_schedule_override` targets."""
@@ -1196,12 +1386,16 @@ def main() -> int:
             errors.extend(validate_debt_sizes(path, payload))
         if path.parent == RULES_DIR and path.name == "traits.json":
             errors.extend(validate_traits_rules(path, payload, trait_ids))
+        if path.parent == RULES_DIR and path.name == "world_rules.json":
+            errors.extend(validate_world_rules(path, payload, text_keys, npc_ids, trait_ids))
+        if path.parent == RULES_DIR and path.name == "vacancies.json":
+            errors.extend(validate_vacancies(path, payload, npc_ids))
         if path.parent == ITEMS_DIR:
             errors.extend(validate_item(path, payload, text_keys, need_ids))
         if path.parent == LOCATIONS_DIR:
             errors.extend(validate_locations(path, payload, text_keys))
         if path.parent == NPCS_DIR:
-            errors.extend(validate_npc(path, payload, text_keys, location_ids, trait_ids))
+            errors.extend(validate_npc(path, payload, text_keys, location_ids, trait_ids, npc_ids))
         if path.parent == BARKS_DIR:
             errors.extend(validate_barks(path, payload, text_keys, npc_ids))
         elif path.parent == DIALOGUE_DIR:

@@ -75,11 +75,23 @@ func test_add_memory_effect_defaults_weight_and_public() -> void:
 	assert_eq(memory.weight, 1.0)
 	assert_eq(memory.public, false)
 
+func test_set_npc_state_effect_is_live() -> void:
+	_runner.run_one({"set_npc_state": {"npc": "kapitan_gar", "state": "hidden", "until_flag": "gar_scandal_over"}})
+	assert_eq(_state.get_npc_state("kapitan_gar"), "hidden")
+	assert_eq(String(_state.get_npc_state_entry("kapitan_gar").until_flag), "gar_scandal_over")
+
+func test_move_npc_home_effect_is_live() -> void:
+	_runner.run_one({"move_npc_home": {"npc": "lola_pacing", "location": "resettlement_site_north"}})
+	assert_eq(_state.get_npc_home("lola_pacing"), "resettlement_site_north")
+
+func test_spawn_npc_effect_is_live() -> void:
+	get_node("/root/DataRegistry").load_all()
+	_runner.run_one({"spawn_npc": "migrant_family_a"})
+	assert_true(_state.is_spawned("migrant_family_a"))
+	assert_eq(_state.get_npc_state("migrant_family_a"), "active")
+
 func test_stub_keys_run_without_error() -> void:
 	var stub_effects: Array = [
-		{"set_npc_state": {"npc": "kapitan_gar", "state": "hidden"}},
-		{"move_npc_home": {"npc": "lola_pacing", "location": "resettlement_site_north"}},
-		{"spawn_npc": "new_vendor_a"},
 		{"start_rumor": "rumor_gar_took_money"},
 		{"play_event": "barangay_meeting"},
 		{"unlock_district": "palengke_row"},

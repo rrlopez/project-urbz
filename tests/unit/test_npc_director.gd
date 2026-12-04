@@ -31,10 +31,16 @@ func after_each() -> void:
 	game_clock.total_minutes = _original_total_minutes
 	game_clock.force_day_type("")
 	game_clock.paused = _original_paused
+	get_node("/root/GameState").reset()
 
-func test_spawn_district_creates_one_npc_per_data_file() -> void:
+func test_spawn_district_creates_one_npc_per_active_data_file() -> void:
 	var data_registry: Node = get_node("/root/DataRegistry")
-	assert_eq(_director._npcs.size(), data_registry.get_ids("npcs").size())
+	var game_state: Node = get_node("/root/GameState")
+	var expected_count: int = 0
+	for npc_id_variant in data_registry.get_ids("npcs"):
+		if game_state.get_npc_state(String(npc_id_variant)) == "active":
+			expected_count += 1
+	assert_eq(_director._npcs.size(), expected_count)
 
 func test_npc_district_resolves_from_home_location() -> void:
 	assert_eq(_director.npc_district("lola_pacing"), "tabing_ilog")
@@ -73,6 +79,24 @@ func test_inactive_district_npc_is_not_moved_until_reactivated() -> void:
 	var expected: Vector3 = get_node("/root/LocationService").get_anchor_position("sari_sari_store")
 	assert_almost_eq(ka_dencio.global_position.x, expected.x, 0.5)
 	assert_almost_eq(ka_dencio.global_position.z, expected.z, 0.5)
+
+func test_npc_state_changed_to_non_active_despawns_the_npc() -> void:
+	assert_true(_director._npcs.has("lola_pacing"))
+	get_node("/root/GameState").set_npc_state("lola_pacing", "hidden")
+	assert_false(_director._npcs.has("lola_pacing"))
+
+func test_npc_state_changed_back_to_active_respawns_the_npc() -> void:
+	var game_state: Node = get_node("/root/GameState")
+	game_state.set_npc_state("lola_pacing", "hidden")
+	assert_false(_director._npcs.has("lola_pacing"))
+	game_state.set_npc_state("lola_pacing", "active")
+	assert_true(_director._npcs.has("lola_pacing"))
+
+func test_spawn_npc_adds_a_tracked_npc_character() -> void:
+	get_node("/root/DataRegistry").load_all()
+	assert_false(_director._npcs.has("migrant_family_a"))
+	get_node("/root/GameState").spawn_npc("migrant_family_a")
+	assert_true(_director._npcs.has("migrant_family_a"))
 
 func test_debug_npc_activity_toggled_shows_and_hides_activity_labels() -> void:
 	var ka_dencio: NpcCharacter = _director._npcs["ka_dencio"]

@@ -103,3 +103,14 @@ signal location_entered(location_id: String)
 signal relationship_changed(npc_id: String, value: int)
 ## Emitted by GameState.add_schedule_override whenever an NPC's forced override set changes.
 signal schedule_overrides_changed(npc_id: String)
+
+## Emitted by GameState.set_npc_state whenever an NPC's lifecycle state changes.
+signal npc_state_changed(npc_id: String, state: String)
+## Emitted by GameState.spawn_npc when a new NPC is added to spawned_npcs.
+signal npc_spawned(npc_id: String)
+## Emitted by GameState.set_npc_home whenever an NPC's home-location override changes.
+signal npc_home_changed(npc_id: String, location_id: String)
+## Emitted by DebugPanel's "Run daily rules now" button to request an
+## immediate NpcLifecycle tick (life events/world rules/vacancies) without
+## waiting for a real day_changed crossing.
+signal debug_lifecycle_tick_requested()

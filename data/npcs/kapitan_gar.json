@@ -4,6 +4,15 @@
   "tier": "main",
   "faction": "local_government",
   "home_location": "barangay_hall",
+  "absence_bark_key": "bark.gar.absence",
+  "life_events": [
+    {
+      "id": "gar_scandal_breaks",
+      "when": { "flag": "gar_scandal" },
+      "effects": [ { "set_npc_state": { "npc": "kapitan_gar", "state": "gone" } } ]
+    }
+  ],
+  "vacancy_role": "barangay_captain",
   "schedules": {
     "weekday": [
       { "from": "07:00", "to": "09:00", "location": "barangay_hall", "activity": "open_office", "mood": "brisk" },

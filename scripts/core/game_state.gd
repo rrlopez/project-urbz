@@ -71,6 +71,35 @@ var active_schedule_overrides: Dictionary = {}
 ## (QuestRunner's own bookkeeping, data_templates.md section 6). Not yet part
 ## of the section 15 save shape — see docs/wiki/open-questions.md.
 var side_quest_ripples_fired: Dictionary = {}
+## NPC id -> {"state", "until_flag", "return_effects"} (data_templates.md
+## section 3 `starting_state` / section 2 `set_npc_state`); lazily seeded from
+## that NPC's `starting_state` (default "active") on first read, so a
+## save/load that overwrites this never gets re-seeded. `npcs.<id>.state` is
+## in the section 15 save shape, but this Dictionary's until_flag/return_effects
+## bookkeeping is not yet — see docs/wiki/open-questions.md.
+var npc_states: Dictionary = {}
+## NPC id -> current location id override (data_templates.md section 2
+## `move_npc_home`). Not yet part of the section 15 save shape (which only has
+## `npcs.<id>.location`) — see docs/wiki/open-questions.md.
+var npc_home_overrides: Dictionary = {}
+## Ids of NPCs created at runtime via spawn_npc, not in the base roster
+## (data_templates.md section 15 `spawned_npcs`).
+var spawned_npcs: Array = []
+## World rule id (data/rules/world_rules.json) -> day index it last fired
+## (data_templates.md section 13 `cooldown_days`/`once`). Not yet part of the
+## section 15 save shape — see docs/wiki/open-questions.md.
+var world_rules_fired: Dictionary = {}
+## "<npc_id>:<life_event_id>" -> true for every NPC `life_events[]` entry
+## already fired (placeholder: once-only, docs/wiki/plans/step-15.md). Not yet
+## part of the section 15 save shape — see docs/wiki/open-questions.md.
+var life_events_fired: Dictionary = {}
+## vacancy role id (data/rules/vacancies.json) -> consecutive days its holder
+## has been non-active. Not yet part of the section 15 save shape — see
+## docs/wiki/open-questions.md.
+var vacancy_days: Dictionary = {}
+## vacancy role id -> the npc id that filled it (data_templates.md section
+## 13). Not yet part of the section 15 save shape — see docs/wiki/open-questions.md.
+var filled_vacancies: Dictionary = {}
 
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
@@ -295,6 +324,69 @@ func add_schedule_override(npc_id: String, override_id: String) -> void:
 	active_schedule_overrides[npc_id] = ids
 	get_node("/root/EventBus").schedule_overrides_changed.emit(npc_id)
 
+## Lazily seeds npc_states[npc_id] from that NPC's data `starting_state`
+## (default "active"), unless already seeded.
+func _ensure_npc_state_seeded(npc_id: String) -> void:
+	if npc_states.has(npc_id):
+		return
+	var npc_data: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", npc_id)
+	npc_states[npc_id] = {
+		"state": String(npc_data.get("starting_state", "active")),
+		"until_flag": "",
+		"return_effects": [],
+	}
+
+## Returns npc_id's current lifecycle state ("active"/"hidden"/"relocated"/
+## "gone", data_templates.md section 1 `npc_state` condition), seeded from
+## `starting_state` on first read.
+func get_npc_state(npc_id: String) -> String:
+	_ensure_npc_state_seeded(npc_id)
+	return String((npc_states[npc_id] as Dictionary).get("state", "active"))
+
+## Returns npc_id's full state entry ({"state","until_flag","return_effects"}),
+## seeded on first read. Callers that mutate it (e.g. NpcLifecycle attaching
+## return_effects) must write the modified Dictionary back to npc_states[npc_id].
+func get_npc_state_entry(npc_id: String) -> Dictionary:
+	_ensure_npc_state_seeded(npc_id)
+	return npc_states[npc_id]
+
+## `set_npc_state` effect (data_templates.md section 2): sets npc_id's
+## lifecycle state; until_flag/return_effects (optional) are remembered so
+## NpcLifecycle can return the NPC to "active" and run return_effects exactly
+## once that flag is set. Emits EventBus.npc_state_changed.
+func set_npc_state(npc_id: String, state: String, until_flag: String = "", return_effects: Array = []) -> void:
+	npc_states[npc_id] = {"state": state, "until_flag": until_flag, "return_effects": return_effects}
+	get_node("/root/EventBus").npc_state_changed.emit(npc_id, state)
+
+## `move_npc_home` effect (data_templates.md section 2): overrides npc_id's
+## current location without changing its lifecycle state. Emits
+## EventBus.npc_home_changed.
+func set_npc_home(npc_id: String, location_id: String) -> void:
+	npc_home_overrides[npc_id] = location_id
+	get_node("/root/EventBus").npc_home_changed.emit(npc_id, location_id)
+
+## Returns npc_id's home-location override, or "" if none set.
+func get_npc_home(npc_id: String) -> String:
+	return String(npc_home_overrides.get(npc_id, ""))
+
+## `spawn_npc` effect (data_templates.md section 2): adds npc_id to
+## spawned_npcs and sets its state to "active" (data_templates.md section 15
+## `spawned_npcs`; the spec card's required test: spawning "becomes
+## visible/schedulable"), emitting EventBus.npc_spawned (and, via
+## set_npc_state, npc_state_changed). Spawning the same id twice is a no-op
+## that warns (never errors) — docs/wiki/open-questions.md.
+func spawn_npc(npc_id: String) -> void:
+	if is_spawned(npc_id):
+		push_warning("[GameState] spawn_npc: '%s' already spawned" % npc_id)
+		return
+	spawned_npcs.append(npc_id)
+	set_npc_state(npc_id, "active")
+	get_node("/root/EventBus").npc_spawned.emit(npc_id)
+
+## Returns whether npc_id was added to spawned_npcs at runtime.
+func is_spawned(npc_id: String) -> bool:
+	return spawned_npcs.has(npc_id)
+
 ## Returns a deterministic, reproducible float in [0,1): seeds a fresh
 ## RandomNumberGenerator from hash([rng_seed, roll_counter]), then advances
 ## roll_counter so the next call yields a different value with the same seed.
@@ -324,6 +416,13 @@ func reset() -> void:
 	npc_relationships = {}
 	active_schedule_overrides = {}
 	side_quest_ripples_fired = {}
+	npc_states = {}
+	npc_home_overrides = {}
+	spawned_npcs = []
+	world_rules_fired = {}
+	life_events_fired = {}
+	vacancy_days = {}
+	filled_vacancies = {}
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1

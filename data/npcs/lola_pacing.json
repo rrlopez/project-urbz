@@ -7,6 +7,15 @@
   "traits": { "trusting": 0.6, "bitter": 0.2, "hopeful": 0.5, "afraid": 0.3, "loyal": 0.9 },
   "trait_limits": { "min": 0.0, "max": 1.0 },
   "memory_tags": ["helped_store"],
+  "absence_bark_key": "bark.lola.absence",
+  "life_events": [
+    {
+      "id": "lola_hospitalized_after_flood",
+      "when": { "flag": "debug_lola_hospitalized" },
+      "effects": [ { "set_npc_state": { "npc": "lola_pacing", "state": "hidden", "until_flag": "lola_recovered" } } ],
+      "return_effects": [ { "trait_delta": { "npc": "lola_pacing", "trait": "afraid", "amount": 0.2 } } ]
+    }
+  ],
   "schedules": {
     "weekday": [
       { "from": "05:30", "to": "08:00", "location": "sari_sari_store", "activity": "open_store", "mood": "grumpy" },

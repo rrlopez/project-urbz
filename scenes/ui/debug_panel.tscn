@@ -82,6 +82,31 @@ layout_mode = 2
 focus_mode = 2
 text = "Cycle NPC"
 
+[node name="LolaHospitalizedButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Lola Hospitalized"
+
+[node name="LolaRecoversButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Lola Recovers"
+
+[node name="GarScandalButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Gar Scandal"
+
+[node name="DebugTyphoonButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Debug Typhoon"
+
+[node name="RunLifecycleTickButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+focus_mode = 2
+text = "Run Daily Rules Now"
+
 [node name="NpcTraitsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 autowrap_mode = 2

@@ -7,7 +7,7 @@ extends Node
 
 ## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
 const STUBBED_KEYS: PackedStringArray = [
-	"set_npc_state", "move_npc_home", "spawn_npc", "start_rumor",
+	"start_rumor",
 	"play_event", "unlock_district", "unlock_service", "add_skill_xp", "add_stat",
 	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
 	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
@@ -55,6 +55,12 @@ func run_one(effect: Dictionary) -> void:
 			get_node("/root/QuestRunner").start_quest(String(payload))
 		"set_quest_state":
 			_apply_set_quest_state(payload as Dictionary)
+		"set_npc_state":
+			_apply_set_npc_state(payload as Dictionary)
+		"move_npc_home":
+			_apply_move_npc_home(payload as Dictionary)
+		"spawn_npc":
+			get_node("/root/GameState").spawn_npc(String(payload))
 		_:
 			if STUBBED_KEYS.has(key):
 				_stub(key, payload)
@@ -121,6 +127,22 @@ func _apply_add_memory(payload: Dictionary) -> void:
 ## (delegates to QuestRunner.force_state for the bookkeeping that state needs).
 func _apply_set_quest_state(payload: Dictionary) -> void:
 	get_node("/root/QuestRunner").force_state(String(payload.get("id", "")), String(payload.get("state", "")))
+
+## `set_npc_state`: {"npc": ..., "state": ..., "until_flag"?: ...} sets that
+## NPC's lifecycle state. A bare effect-language call has no `return_effects`
+## of its own; NpcLifecycle (scripts/npc/npc_lifecycle.gd) attaches a life
+## event's `return_effects` directly via GameState after running its effects.
+func _apply_set_npc_state(payload: Dictionary) -> void:
+	get_node("/root/GameState").set_npc_state(
+		String(payload.get("npc", "")),
+		String(payload.get("state", "")),
+		String(payload.get("until_flag", ""))
+	)
+
+## `move_npc_home`: {"npc": ..., "location": ...} overrides that NPC's current
+## location without changing its lifecycle state.
+func _apply_move_npc_home(payload: Dictionary) -> void:
+	get_node("/root/GameState").set_npc_home(String(payload.get("npc", "")), String(payload.get("location", "")))
 
 ## `give_item`: {"id": ..., "qty": n} adds qty of the item to the inventory.
 func _apply_give_item(payload: Dictionary) -> void:

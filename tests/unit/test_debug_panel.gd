@@ -71,3 +71,20 @@ func test_npc_label_reflects_trait_changes() -> void:
 	state.add_trait("lola_pacing", "trusting", 0.1)
 	assert_true(label.text.contains("trusting=0.70"))
 	state.reset()
+
+func test_lifecycle_demo_buttons_set_their_debug_flags() -> void:
+	var state: Node = get_node("/root/GameState")
+	state.reset()
+	(_panel.get_node("Panel/VBox/LolaHospitalizedButton") as Button).pressed.emit()
+	assert_true(state.has_flag("debug_lola_hospitalized"))
+	(_panel.get_node("Panel/VBox/GarScandalButton") as Button).pressed.emit()
+	assert_true(state.has_flag("gar_scandal"))
+	(_panel.get_node("Panel/VBox/DebugTyphoonButton") as Button).pressed.emit()
+	assert_true(state.has_flag("typhoon_landfall_done"))
+	state.reset()
+
+func test_run_lifecycle_tick_button_emits_event_bus_signal() -> void:
+	var event_bus: Node = get_node("/root/EventBus")
+	watch_signals(event_bus)
+	(_panel.get_node("Panel/VBox/RunLifecycleTickButton") as Button).pressed.emit()
+	assert_signal_emitted(event_bus, "debug_lifecycle_tick_requested")
