@@ -7,8 +7,25 @@ var _scene: Node3D
 
 func before_each() -> void:
 	_scene = load("res://scenes/districts/tabing_ilog_test.tscn").instantiate()
-	add_child_autofree(_scene)
-	for _i in range(25):
+	add_child(_scene)
+	for _i in range(1050):
+		await get_tree().process_frame
+	# The scene's own _ready() already spawned NPCs via the REAL /root/NpcDirector
+	# singleton; this script doesn't need them, and leaving them around taints
+	# the real autoload's bookkeeping with freed-node references once this
+	# scene is torn down below.
+	get_node("/root/NpcDirector")._despawn_district("tabing_ilog")
+
+## queue_free() only defers removal: some of _scene's own child nodes (e.g.
+## the Kuwaderno UI panel) stay connected to real autoload signals in the
+## window before that removal finishes, and the very next test script's
+## before_each can fire one of those signals immediately, hitting a handler
+## on a node that's mid-teardown. Wait for the free to actually happen
+## (also settles NavigationServer3D's shared default map before the next
+## script's own bake).
+func after_each() -> void:
+	_scene.queue_free()
+	for _i in range(10):
 		await get_tree().process_frame
 
 func test_every_interactable_is_on_open_ground() -> void:

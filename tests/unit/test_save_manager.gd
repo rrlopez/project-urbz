@@ -13,17 +13,27 @@ func before_each() -> void:
 	var game_clock: Node = get_node("/root/GameClock")
 	game_clock.paused = true
 	_scene = load("res://scenes/districts/tabing_ilog_test.tscn").instantiate()
-	add_child_autofree(_scene)
-	for _i in range(25):
+	add_child(_scene)
+	for _i in range(1050):
 		await get_tree().process_frame
 	get_node("/root/GameState").reset()
 
+## queue_free() only defers removal: some of _scene's own child nodes (e.g.
+## the Kuwaderno UI panel) stay connected to real autoload signals in the
+## window before that removal finishes, and the very next test script's
+## before_each can fire one of those signals immediately, hitting a handler
+## on a node that's mid-teardown. Wait for the free to actually happen
+## (also settles NavigationServer3D's shared default map before the next
+## script's own bake).
 func after_each() -> void:
 	var path: String = SaveLogic.slot_path(TEST_SLOT)
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	get_node("/root/GameState").reset()
 	get_node("/root/GameClock").force_day_type("")
+	_scene.queue_free()
+	for _i in range(10):
+		await get_tree().process_frame
 
 func test_save_then_load_restores_quest_timer_override_rumor_and_npc_state() -> void:
 	var state: Node = get_node("/root/GameState")

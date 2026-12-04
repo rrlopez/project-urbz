@@ -32,10 +32,18 @@ func test_register_areas_resolves_marker_positions() -> void:
 	var region: NavigationRegion3D = fixture.get_node("NavigationRegion3D")
 	await get_tree().process_frame
 	region.bake_navigation_mesh(false)
-	for _i in range(20):
-		await get_tree().process_frame
-
+	# Poll the actual query instead of the shared map's iteration id: in the
+	# test suite, many unrelated scenes' NavigationRegion3D's share one
+	# process-wide default navigation map, so an unrelated scene's bake can
+	# bump the iteration id before this fixture's own geometry has synced
+	# (map_get_closest_point keeps returning (0,0,0) until it has, per
+	# godot-api-notes.md's Step 8 entry).
 	var pump_pos: Vector3 = _service.get_anchor_position("poso", "pump")
+	var waited: int = 0
+	while pump_pos == Vector3.ZERO and waited < 1050:
+		await get_tree().process_frame
+		pump_pos = _service.get_anchor_position("poso", "pump")
+		waited += 1
 	assert_almost_eq(pump_pos.x, 2.0, 0.1)
 	assert_almost_eq(pump_pos.z, 5.0, 0.1)
 

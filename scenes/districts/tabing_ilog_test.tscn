@@ -247,6 +247,60 @@ outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 text = "Basketball Court"
 
+[node name="MatibagOfficeBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 3, 10)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/MatibagOfficeBuilding"]
+mesh = SubResource("BoxMesh_a")
+surface_material_override/0 = SubResource("Material_building_yellow")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/MatibagOfficeBuilding"]
+shape = SubResource("BoxShape3D_a")
+
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/MatibagOfficeBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+billboard = 1
+pixel_size = 0.01
+outline_size = 12
+outline_modulate = Color(0, 0, 0, 1)
+text = "Matibag Office Branch"
+
+[node name="ClinicBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 3, -6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/ClinicBuilding"]
+mesh = SubResource("BoxMesh_a")
+surface_material_override/0 = SubResource("Material_building_orange")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/ClinicBuilding"]
+shape = SubResource("BoxShape3D_a")
+
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/ClinicBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+billboard = 1
+pixel_size = 0.01
+outline_size = 12
+outline_modulate = Color(0, 0, 0, 1)
+text = "Tabing-Ilog Clinic"
+
+[node name="StampClerkStallBuilding" type="StaticBody3D" parent="NavigationRegion3D/Buildings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1.5, 10)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NavigationRegion3D/Buildings/StampClerkStallBuilding"]
+mesh = SubResource("BoxMesh_small")
+surface_material_override/0 = SubResource("Material_building_teal")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Buildings/StampClerkStallBuilding"]
+shape = SubResource("BoxShape3D_small")
+
+[node name="Label3D" type="Label3D" parent="NavigationRegion3D/Buildings/StampClerkStallBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+billboard = 1
+pixel_size = 0.01
+outline_size = 12
+outline_modulate = Color(0, 0, 0, 1)
+text = "Stamp Clerk Stall"
+
 [node name="CityVariants" type="Node3D" parent="."]
 
 [node name="DrainsClogged" type="Node3D" parent="CityVariants"]
@@ -429,5 +483,35 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -6.5)
 
 [node name="door" type="Marker3D" parent="Locations/PlayerRoom"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -6.5)
+
+[node name="MatibagOffice" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "matibag_office_branch"
+
+[node name="door" type="Marker3D" parent="Locations/MatibagOffice"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 13)
+
+[node name="desk" type="Marker3D" parent="Locations/MatibagOffice"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 13)
+
+[node name="Clinic" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "tabing_ilog_clinic"
+
+[node name="door" type="Marker3D" parent="Locations/Clinic"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -3)
+
+[node name="waiting_area" type="Marker3D" parent="Locations/Clinic"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -3)
+
+[node name="StampClerkStall" type="Node3D" parent="Locations"]
+script = ExtResource("14_location_area")
+location_id = "stamp_clerk_stall"
+
+[node name="counter" type="Marker3D" parent="Locations/StampClerkStall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 11.5)
+
+[node name="queue" type="Marker3D" parent="Locations/StampClerkStall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 11.5)
 
 [node name="Npcs" type="Node3D" parent="."]

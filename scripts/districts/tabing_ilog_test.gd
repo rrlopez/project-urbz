@@ -9,9 +9,15 @@ extends Node3D
 const InputDebugOverlayScene: PackedScene = preload("res://scenes/ui/input_debug_overlay.tscn")
 const DebugPanelScene: PackedScene = preload("res://scenes/ui/debug_panel.tscn")
 
-## Frames to wait after a synchronous bake before trusting NavigationServer3D
-## queries (empirically ~5 frames for this scene's geometry; see godot-api-notes.md).
-const NAVMESH_SYNC_WAIT_FRAMES: int = 20
+## Max frames to wait for NavigationServer3D's map sync before trusting its
+## queries; a fixed wait of this many frames used to be used unconditionally,
+## but became flaky once Step 21 added more building geometry to bake (actual
+## sync time depends on bake load, not a fixed frame count, and in the test
+## suite several unrelated scenes' regions can share one process-wide default
+## navigation map, so map_get_iteration_id can bump from another scene's bake
+## before this one's own geometry has synced). This cap is only reached (and
+## logged) if sync hasn't happened by then.
+const NAVMESH_SYNC_MAX_WAIT_FRAMES: int = 1000
 
 @onready var _navigation_region: NavigationRegion3D = $NavigationRegion3D
 @onready var _locations: Node3D = $Locations
@@ -46,15 +52,23 @@ func _consume_main_menu_handoff() -> void:
 
 ## Bakes the NavigationRegion3D's navmesh one frame after _ready (a freshly
 ## added NavigationRegion3D must be in the tree for a full frame before its
-## source geometry can be parsed), then waits a further margin of frames for
-## the navigation server's map to finish syncing (both empirically confirmed
-## in godot-api-notes.md's Step 8 entry; querying before sync finishes
-## silently returns Vector3.ZERO, not an error).
+## source geometry can be parsed), then polls an actual query against the
+## result (querying before sync finishes silently returns Vector3.ZERO, not an
+## error; godot-api-notes.md's Step 8 entry) instead of trusting a fixed wait,
+## capped at NAVMESH_SYNC_MAX_WAIT_FRAMES. Probes with the barangay_hall/door
+## anchor (far from the world origin, so an unsynced (0,0,0) is unambiguous)
+## rather than map_get_iteration_id, since that counter is shared process-wide
+## and can be bumped by an unrelated scene's own bake.
 func _bake_navigation() -> void:
 	await get_tree().process_frame
 	_navigation_region.bake_navigation_mesh(false)
-	for _i in range(NAVMESH_SYNC_WAIT_FRAMES):
+	var location_service: Node = get_node("/root/LocationService")
+	var waited: int = 0
+	while location_service.get_anchor_position("barangay_hall", "door") == Vector3.ZERO and waited < NAVMESH_SYNC_MAX_WAIT_FRAMES:
 		await get_tree().process_frame
+		waited += 1
+	if waited >= NAVMESH_SYNC_MAX_WAIT_FRAMES:
+		push_warning("TabingIlogTest: navmesh sync didn't complete within %d frames" % NAVMESH_SYNC_MAX_WAIT_FRAMES)
 
 ## Moves the player to the requested location's default anchor, snapped to the
 ## navmesh, and zeroes velocity. No-ops (with LocationService's own warning)
