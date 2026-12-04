@@ -17,6 +17,10 @@ const NpcCharacterScene: PackedScene = preload("res://scenes/npc/npc.tscn")
 ## tune later (open-questions.md Step 9 Q5).
 @export var snap_threshold_minutes: int = 5
 
+## Spawn/snap tuning (min_distance_from_player); loaded from
+## resources/npc_spawn_tuning.tres if not assigned in the editor.
+@export var spawn_tuning: NpcSpawnTuning
+
 ## District currently fully simulated (its NPCs walk); others track their
 ## expected location only, snapping into place when activated.
 var active_district: String = "tabing_ilog"
@@ -329,10 +333,29 @@ func _update_npc(npc_id: String, force_snap: bool) -> void:
 	var anchor_pos: Vector3 = get_node("/root/LocationService").get_anchor_position(location_id)
 	if anchor_pos == Vector3.INF:
 		return
+	anchor_pos = _avoid_player_overlap(npc, anchor_pos)
 	if force_snap or _pending_minute_count > snap_threshold_minutes:
 		npc.snap_to(anchor_pos)
 	else:
 		npc.set_target(anchor_pos)
+
+## Pushes anchor_pos away from the player (NpcSpawnGuard.resolve_safe_position)
+## when it would land within spawn_tuning.min_distance_from_player, then
+## re-snaps the pushed position onto npc's navigation map (Step 21 bug: an
+## NPC's resolved anchor landed on the player's exact spawn position). No-op
+## if there is no player in the scene yet.
+func _avoid_player_overlap(npc: NpcCharacter, anchor_pos: Vector3) -> Vector3:
+	if spawn_tuning == null:
+		spawn_tuning = load("res://resources/npc_spawn_tuning.tres") as NpcSpawnTuning
+	var player: Node = npc.get_tree().get_first_node_in_group("player")
+	if player == null:
+		return anchor_pos
+	var player_pos: Vector3 = (player as Node3D).global_position
+	var safe_pos: Vector3 = NpcSpawnGuard.resolve_safe_position(anchor_pos, player_pos, spawn_tuning.min_distance_from_player)
+	if safe_pos == anchor_pos:
+		return anchor_pos
+	var map_rid: RID = npc.get_world_3d().navigation_map
+	return NavigationServer3D.map_get_closest_point(map_rid, safe_pos)
 
 ## Scans every data/locations district-wrapper entry (the file-stem-keyed
 ## entries with their own "locations" array) for one listing location_id, and

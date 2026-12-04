@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="NpcSpawnTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/npc_spawn_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+min_distance_from_player = 1.5

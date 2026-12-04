@@ -46,6 +46,21 @@ func test_npc_district_resolves_from_home_location() -> void:
 	assert_eq(_director.npc_district("lola_pacing"), "tabing_ilog")
 	assert_eq(_director.npc_district("does_not_exist"), "")
 
+## Step 21 bug: an NPC's resolved schedule anchor landed on the player's exact
+## spawn position. Puts the player right on ka_dencio's basketball_court
+## anchor, then snaps ka_dencio there, and checks he's pushed to at least
+## min_distance_from_player away instead of overlapping.
+func test_snapped_npc_keeps_min_distance_from_the_player() -> void:
+	var player: Node3D = get_tree().get_first_node_in_group("player")
+	var anchor_pos: Vector3 = get_node("/root/LocationService").get_anchor_position("basketball_court", "center")
+	player.global_position = anchor_pos
+	var game_clock: Node = get_node("/root/GameClock")
+	game_clock.total_minutes = 6 * 60 # ka_dencio at basketball_court
+	_director._update_npc("ka_dencio", true)
+	var npc: NpcCharacter = _director._npcs["ka_dencio"]
+	var min_distance: float = _director.spawn_tuning.min_distance_from_player
+	assert_true(npc.global_position.distance_to(player.global_position) >= min_distance - 0.01)
+
 func test_npc_block_changed_emitted_when_active_block_changes() -> void:
 	watch_signals(get_node("/root/EventBus"))
 	var game_clock: Node = get_node("/root/GameClock")
