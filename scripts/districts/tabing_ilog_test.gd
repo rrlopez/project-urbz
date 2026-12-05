@@ -10,6 +10,7 @@ const InputDebugOverlayScene: PackedScene = preload("res://scenes/ui/input_debug
 const DebugPanelScene: PackedScene = preload("res://scenes/ui/debug_panel.tscn")
 const OcclusionDebugScene: PackedScene = preload("res://scenes/ui/occlusion_debug.tscn")
 const MechanicsLabScene: PackedScene = preload("res://scenes/ui/mechanics_lab.tscn")
+const PerkChoicePopupScene: PackedScene = preload("res://scenes/ui/perk_choice_popup.tscn")
 
 ## Max frames to wait for NavigationServer3D's map sync before trusting its
 ## queries; a fixed wait of this many frames used to be used unconditionally,
@@ -35,6 +36,7 @@ func _ready() -> void:
 		var occlusion_debug: OcclusionDebug = OcclusionDebugScene.instantiate()
 		occlusion_debug.manager_path = NodePath("..")
 		_occlusion_manager.add_child(occlusion_debug)
+	add_child(PerkChoicePopupScene.instantiate())
 	_apply_occluder_building_colors()
 	_setup_occluder_building_shadows()
 	get_node("/root/LocationService").register_areas(_locations)

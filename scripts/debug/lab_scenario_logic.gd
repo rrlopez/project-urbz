@@ -60,6 +60,29 @@ static func _evaluate_assert(assertion: Dictionary, ctx: Dictionary) -> String:
 		if actual != expected:
 			return "save_field_eq: '%s' = %s, expected %s" % [path_str, str(actual), str(expected)]
 		return ""
+	if assertion.has("skill_level_gte"):
+		var params: Dictionary = assertion["skill_level_gte"] as Dictionary
+		var skill_id: String = String(params.get("skill", ""))
+		var threshold: int = int(params.get("value", 0))
+		var skills_ctx: Dictionary = ctx.get("skills", {}) as Dictionary
+		var actual: int = int((skills_ctx.get(skill_id, {"level": 0}) as Dictionary).get("level", 0))
+		if actual < threshold:
+			return "skill_level_gte: %s = %d < %d" % [skill_id, actual, threshold]
+		return ""
+	if assertion.has("has_perk"):
+		var perk_id: String = String(assertion["has_perk"])
+		var perks_ctx: Array = ctx.get("perks", []) as Array
+		if not perks_ctx.has(perk_id):
+			return "has_perk: '%s' not in perks" % perk_id
+		return ""
+	if assertion.has("check_logged"):
+		var check_id: String = String(assertion["check_logged"])
+		var log_ctx: Array = ctx.get("check_log", []) as Array
+		for entry_variant in log_ctx:
+			var entry: Dictionary = entry_variant as Dictionary
+			if String(entry.get("id", "")) == check_id:
+				return ""
+		return "check_logged: '%s' not found in check_log" % check_id
 	return "unknown assert: %s" % JSON.stringify(assertion)
 
 ## Returns the value at a dot-separated path in a nested Dictionary, or null if missing.

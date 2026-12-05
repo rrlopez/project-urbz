@@ -35,6 +35,45 @@
         { "save_field_exists": { "path": "player.perks", "version": 2 } },
         { "save_field_eq": { "path": "player.growth_points", "value": 4 } }
       ]
+    },
+    {
+      "id": "perk_choice_cooking",
+      "name_key": "lab.scn.perk_choice_cooking",
+      "requires_system": "skills",
+      "setup": [
+        { "set_skill_level": { "skill": "cooking", "level": 2 } },
+        { "add_skill_xp": { "skill": "cooking", "amount": 100.0 } }
+      ],
+      "actions": [],
+      "asserts": [
+        { "skill_level_gte": { "skill": "cooking", "value": 3 } }
+      ]
+    },
+    {
+      "id": "dialogue_check_success",
+      "name_key": "lab.scn.dialogue_check_success",
+      "requires_system": "skills",
+      "setup": [
+        { "set_stat": { "stat": "diskarte", "value": 8 } },
+        { "run_check": { "id": "lab_check_success", "skill": "haggling", "difficulty": 2, "success": [], "fail_forward": [] } }
+      ],
+      "actions": [],
+      "asserts": [
+        { "check_logged": "lab_check_success" }
+      ]
+    },
+    {
+      "id": "dialogue_check_fail_forward",
+      "name_key": "lab.scn.dialogue_check_fail_forward",
+      "requires_system": "skills",
+      "setup": [
+        { "set_stat": { "stat": "diskarte", "value": 1 } },
+        { "run_check": { "id": "lab_check_fail", "skill": "haggling", "difficulty": 10, "success": [], "fail_forward": [] } }
+      ],
+      "actions": [],
+      "asserts": [
+        { "check_logged": "lab_check_fail" }
+      ]
     }
   ]
 }

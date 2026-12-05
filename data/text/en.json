@@ -403,5 +403,16 @@
   "perk.thrifty_cook": "Thrifty Cook",
   "perk.thrifty_cook.desc": "Your cooking stretches further — gutom decays more slowly after a home-cooked meal.",
   "perk.inspired_cook": "Inspired Cook",
-  "perk.inspired_cook.desc": "Food made with passion brings people together — meals grant extra relationship."
+  "perk.inspired_cook.desc": "Food made with passion brings people together — meals grant extra relationship.",
+  "kuwaderno.tab.sarili": "Sarili",
+  "kuwaderno.sarili.gp_balance": "Growth Points: %d",
+  "kuwaderno.sarili.stat_row": "%s: %d",
+  "kuwaderno.sarili.skill_row": "%s: Lv.%d",
+  "kuwaderno.sarili.spend_gp": "▲",
+  "perk.popup.title": "Choose a Perk",
+  "perk.popup.choose": "Choose",
+  "act.cook": "Cook",
+  "lab.scn.perk_choice_cooking": "Perk: cooking XP to level 3",
+  "lab.scn.dialogue_check_success": "Check: success path",
+  "lab.scn.dialogue_check_fail_forward": "Check: fail_forward path"
 }

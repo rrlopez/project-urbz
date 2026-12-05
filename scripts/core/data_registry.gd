@@ -94,6 +94,8 @@ func _type_for_path(path: String, data_root: String) -> String:
 	var relative: String = path.trim_prefix(prefix)
 	if relative.begins_with("dialogue/barks/"):
 		return "barks"
+	if relative.begins_with("skills/perks/"):
+		return "perks"
 	var parts: PackedStringArray = relative.split("/")
 	return parts[0] if parts.size() > 0 else ""
 

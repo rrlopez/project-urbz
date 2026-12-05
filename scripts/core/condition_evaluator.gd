@@ -13,13 +13,23 @@ const STUBBED_KEYS: PackedStringArray = [
 	"job", "job_performance_gte",
 ]
 
+## When true, `check` conditions compute pass/fail but do NOT run success/fail_forward
+## effects (used by QuestRunner.recheck_all to avoid state mutations during unlock polling).
+var _passive_eval: bool = false
+
 ## Evaluates any condition shape (null/Dictionary/Array) and returns whether it passes.
-func evaluate(cond: Variant) -> bool:
+## Pass passive=true to suppress check effects (e.g. during quest recheck_all).
+func evaluate(cond: Variant, passive: bool = false) -> bool:
+	_passive_eval = passive
+	return _eval(cond)
+
+## Internal recursive evaluator that reads _passive_eval rather than resetting it.
+func _eval(cond: Variant) -> bool:
 	if cond == null:
 		return true
 	if cond is Array:
 		for entry in cond:
-			if not evaluate(entry):
+			if not _eval(entry):
 				return false
 		return true
 	if cond is Dictionary:
@@ -37,14 +47,14 @@ func evaluate(cond: Variant) -> bool:
 func _evaluate_key(key: String, value: Variant) -> bool:
 	match key:
 		"all":
-			return evaluate(value)
+			return _eval(value)
 		"any":
 			for entry in (value as Array):
-				if evaluate(entry):
+				if _eval(entry):
 					return true
 			return false
 		"not":
-			return not evaluate(value)
+			return not _eval(value)
 		"flag":
 			return get_node("/root/GameState").has_flag(String(value))
 		"not_flag":
@@ -205,7 +215,11 @@ func _evaluate_season(value: String) -> bool:
 	return season_key.trim_prefix("season.") == value
 
 ## `check`: runs the soft seeded check using real stat/skill values and returns success.
+## In passive mode (_passive_eval=true) always returns false — checks require an active
+## player attempt and must not influence unlock polling or solution_allowed gating.
 func _evaluate_check_key(check: Dictionary) -> bool:
+	if _passive_eval:
+		return false
 	var stat_val: int = _get_stat_value(String(check.get("stat", "")))
 	var skill_level: int = _get_skill_level(String(check.get("skill", "")))
 	var success: bool = run_check(check, stat_val, skill_level)
@@ -223,11 +237,13 @@ func _evaluate_check_key(check: Dictionary) -> bool:
 ## Runs a soft seeded check (data templates 18.5): computes score/chance, rolls via
 ## GameState.next_roll(), runs the success or fail_forward effects, and returns success.
 ## stat_val/skill_level default to 0 until the stats/skills system exists.
+## Only call this in active (non-passive) mode; _evaluate_check_key returns false early
+## in passive mode so this is never reached via evaluate(cond, true).
 func run_check(check: Dictionary, stat_val: int, skill_level: int) -> bool:
 	var mod_sum: int = 0
 	for modifier_variant in check.get("modifiers", []):
 		var modifier: Dictionary = modifier_variant
-		if evaluate(modifier.get("when")):
+		if _eval(modifier.get("when")):
 			mod_sum += int(modifier.get("add", 0))
 	var difficulty: int = int(check.get("difficulty", 0))
 	var score: int = CheckMath.score(skill_level, stat_val, mod_sum)

@@ -16,6 +16,7 @@ extends CanvasLayer
 @onready var _clue_board: ClueBoard = $Panel/TabContainer/CluesTab/ClueBoard
 @onready var _people_box: VBoxContainer = $Panel/TabContainer/PeopleTab/VBox
 @onready var _quests_box: VBoxContainer = $Panel/TabContainer/QuestsTab/VBox
+@onready var _sarili_box: VBoxContainer = $Panel/TabContainer/SariTab/VBox
 
 var _is_open: bool = false
 var _was_paused: bool = false
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_tabs.set_tab_title(2, ObjectLoader.get_text("kuwaderno.tab.clues"))
 	_tabs.set_tab_title(3, ObjectLoader.get_text("kuwaderno.tab.people"))
 	_tabs.set_tab_title(4, ObjectLoader.get_text("kuwaderno.tab.quests"))
+	_tabs.set_tab_title(5, ObjectLoader.get_text("kuwaderno.tab.sarili"))
 	var event_bus: Node = get_node("/root/EventBus")
 	event_bus.debt_added.connect(_on_data_changed)
 	event_bus.promise_changed.connect(_on_data_changed)
@@ -35,6 +37,10 @@ func _ready() -> void:
 	event_bus.quest_state_changed.connect(_on_data_changed)
 	event_bus.quest_objective_completed.connect(_on_data_changed)
 	event_bus.quest_timer_expired.connect(_on_data_changed)
+	event_bus.stat_changed.connect(_on_data_changed)
+	event_bus.growth_points_changed.connect(_on_data_changed)
+	event_bus.skill_xp_gained.connect(_on_data_changed)
+	event_bus.skill_level_up.connect(_on_data_changed)
 	_rebuild_all()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -112,6 +118,7 @@ func _rebuild_all() -> void:
 	_rebuild_clues(state, texts)
 	_rebuild_people(state, texts)
 	_rebuild_quests(state, texts)
+	_rebuild_sarili(state, texts)
 
 ## Rebuilds the Debts tab: one Label row per GameState.debts entry (empty-state
 ## placeholder when there are none).
@@ -184,6 +191,36 @@ func _rebuild_quests(state: Node, texts: Dictionary) -> void:
 		button.focus_mode = Control.FOCUS_ALL
 		button.text = QuestFormat.quest_row_text(data, quest_state, state.quest_progress, state.quest_timers, today, texts)
 		_quests_box.add_child(button)
+
+## Rebuilds the Sarili tab: GP balance, stat rows with spend-GP buttons,
+## and skill level rows from DataRegistry.
+func _rebuild_sarili(state: Node, texts: Dictionary) -> void:
+	_clear(_sarili_box)
+	var gp_template: String = String(texts.get("kuwaderno.sarili.gp_balance", "GP: %d"))
+	_sarili_box.add_child(_make_label(gp_template % [state.growth_points]))
+	var registry: Node = get_node("/root/DataRegistry")
+	var stats_list: Array = registry.get_entry("stats", "stats").get("stats", []) as Array
+	for stat_def_variant in stats_list:
+		var stat_def: Dictionary = stat_def_variant as Dictionary
+		var stat_id: String = String(stat_def.get("id", ""))
+		var stat_name: String = ObjectLoader.get_text(String(stat_def.get("name_key", "")))
+		var stat_row_template: String = String(texts.get("kuwaderno.sarili.stat_row", "%s: %d"))
+		var hbox: HBoxContainer = HBoxContainer.new()
+		hbox.add_child(_make_label(stat_row_template % [stat_name, state.get_stat(stat_id)]))
+		var btn: Button = Button.new()
+		btn.text = String(texts.get("kuwaderno.sarili.spend_gp", "+"))
+		btn.focus_mode = Control.FOCUS_ALL
+		btn.pressed.connect(state.spend_growth_point.bind(stat_id))
+		hbox.add_child(btn)
+		_sarili_box.add_child(hbox)
+	var skills_list: Array = registry.get_entry("skills", "skills").get("skills", []) as Array
+	for skill_def_variant in skills_list:
+		var skill_def: Dictionary = skill_def_variant as Dictionary
+		var skill_id: String = String(skill_def.get("id", ""))
+		var skill_name: String = ObjectLoader.get_text(String(skill_def.get("name_key", "")))
+		var skill_row_template: String = String(texts.get("kuwaderno.sarili.skill_row", "%s: Lv.%d"))
+		var skill_level: int = int((state.skills.get(skill_id, {"level": 0}) as Dictionary).get("level", 0))
+		_sarili_box.add_child(_make_label(skill_row_template % [skill_name, skill_level]))
 
 func _npc_display_name(npc_id: String) -> String:
 	var npc_data: Dictionary = get_node("/root/DataRegistry").get_entry("npcs", npc_id)

@@ -1625,10 +1625,10 @@ def load_npc_schedule_override_ids() -> dict[str, set[str]]:
     return overrides_by_npc
 
 
-LAB_SETUP_VERBS = {"set_need", "load_fixture"}
+LAB_SETUP_VERBS = {"set_need", "load_fixture", "set_skill_level", "add_skill_xp", "add_perk", "set_stat", "run_check"}
 LAB_ACTION_VERBS = {"jump_hours", "migrate"}
-LAB_ASSERT_VERBS = {"need_lte", "need_gte", "save_field_exists", "save_field_eq"}
-LAB_KNOWN_SYSTEMS = {"needs", "economy", "jobs", "relationships", "build_mode", "activities", "save"}
+LAB_ASSERT_VERBS = {"need_lte", "need_gte", "save_field_exists", "save_field_eq", "skill_level_gte", "has_perk", "check_logged"}
+LAB_KNOWN_SYSTEMS = {"needs", "economy", "jobs", "relationships", "build_mode", "activities", "save", "skills"}
 
 
 def validate_lab_scenarios(path: Path, payload: object, text_keys: set[str]) -> list[str]:

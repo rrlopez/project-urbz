@@ -123,7 +123,9 @@ func _show_node(node_id: String) -> void:
 	var choice_strings: Array = []
 	for choice_variant in _visible_choices:
 		var choice: Dictionary = choice_variant
-		choice_strings.append(DialogueLogic.resolve_text(String(choice.get("text_key", "")), String(choice.get("text", "")), texts))
+		var base_text: String = DialogueLogic.resolve_text(String(choice.get("text_key", "")), String(choice.get("text", "")), texts)
+		var tag: String = _check_tag_for_choice(choice)
+		choice_strings.append(tag + base_text if not tag.is_empty() else base_text)
 	var node_speaker: String = String(result.get("speaker", ""))
 	var effective_speaker: String = node_speaker if not node_speaker.is_empty() else _speaker_id
 	get_node("/root/EventBus").dialogue_line_shown.emit(effective_speaker, text, choice_strings)
@@ -144,3 +146,53 @@ func _unlock_world() -> void:
 	if player != null:
 		player.set("input_locked", false)
 	get_node("/root/GameClock").set("paused", _was_paused)
+
+## Builds "[SkillName Difficulty] (Label) " prefix for a choice that has a check
+## condition in its requires block. Returns "" if no check is found.
+func _check_tag_for_choice(choice: Dictionary) -> String:
+	var check: Dictionary = _find_check_in_requires(choice.get("requires"))
+	if check.is_empty():
+		return ""
+	var skill_id: String = String(check.get("skill", ""))
+	var stat_id: String = String(check.get("stat", ""))
+	var difficulty: int = int(check.get("difficulty", 0))
+	var display_name: String = ""
+	if not skill_id.is_empty():
+		var skills_data: Dictionary = get_node("/root/DataRegistry").get_entry("skills", "skills")
+		for skill_def_variant in (skills_data.get("skills", []) as Array):
+			var skill_def: Dictionary = skill_def_variant
+			if String(skill_def.get("id", "")) == skill_id:
+				display_name = ObjectLoader.get_text(String(skill_def.get("name_key", skill_id)))
+	elif not stat_id.is_empty():
+		display_name = ObjectLoader.get_text("stat.%s" % stat_id)
+	if display_name.is_empty():
+		return ""
+	var state: Node = get_node("/root/GameState")
+	var skill_level: int = int((state.skills.get(skill_id, {"level": 0}) as Dictionary).get("level", 0)) if not skill_id.is_empty() else 0
+	var stat_val: int = state.get_stat(stat_id) if not stat_id.is_empty() else 0
+	var score: int = SkillMath.check_score(skill_level, stat_val, 0)
+	var chance: float = SkillMath.check_chance(score, difficulty)
+	var label_text: String = SkillMath.check_label(chance)
+	return "[%s %d] (%s) " % [display_name, difficulty, label_text]
+
+## Recursively searches a requires block for the first check Dictionary.
+## Returns {} if none found.
+func _find_check_in_requires(requires: Variant) -> Dictionary:
+	if requires == null:
+		return {}
+	if requires is Dictionary:
+		var d: Dictionary = requires as Dictionary
+		if d.has("check"):
+			return d["check"] as Dictionary
+		for key_variant in d.keys():
+			var key: String = String(key_variant)
+			if key == "all" or key == "any" or key == "not":
+				var found: Dictionary = _find_check_in_requires(d[key])
+				if not found.is_empty():
+					return found
+	if requires is Array:
+		for entry_variant in (requires as Array):
+			var found: Dictionary = _find_check_in_requires(entry_variant)
+			if not found.is_empty():
+				return found
+	return {}

@@ -19,7 +19,17 @@
     {
       "id": "talk_it_out",
       "label_key": "sq.bullying_court.opt.talk",
-      "requires": { "any": [ { "trust_gte": 10 }, { "flag": "trait_friendly" } ] },
+      "requires": { "any": [
+        { "trust_gte": 10 },
+        { "flag": "trait_friendly" },
+        { "check": {
+            "id": "court_persuade",
+            "skill": "persuasion",
+            "difficulty": 4,
+            "success": [],
+            "fail_forward": [ { "add_trust": -1 } ]
+        }}
+      ]},
       "steps": ["find_tonyo", "listen_to_backstory", "offer_help_or_deal"],
       "effects": [
         { "trait_delta": { "npc": "tonyo_bully", "trait": "bitter", "amount": -0.2 } },
@@ -41,7 +51,16 @@
     {
       "id": "organize_older_kids",
       "label_key": "sq.bullying_court.opt.organize",
-      "requires": { "faction": { "id": "residents", "gte": 10 } },
+      "requires": { "any": [
+        { "faction": { "id": "residents", "gte": 10 } },
+        { "check": {
+            "id": "court_organize",
+            "skill": "organizing",
+            "difficulty": 5,
+            "success": [],
+            "fail_forward": []
+        }}
+      ]},
       "steps": ["recruit_two_older_kids", "run_pickup_game_truce"],
       "effects": [
         { "add_trust": 4 },

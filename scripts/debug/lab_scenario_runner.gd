@@ -34,7 +34,8 @@ func _run_one(scenario: Dictionary, lab: Node) -> void:
 	var detail: String = "OK" if passed else ", ".join(PackedStringArray(failures))
 	_emit_and_log(scenario_id, passed, detail, lab, false)
 
-## Applies setup[] steps: `set_need` and `load_fixture` are supported.
+## Applies setup[] steps: `set_need`, `load_fixture`, `set_skill_level`,
+## `add_skill_xp`, `add_perk`, `set_stat`, and `run_check` are supported.
 func _apply_setup(steps: Array) -> void:
 	_save_ctx = {}
 	var needs: Node = get_node("/root/Needs")
@@ -52,6 +53,25 @@ func _apply_setup(steps: Array) -> void:
 				var parsed: Variant = JSON.parse_string(text)
 				if parsed is Dictionary:
 					_save_ctx["fixture"] = parsed as Dictionary
+		elif step.has("set_skill_level"):
+			var params: Dictionary = step["set_skill_level"] as Dictionary
+			var skill_id: String = String(params.get("skill", ""))
+			var level: int = int(params.get("level", 0))
+			var state: Node = get_node("/root/GameState")
+			state.skills[skill_id] = {"level": level, "xp": 0.0}
+		elif step.has("add_skill_xp"):
+			var params: Dictionary = step["add_skill_xp"] as Dictionary
+			var skill_id: String = String(params.get("skill", ""))
+			var amount: float = float(params.get("amount", 0.0))
+			get_node("/root/GameState").add_skill_xp(skill_id, amount)
+		elif step.has("add_perk"):
+			get_node("/root/GameState").add_perk(String(step["add_perk"]))
+		elif step.has("set_stat"):
+			var params: Dictionary = step["set_stat"] as Dictionary
+			get_node("/root/GameState").set_stat(String(params.get("stat", "")), int(params.get("value", 0)))
+		elif step.has("run_check"):
+			var check: Dictionary = step["run_check"] as Dictionary
+			get_node("/root/ConditionEvaluator").evaluate({"check": check})
 
 ## Applies actions[] steps: `jump_hours` and `migrate` are supported.
 func _apply_actions(actions: Array) -> void:
@@ -71,7 +91,15 @@ func _build_ctx() -> Dictionary:
 	var needs_snapshot: Dictionary = {}
 	for need_id in needs.need_ids():
 		needs_snapshot[String(need_id)] = needs.get_value(String(need_id))
-	return {"needs": needs_snapshot, "save": _save_ctx}
+	var state: Node = get_node("/root/GameState")
+	return {
+		"needs": needs_snapshot,
+		"save": _save_ctx,
+		"skills": state.skills.duplicate(true),
+		"perks": state.perks.duplicate(),
+		"stats": state.stats.duplicate(true),
+		"check_log": state.check_log.duplicate(true),
+	}
 
 func _emit_and_log(scenario_id: String, passed: bool, detail: String, lab: Node, skip: bool) -> void:
 	var label: String

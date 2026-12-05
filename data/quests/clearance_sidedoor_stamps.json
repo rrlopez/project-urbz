@@ -4,7 +4,16 @@
   "route_type": "sidedoor",
   "district": "tabing_ilog",
   "title_key": "node.clearance.sidedoor.title",
-  "requires": { "flag": "met_jun_jun_pacheco" },
+  "requires": { "any": [
+    { "flag": "met_jun_jun_pacheco" },
+    { "check": {
+        "id": "sidedoor_haggle",
+        "skill": "haggling",
+        "difficulty": 3,
+        "success": [ { "set_flag": "found_stamp_vendor" } ],
+        "fail_forward": [ { "add_trust": -1 } ]
+    }}
+  ]},
   "objectives": [
     { "id": "visit_clerk", "type": "go_to", "location": "stamp_clerk_stall", "label_key": "node.clearance.sidedoor.obj.visit_clerk" },
     { "id": "ask_about_stamps", "type": "talk_to", "npc": "clerk_ningning", "label_key": "node.clearance.sidedoor.obj.ask_about_stamps" }

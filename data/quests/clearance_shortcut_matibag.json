@@ -4,7 +4,16 @@
   "route_type": "shortcut",
   "district": "tabing_ilog",
   "title_key": "node.clearance.shortcut.title",
-  "requires": { "all": [ { "flag": "met_kapitan_gar" }, { "influence_gte": 1 } ] },
+  "requires": { "any": [
+    { "all": [ { "flag": "met_kapitan_gar" }, { "influence_gte": 1 } ] },
+    { "check": {
+        "id": "shortcut_charm",
+        "skill": "persuasion",
+        "difficulty": 3,
+        "success": [ { "set_flag": "charmed_matibag_clerk" } ],
+        "fail_forward": [ { "add_trust": -1 } ]
+    }}
+  ]},
   "objectives": [
     { "id": "visit_office", "type": "go_to", "location": "matibag_office_branch", "label_key": "node.clearance.shortcut.obj.visit_office" },
     { "id": "accept_stamp", "type": "choice", "options": ["accept_stamp", "walk_away"], "label_key": "node.clearance.shortcut.obj.accept_stamp" }

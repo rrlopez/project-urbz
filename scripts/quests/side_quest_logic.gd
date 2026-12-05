@@ -13,7 +13,8 @@ static func is_available(quest: Dictionary, matcher: Callable) -> bool:
 ## Returns whether `solution` (one of `quest.solutions[]`) can currently be
 ## picked: if it has a `hidden_until` flag name, that flag must be set
 ## (checked via `matcher.call({"flag": hidden_until})`); its own `requires`
-## condition (if any) must also pass.
+## condition (if any) must also pass. The caller may pass a passive-mode
+## matcher (wrapping evaluate(cond, true)) to suppress check side effects.
 static func solution_allowed(solution: Dictionary, matcher: Callable) -> bool:
 	var hidden_until: String = String(solution.get("hidden_until", ""))
 	if not hidden_until.is_empty() and not matcher.call({"flag": hidden_until}):

@@ -15,6 +15,10 @@ extends Node
 ## docs/wiki/open-questions.md pending real world geometry for the new
 ## locations (Decision 1, docs/wiki/plans/step-13.md).
 
+## Guard against re-entrant recheck_all calls (e.g. check fail_forward effects
+## running add_trust which emits trust_changed which would call recheck_all again).
+var _rechecking: bool = false
+
 func _ready() -> void:
 	var event_bus: Node = get_node("/root/EventBus")
 	get_node("/root/DataRegistry").data_loaded.connect(_on_data_loaded)
@@ -73,7 +77,12 @@ func force_state(id: String, state: String) -> void:
 ## section 16.5: locked -> available transition). Also re-checks every
 ## side_quest's `fail_state` and `ripple` entries (data_templates.md section
 ## 6). Called on data load and on any condition-relevant GameState signal.
+## Re-entrancy is guarded by _rechecking so that check fail_forward effects
+## (e.g. add_trust) don't trigger a second recheck_all while one is running.
 func recheck_all() -> void:
+	if _rechecking:
+		return
+	_rechecking = true
 	var registry: Node = get_node("/root/DataRegistry")
 	var state_node: Node = get_node("/root/GameState")
 	var evaluator: Node = get_node("/root/ConditionEvaluator")
@@ -82,9 +91,10 @@ func recheck_all() -> void:
 		var data: Dictionary = registry.get_entry("quests", id)
 		if String(data.get("type", "")) == "side_quest":
 			continue
-		if state_node.get_quest_state(id) == "locked" and evaluator.evaluate(data.get("requires")):
+		if state_node.get_quest_state(id) == "locked" and evaluator.evaluate(data.get("requires"), true):
 			state_node.set_quest_state(id, "available")
 	_recheck_side_quests()
+	_rechecking = false
 
 ## Re-evaluates every loaded side_quest's `available_when` (promoting locked ->
 ## available, data_templates.md section 16.5) and its `fail_state`/`ripple`
@@ -100,7 +110,7 @@ func _recheck_side_quests() -> void:
 		var data: Dictionary = registry.get_entry("quests", id)
 		if String(data.get("type", "")) != "side_quest":
 			continue
-		if state_node.get_quest_state(id) == "locked" and evaluator.evaluate(data.get("available_when")):
+		if state_node.get_quest_state(id) == "locked" and evaluator.evaluate(data.get("available_when"), true):
 			state_node.set_quest_state(id, "available")
 		_process_side_quest(id, data)
 
@@ -160,8 +170,12 @@ func _apply_side_quest_solution(quest_id: String, solution_id: String) -> void:
 	var solution: Dictionary = _find_solution(data, solution_id)
 	if solution.is_empty():
 		return
-	var matcher: Callable = Callable(get_node("/root/ConditionEvaluator"), "evaluate")
-	if not SideQuestLogic.solution_allowed(solution, matcher):
+	var evaluator: Node = get_node("/root/ConditionEvaluator")
+	# Use a passive-mode lambda so check conditions in solution requires
+	# return false and do not run effects during the solution-allowed gate.
+	var passive_matcher: Callable = func(cond: Variant) -> bool:
+		return evaluator.evaluate(cond, true)
+	if not SideQuestLogic.solution_allowed(solution, passive_matcher):
 		return
 	get_node("/root/EffectRunner").run(solution.get("effects", []))
 	var fail_state: Dictionary = data.get("fail_state", {})
