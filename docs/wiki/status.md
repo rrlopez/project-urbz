@@ -1,12 +1,11 @@
 # Status
 
 ## Current step
-Prompt sequence Step 20 done (vertical slice polish and playtest pass). A
-Step 21 slice audit followed (docs/wiki/slice-audit.md). The prompt sequence
-now continues with Steps 21-24 (stats/skills/perks, chunk streaming
-prototype, jobs and careers, cultural references), added to
-docs/design/UGNAYAN_prompt_sequence.md replacing the old unnumbered "extra"
-blocks. Next to start: Prompt 21.
+Step 21A (camera occlusion) done and committed. Prompt sequence updated
+(2026-12-05): Prompts 20B–28 replace the old unnumbered extras with numbered
+steps matching the mechanics addendum (economy, relationships, build mode,
+mini-activities, collectibles/culture). Next to start: Prompt 20B (Mechanics
+Lab).
 
 ## Last completed
 Step 20: vertical slice polish and playtest pass. `run/main_scene` is now
@@ -59,11 +58,12 @@ at night (zero energy at the horizon hides the swap) and moves smoothly per fram
 `bash tools/check_all.sh` passes (682/682). Step 21A (camera occlusion) closed and committed with /finish-step 21A.
 
 ## Next
-Prompt 21: stats, skills and perks (see
-docs/design/UGNAYAN_prompt_sequence.md). After that, Prompt 22 (chunk
-streaming prototype, on a git branch), Prompt 23 (jobs and careers), Prompt
-24 (cultural references). Also open: playtesting/tuning the placeholders
-listed in docs/wiki/known-issues.md.
+Prompt 20B: Mechanics Lab. Then: 21 (stats/skills/perks, save v2), 22
+(economy/inventory, save v3), 23 (relationships), 24 (jobs/careers), 25
+(chunk streaming + player_room cutaway, on a branch), 26 (build mode), 27
+(mini-activities), 28 (collectibles/cultural refs/photo mode). See
+docs/design/UGNAYAN_prompt_sequence.md. Also open: playtesting/tuning the
+placeholders listed in docs/wiki/known-issues.md.
 
 ## Known issues
 See docs/wiki/known-issues.md (consolidated from this section plus every
