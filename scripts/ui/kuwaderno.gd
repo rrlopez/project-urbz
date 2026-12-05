@@ -199,7 +199,9 @@ func _rebuild_sarili(state: Node, texts: Dictionary) -> void:
 	var gp_template: String = String(texts.get("kuwaderno.sarili.gp_balance", "GP: %d"))
 	_sarili_box.add_child(_make_label(gp_template % [state.growth_points]))
 	var registry: Node = get_node("/root/DataRegistry")
-	var stats_list: Array = registry.get_entry("stats", "stats").get("stats", []) as Array
+	var stats_list: Array[Dictionary] = []
+	for _sv in (registry.get_entry("stats", "stats").get("stats", []) as Array):
+		stats_list.append(_sv as Dictionary)
 	for stat_def_variant in stats_list:
 		var stat_def: Dictionary = stat_def_variant as Dictionary
 		var stat_id: String = String(stat_def.get("id", ""))
@@ -213,7 +215,9 @@ func _rebuild_sarili(state: Node, texts: Dictionary) -> void:
 		btn.pressed.connect(state.spend_growth_point.bind(stat_id))
 		hbox.add_child(btn)
 		_sarili_box.add_child(hbox)
-	var skills_list: Array = registry.get_entry("skills", "skills").get("skills", []) as Array
+	var skills_list: Array[Dictionary] = []
+	for _sv in (registry.get_entry("skills", "skills").get("skills", []) as Array):
+		skills_list.append(_sv as Dictionary)
 	for skill_def_variant in skills_list:
 		var skill_def: Dictionary = skill_def_variant as Dictionary
 		var skill_id: String = String(skill_def.get("id", ""))

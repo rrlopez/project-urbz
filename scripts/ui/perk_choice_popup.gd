@@ -8,7 +8,6 @@ var _panel: Panel
 var _title_label: Label
 var _choices_box: HBoxContainer
 var _was_paused: bool = false
-var _pending_perk_ids: Array = []
 
 func _ready() -> void:
 	visible = false
@@ -42,12 +41,11 @@ func _build_panel() -> void:
 
 ## Handler for EventBus.perk_choice_available: shows the popup with one button per perk.
 func _on_perk_choice_available(_skill_id: String, _level: int, perk_ids: Array) -> void:
-	_pending_perk_ids = perk_ids
 	_title_label.text = ObjectLoader.get_text("perk.popup.title")
 	for child in _choices_box.get_children():
 		_choices_box.remove_child(child)
 		child.free()
-	var buttons: Array = []
+	var buttons: Array[Button] = []
 	var registry: Node = get_node("/root/DataRegistry")
 	for perk_id_variant in perk_ids:
 		var perk_id: String = String(perk_id_variant)
