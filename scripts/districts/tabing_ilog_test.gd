@@ -9,6 +9,7 @@ extends Node3D
 const InputDebugOverlayScene: PackedScene = preload("res://scenes/ui/input_debug_overlay.tscn")
 const DebugPanelScene: PackedScene = preload("res://scenes/ui/debug_panel.tscn")
 const OcclusionDebugScene: PackedScene = preload("res://scenes/ui/occlusion_debug.tscn")
+const MechanicsLabScene: PackedScene = preload("res://scenes/ui/mechanics_lab.tscn")
 
 ## Max frames to wait for NavigationServer3D's map sync before trusting its
 ## queries; a fixed wait of this many frames used to be used unconditionally,
@@ -30,6 +31,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		add_child(InputDebugOverlayScene.instantiate())
 		add_child(DebugPanelScene.instantiate())
+		add_child(MechanicsLabScene.instantiate())
 		var occlusion_debug: OcclusionDebug = OcclusionDebugScene.instantiate()
 		occlusion_debug.manager_path = NodePath("..")
 		_occlusion_manager.add_child(occlusion_debug)

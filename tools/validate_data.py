@@ -1591,6 +1591,56 @@ def load_npc_schedule_override_ids() -> dict[str, set[str]]:
     return overrides_by_npc
 
 
+LAB_SETUP_VERBS = {"set_need"}
+LAB_ACTION_VERBS = {"jump_hours"}
+LAB_ASSERT_VERBS = {"need_lte", "need_gte"}
+LAB_KNOWN_SYSTEMS = {"needs", "economy", "jobs", "relationships", "build_mode", "activities"}
+
+
+def validate_lab_scenarios(path: Path, payload: object, text_keys: set[str]) -> list[str]:
+    """Checks data/debug/lab_scenarios.json (data_templates.md section 24):
+    `scenarios` is a list of objects with id, name_key, requires_system,
+    setup[], actions[] and asserts[]; all verbs must be known."""
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        errors.append(f"{path}: root must be a JSON object")
+        return errors
+    scenarios = payload.get("scenarios")
+    if not isinstance(scenarios, list):
+        errors.append(f"{path}: missing or non-array 'scenarios'")
+        return errors
+    seen_ids: set[str] = set()
+    for i, entry in enumerate(scenarios):
+        if not isinstance(entry, dict):
+            errors.append(f"{path}: scenarios[{i}] must be an object")
+            continue
+        entry_id = entry.get("id")
+        if not entry_id:
+            errors.append(f"{path}: scenarios[{i}] missing 'id'")
+        elif entry_id in seen_ids:
+            errors.append(f"{path}: duplicate scenario id '{entry_id}'")
+        else:
+            seen_ids.add(str(entry_id))
+        name_key = entry.get("name_key")
+        if not name_key:
+            errors.append(f"{path}: scenarios[{i}] missing 'name_key'")
+        elif text_keys and name_key not in text_keys:
+            errors.append(f"{path}: scenarios[{i}].name_key '{name_key}' not in en.json")
+        req = entry.get("requires_system")
+        if req is not None and req not in LAB_KNOWN_SYSTEMS:
+            errors.append(f"{path}: scenarios[{i}].requires_system '{req}' is not a known system")
+        for j, step in enumerate(entry.get("setup", []) or []):
+            if not isinstance(step, dict) or not any(k in LAB_SETUP_VERBS for k in step):
+                errors.append(f"{path}: scenarios[{i}].setup[{j}] uses unknown verb: {list(step.keys()) if isinstance(step, dict) else step}")
+        for j, action in enumerate(entry.get("actions", []) or []):
+            if not isinstance(action, dict) or not any(k in LAB_ACTION_VERBS for k in action):
+                errors.append(f"{path}: scenarios[{i}].actions[{j}] uses unknown verb: {list(action.keys()) if isinstance(action, dict) else action}")
+        for j, assertion in enumerate(entry.get("asserts", []) or []):
+            if not isinstance(assertion, dict) or not any(k in LAB_ASSERT_VERBS for k in assertion):
+                errors.append(f"{path}: scenarios[{i}].asserts[{j}] uses unknown verb: {list(assertion.keys()) if isinstance(assertion, dict) else assertion}")
+    return errors
+
+
 def validate_web(path: Path, payload: dict, quests_by_id: dict) -> list[str]:
     """Checks a web entry (data_templates.md section 5): required title_key/
     goal, nodes[] each resolve to a known quest_node, min_nodes_to_clear a
@@ -1686,6 +1736,8 @@ def main() -> int:
             errors.extend(validate_city_state(path, payload))
         if path.parent == DEBUG_DIR and path.name == "city_demos.json":
             errors.extend(validate_city_demos(path, payload, text_keys))
+        if path.parent == DEBUG_DIR and path.name == "lab_scenarios.json":
+            errors.extend(validate_lab_scenarios(path, payload, text_keys))
         if path.parent == TUTORIAL_DIR and path.name == "tutorial_steps.json":
             errors.extend(validate_tutorial(path, payload, text_keys))
         if path.parent == ITEMS_DIR:

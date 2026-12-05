@@ -1,0 +1,27 @@
+{
+  "id": "lab_scenarios",
+  "placeholder_tabs": {
+    "economy": 22,
+    "people": 23,
+    "build": 26,
+    "activities": 27
+  },
+  "scenarios": [
+    {
+      "id": "needs_set_and_clamp",
+      "name_key": "lab.scn.needs_set_and_clamp",
+      "requires_system": "needs",
+      "setup": [{ "set_need": { "need": "hunger", "value": 150 } }],
+      "actions": [{ "jump_hours": 0 }],
+      "asserts": [{ "need_lte": { "need": "hunger", "value": 100 } }]
+    },
+    {
+      "id": "needs_set_fail_demo",
+      "name_key": "lab.scn.needs_set_fail_demo",
+      "requires_system": "needs",
+      "setup": [{ "set_need": { "need": "hunger", "value": 50 } }],
+      "actions": [],
+      "asserts": [{ "need_lte": { "need": "hunger", "value": 10 } }]
+    }
+  ]
+}

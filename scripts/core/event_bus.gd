@@ -162,3 +162,6 @@ signal tutorial_step_shown(id: String)
 signal tutorial_step_completed(id: String)
 ## Emitted by PauseMenu's Main Menu button before leaving the gameplay scene.
 signal main_menu_requested()
+
+## Emitted by LabScenarioRunner after each scenario run; EventLog records it automatically.
+signal lab_scenario_result(scenario_id: String, passed: bool, detail: String)

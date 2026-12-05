@@ -1,0 +1,83 @@
+[gd_scene format=3 uid="uid://cxtxmwa1k2i01"]
+
+[ext_resource type="Script" path="res://scripts/ui/mechanics_lab.gd" id="1_lab"]
+[ext_resource type="Script" path="res://scripts/ui/lab_placeholder_tab.gd" id="2_placeholder"]
+[ext_resource type="Script" path="res://scripts/ui/lab_needs_clock_tab.gd" id="3_needsclock"]
+[ext_resource type="Script" path="res://scripts/ui/lab_save_tab.gd" id="4_save"]
+[ext_resource type="Script" path="res://scripts/debug/lab_scenario_runner.gd" id="5_runner"]
+
+[node name="MechanicsLab" type="CanvasLayer"]
+script = ExtResource("1_lab")
+layer = 10
+
+[node name="Panel" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Title" type="Label" parent="Panel"]
+offset_left = 8.0
+offset_top = 4.0
+offset_right = 400.0
+offset_bottom = 28.0
+text = "Mechanics Lab"
+
+[node name="TabContainer" type="TabContainer" parent="Panel"]
+offset_left = 8.0
+offset_top = 32.0
+offset_right = 800.0
+offset_bottom = 520.0
+focus_mode = 2
+
+[node name="Economy" type="Control" parent="Panel/TabContainer"]
+layout_mode = 2
+script = ExtResource("2_placeholder")
+_step_number = 22
+
+[node name="People" type="Control" parent="Panel/TabContainer"]
+layout_mode = 2
+script = ExtResource("2_placeholder")
+_step_number = 23
+
+[node name="Build" type="Control" parent="Panel/TabContainer"]
+layout_mode = 2
+script = ExtResource("2_placeholder")
+_step_number = 26
+
+[node name="Activities" type="Control" parent="Panel/TabContainer"]
+layout_mode = 2
+script = ExtResource("2_placeholder")
+_step_number = 27
+
+[node name="NeedsClock" type="Control" parent="Panel/TabContainer"]
+layout_mode = 2
+script = ExtResource("3_needsclock")
+
+[node name="Save" type="Control" parent="Panel/TabContainer"]
+layout_mode = 2
+script = ExtResource("4_save")
+
+[node name="LogPanel" type="Panel" parent="Panel"]
+offset_left = 8.0
+offset_top = 528.0
+offset_right = 800.0
+offset_bottom = 680.0
+
+[node name="LogLabel" type="RichTextLabel" parent="Panel/LogPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+scroll_following = true
+
+[node name="RunScenariosButton" type="Button" parent="Panel"]
+offset_left = 8.0
+offset_top = 688.0
+offset_right = 200.0
+offset_bottom = 712.0
+focus_mode = 2
+text = "Run All Scenarios"
+
+[node name="LabScenarioRunner" type="Node" parent="."]
+script = ExtResource("5_runner")

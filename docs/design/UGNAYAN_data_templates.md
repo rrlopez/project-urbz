@@ -1440,3 +1440,40 @@ Save adds `owned_rooms` and `rooms.<id>` `{ "furniture": [ { "instance_id": "pla
 ```
 
 `play.mode`: `instant` or `scene` (scene interface OPEN). If `check` is present it must include `fail_forward`. New condition `activity_done` (`{ "id": "...", "count_gte": 1 }`), new effect `start_activity` (id). Save adds `activities.counts`.
+
+---
+
+## 24. Mechanics Lab Scenarios (`/data/debug/lab_scenarios.json`) — debug only
+
+Loaded only in debug builds (DataRegistry scans `data/debug/` in all builds, but `LabScenarioRunner` is never instantiated in release). Never referenced in gameplay saves or production data.
+
+```json
+{
+  "id": "lab_scenarios",
+  "placeholder_tabs": { "economy": 22, "people": 23, "build": 26, "activities": 27 },
+  "scenarios": [
+    {
+      "id": "needs_set_and_clamp",
+      "name_key": "lab.scn.needs_set_and_clamp",
+      "requires_system": "needs",
+      "setup":   [ { "set_need": { "need": "hunger", "value": 150 } } ],
+      "actions": [ { "jump_hours": 1 } ],
+      "asserts": [ { "need_lte": { "need": "hunger", "value": 100 } } ]
+    }
+  ]
+}
+```
+
+**Setup verbs:** `set_need { need, value }` — sets a need directly, respecting Needs clamping (0..100).
+
+**Action verbs:** `jump_hours N` — calls `GameClock.jump_hours(N)`.
+
+**Assert verbs** (reuse condition language where possible):
+- `need_lte { need, value }` — passes if `Needs.get_value(need) <= value`
+- `need_gte { need, value }` — passes if `Needs.get_value(need) >= value`
+
+**`requires_system`**: one of `needs`, `economy`, `jobs`, `relationships`, `build_mode`, `activities`. If the system is not yet implemented, the scenario reports SKIP instead of FAIL.
+
+**Result flow:** `LabScenarioRunner` emits `EventBus.lab_scenario_result(id, passed, detail)` after each run; `EventLog` records it automatically. Results also appear in the Lab's log panel.
+
+Scenarios supplement, never replace, unit tests in `tests/`. Which scenarios ship with each step is noted in that step's plan.
