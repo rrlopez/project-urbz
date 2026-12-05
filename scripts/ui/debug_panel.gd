@@ -13,6 +13,9 @@ var _npc_cycle_index: int = 0
 
 func _ready() -> void:
 	visible = false
+	var _bg_style := StyleBoxFlat.new()
+	_bg_style.bg_color = Color(0.07, 0.07, 0.10, 0.93)
+	$Panel.add_theme_stylebox_override("panel", _bg_style)
 	_wire_button("SaveSlot1Button", "debug.save_slot_1", _on_save_slot_1_pressed)
 	_wire_button("LoadSlot1Button", "debug.load_slot_1", _on_load_slot_1_pressed)
 	_wire_button("JumpHourButton", "debug.jump_hour", _on_jump_hour_pressed)

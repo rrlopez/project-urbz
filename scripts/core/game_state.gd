@@ -921,7 +921,7 @@ func add_skill_xp(skill_id: String, base_xp: float) -> void:
 ## and emits perk_choice_available if found and no perk from that choice is owned.
 func _check_perk_choice(skill_id: String, level: int) -> void:
 	var registry: Node = get_node("/root/DataRegistry")
-	var unlocks_data: Dictionary = registry.get_entry("skills/unlocks", skill_id)
+	var unlocks_data: Dictionary = registry.get_entry("skills", skill_id)
 	for unlock_variant in (unlocks_data.get("unlocks", []) as Array):
 		var unlock: Dictionary = unlock_variant
 		if int(unlock.get("level", -1)) != level:
@@ -934,6 +934,39 @@ func _check_perk_choice(skill_id: String, level: int) -> void:
 			if perks.has(String(choice_variant)):
 				return
 		get_node("/root/EventBus").perk_choice_available.emit(skill_id, level, choices)
+
+## Sets skill_id to target_level by walking each level, granting GP milestones
+## and triggering perk choices for every level crossed. Respects the mentor cap
+## (level > 6 blocked unless mentor_unlocked[skill_id] is true). If
+## target_level < current_level, the skill is reset directly with no events.
+## Used by the Mechanics Lab Set Level button.
+func set_skill_level(skill_id: String, target_level: int) -> void:
+	if not skills.has(skill_id):
+		skills[skill_id] = {"level": 0, "xp": 0.0}
+	var current_level: int = int((skills[skill_id] as Dictionary).get("level", 0))
+	var registry: Node = get_node("/root/DataRegistry")
+	var skills_data: Dictionary = registry.get_entry("skills", "skills")
+	var max_level: int = int(skills_data.get("levels", {}).get("max", 10))
+	target_level = clampi(target_level, 0, max_level)
+	if target_level < current_level:
+		skills[skill_id] = {"level": target_level, "xp": 0.0}
+		return
+	if target_level == current_level:
+		return
+	var is_mentor_unlocked: bool = bool(mentor_unlocked.get(skill_id, false))
+	if not is_mentor_unlocked and target_level > SkillMath.MENTOR_REQUIRED_ABOVE:
+		target_level = SkillMath.MENTOR_REQUIRED_ABOVE
+	for lvl in range(current_level + 1, target_level + 1):
+		get_node("/root/EventBus").skill_level_up.emit(skill_id, lvl)
+		if SkillMath.gp_milestone(lvl):
+			var claimed: Array = claimed_gp_milestones.get(skill_id, [])
+			if not claimed.has(lvl):
+				claimed.append(lvl)
+				claimed_gp_milestones[skill_id] = claimed
+				growth_points += 1
+				get_node("/root/EventBus").growth_points_changed.emit(growth_points)
+		_check_perk_choice(skill_id, lvl)
+	skills[skill_id] = {"level": target_level, "xp": 0.0}
 
 ## Spends one Growth Point to raise stat_id by 1. Returns true on success.
 func spend_growth_point(stat_id: String) -> bool:

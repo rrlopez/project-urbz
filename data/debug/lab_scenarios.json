@@ -11,29 +11,89 @@
       "id": "needs_set_and_clamp",
       "name_key": "lab.scn.needs_set_and_clamp",
       "requires_system": "needs",
-      "setup": [{ "set_need": { "need": "hunger", "value": 150 } }],
-      "actions": [{ "jump_hours": 0 }],
-      "asserts": [{ "need_lte": { "need": "hunger", "value": 100 } }]
+      "setup": [
+        {
+          "set_need": {
+            "need": "hunger",
+            "value": 150
+          }
+        }
+      ],
+      "actions": [
+        {
+          "jump_hours": 0
+        }
+      ],
+      "asserts": [
+        {
+          "need_lte": {
+            "need": "hunger",
+            "value": 100
+          }
+        }
+      ]
     },
     {
       "id": "needs_set_fail_demo",
       "name_key": "lab.scn.needs_set_fail_demo",
       "requires_system": "needs",
-      "setup": [{ "set_need": { "need": "hunger", "value": 50 } }],
+      "setup": [
+        {
+          "set_need": {
+            "need": "hunger",
+            "value": 50
+          }
+        }
+      ],
       "actions": [],
-      "asserts": [{ "need_lte": { "need": "hunger", "value": 10 } }]
+      "asserts": [
+        {
+          "need_lte": {
+            "need": "hunger",
+            "value": 10
+          }
+        }
+      ]
     },
     {
       "id": "save_v1_to_v2_migration",
       "name_key": "lab.scn.save_v1_to_v2_migration",
       "requires_system": "save",
-      "setup": [{ "load_fixture": "res://tests/fixtures/saves/save_v1.json" }],
-      "actions": [{ "migrate": true }],
+      "setup": [
+        {
+          "load_fixture": "res://tests/fixtures/saves/save_v1.json"
+        }
+      ],
+      "actions": [
+        {
+          "migrate": true
+        }
+      ],
       "asserts": [
-        { "save_field_exists": { "path": "player.stats", "version": 2 } },
-        { "save_field_exists": { "path": "player.skills", "version": 2 } },
-        { "save_field_exists": { "path": "player.perks", "version": 2 } },
-        { "save_field_eq": { "path": "player.growth_points", "value": 4 } }
+        {
+          "save_field_exists": {
+            "path": "player.stats",
+            "version": 2
+          }
+        },
+        {
+          "save_field_exists": {
+            "path": "player.skills",
+            "version": 2
+          }
+        },
+        {
+          "save_field_exists": {
+            "path": "player.perks",
+            "version": 2
+          }
+        },
+        {
+          "save_field_eq": {
+            "path": "player.growth_points",
+            "value": 4
+          }
+        }
       ]
     },
     {
@@ -41,12 +101,27 @@
       "name_key": "lab.scn.perk_choice_cooking",
       "requires_system": "skills",
       "setup": [
-        { "set_skill_level": { "skill": "cooking", "level": 2 } },
-        { "add_skill_xp": { "skill": "cooking", "amount": 100.0 } }
+        {
+          "set_skill_level": {
+            "skill": "cooking",
+            "level": 2
+          }
+        },
+        {
+          "add_skill_xp": {
+            "skill": "cooking",
+            "amount": 100.0
+          }
+        }
       ],
       "actions": [],
       "asserts": [
-        { "skill_level_gte": { "skill": "cooking", "value": 3 } }
+        {
+          "skill_level_gte": {
+            "skill": "cooking",
+            "value": 3
+          }
+        }
       ]
     },
     {
@@ -54,12 +129,27 @@
       "name_key": "lab.scn.dialogue_check_success",
       "requires_system": "skills",
       "setup": [
-        { "set_stat": { "stat": "diskarte", "value": 8 } },
-        { "run_check": { "id": "lab_check_success", "skill": "haggling", "difficulty": 2, "success": [], "fail_forward": [] } }
+        {
+          "set_stat": {
+            "stat": "diskarte",
+            "value": 8
+          }
+        },
+        {
+          "run_check": {
+            "id": "lab_check_success",
+            "skill": "haggling",
+            "difficulty": 2,
+            "success": [],
+            "fail_forward": []
+          }
+        }
       ],
       "actions": [],
       "asserts": [
-        { "check_logged": "lab_check_success" }
+        {
+          "check_logged": "lab_check_success"
+        }
       ]
     },
     {
@@ -67,12 +157,27 @@
       "name_key": "lab.scn.dialogue_check_fail_forward",
       "requires_system": "skills",
       "setup": [
-        { "set_stat": { "stat": "diskarte", "value": 1 } },
-        { "run_check": { "id": "lab_check_fail", "skill": "haggling", "difficulty": 10, "success": [], "fail_forward": [] } }
+        {
+          "set_stat": {
+            "stat": "diskarte",
+            "value": 1
+          }
+        },
+        {
+          "run_check": {
+            "id": "lab_check_fail",
+            "skill": "haggling",
+            "difficulty": 10,
+            "success": [],
+            "fail_forward": []
+          }
+        }
       ],
       "actions": [],
       "asserts": [
-        { "check_logged": "lab_check_fail" }
+        {
+          "check_logged": "lab_check_fail"
+        }
       ]
     },
     {
@@ -80,12 +185,49 @@
       "name_key": "lab.scn.action_xp_cooking",
       "requires_system": "skills",
       "setup": [
-        { "set_skill_level": { "skill": "cooking", "level": 0 } },
-        { "add_skill_xp": { "skill": "cooking", "amount": 35.0 } }
+        {
+          "set_skill_level": {
+            "skill": "cooking",
+            "level": 0
+          }
+        },
+        {
+          "add_skill_xp": {
+            "skill": "cooking",
+            "amount": 35.0
+          }
+        }
       ],
       "actions": [],
       "asserts": [
-        { "skill_level_gte": { "skill": "cooking", "value": 1 } }
+        {
+          "skill_level_gte": {
+            "skill": "cooking",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "set_level_5_cooking_perk",
+      "name_key": "lab.scn.set_level_5_cooking_perk",
+      "requires_system": "skills",
+      "setup": [
+        {
+          "invoke_set_skill_level": {
+            "skill": "cooking",
+            "level": 5
+          }
+        }
+      ],
+      "actions": [],
+      "asserts": [
+        {
+          "skill_level_gte": {
+            "skill": "cooking",
+            "value": 5
+          }
+        }
       ]
     }
   ]

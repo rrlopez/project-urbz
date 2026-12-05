@@ -370,6 +370,9 @@
   "lab.stats.mentor_toggle": "Toggle Mentor",
   "lab.stats.breakdown": "Base: %.1f | Linked: +%.1f | Talino: +%.1f | Dim: x%.2f | Final: %.1f",
   "lab.stats.check_result": "Score: %d | Chance: %.0f%% | %s",
+  "lab.stats.set_level": "Set Level",
+  "lab.stats.reset_skill": "Reset Skill",
+  "lab.stats.current_skill": "Current: Lv %d | XP %.1f",
   "lab.scn.save_v1_to_v2_migration": "Save: v1->v2 migration",
   "stat.sipag": "Sipag",
   "stat.sipag.tip": "Diligence: work speed and energy efficiency",
@@ -415,5 +418,6 @@
   "lab.scn.perk_choice_cooking": "Perk: cooking XP to level 3",
   "lab.scn.dialogue_check_success": "Check: success path",
   "lab.scn.dialogue_check_fail_forward": "Check: fail_forward path",
-  "lab.scn.action_xp_cooking": "Action XP: cooking grant"
+  "lab.scn.action_xp_cooking": "Action XP: cooking grant",
+  "lab.scn.set_level_5_cooking_perk": "Skills: set level 5 (cooking perk at 3)"
 }

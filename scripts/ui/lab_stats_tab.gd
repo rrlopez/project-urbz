@@ -2,7 +2,8 @@ class_name LabStatsTab
 extends Control
 ## Stats/Skills tab for the Mechanics Lab (Step 21a). Provides controls to:
 ## - Set any stat by id+value (SpinBox 1–10).
-## - Set a skill's level and XP directly.
+## - Set a skill's level via proper progression (grants GP, triggers perk popup).
+## - Reset a skill to level 0.
 ## - Add XP to a skill (shows breakdown panel).
 ## - Preview a check: difficulty → score, chance %, label.
 ## - Toggle mentor_unlocked per skill.
@@ -12,7 +13,7 @@ var _stat_option: OptionButton
 var _stat_spinbox: SpinBox
 var _skill_option: OptionButton
 var _skill_level_spinbox: SpinBox
-var _skill_xp_spinbox: SpinBox
+var _current_skill_label: Label
 var _add_xp_spinbox: SpinBox
 var _breakdown_label: Label
 var _difficulty_spinbox: SpinBox
@@ -79,40 +80,45 @@ func _build_stat_section(parent: VBoxContainer) -> void:
 	hbox.add_child(btn)
 	parent.add_child(hbox)
 
-## Builds the skill-level/XP row: OptionButton + level SpinBox + XP SpinBox + mentor toggle.
+## Builds the skill row: selector, read-only current level/XP, target SpinBox,
+## Set Level, Reset Skill, and mentor toggle buttons.
 func _build_skill_section(parent: VBoxContainer) -> void:
 	var label: Label = Label.new()
 	label.text = ObjectLoader.get_text("lab.stats.skill_label")
 	parent.add_child(label)
-	var hbox: HBoxContainer = HBoxContainer.new()
 	_skill_option = OptionButton.new()
 	_skill_option.focus_mode = Control.FOCUS_ALL
 	for skid in _skill_ids:
 		_skill_option.add_item(skid)
+	_skill_option.item_selected.connect(_on_skill_selected)
+	parent.add_child(_skill_option)
+	_current_skill_label = Label.new()
+	_current_skill_label.text = ""
+	parent.add_child(_current_skill_label)
+	var hbox: HBoxContainer = HBoxContainer.new()
+	var lvl_lbl: Label = Label.new()
+	lvl_lbl.text = ObjectLoader.get_text("lab.stats.level_label")
 	_skill_level_spinbox = SpinBox.new()
 	_skill_level_spinbox.min_value = 0.0
 	_skill_level_spinbox.max_value = 10.0
 	_skill_level_spinbox.step = 1.0
 	_skill_level_spinbox.focus_mode = Control.FOCUS_ALL
-	_skill_xp_spinbox = SpinBox.new()
-	_skill_xp_spinbox.min_value = 0.0
-	_skill_xp_spinbox.max_value = 9999.0
-	_skill_xp_spinbox.step = 1.0
-	_skill_xp_spinbox.focus_mode = Control.FOCUS_ALL
+	var set_lvl_btn: Button = Button.new()
+	set_lvl_btn.text = ObjectLoader.get_text("lab.stats.set_level")
+	set_lvl_btn.focus_mode = Control.FOCUS_ALL
+	set_lvl_btn.pressed.connect(_on_set_level)
+	var reset_btn: Button = Button.new()
+	reset_btn.text = ObjectLoader.get_text("lab.stats.reset_skill")
+	reset_btn.focus_mode = Control.FOCUS_ALL
+	reset_btn.pressed.connect(_on_reset_skill)
 	var mentor_btn: Button = Button.new()
 	mentor_btn.text = ObjectLoader.get_text("lab.stats.mentor_toggle")
 	mentor_btn.focus_mode = Control.FOCUS_ALL
 	mentor_btn.pressed.connect(_on_toggle_mentor)
-	hbox.add_child(_skill_option)
-	hbox.add_child(Label.new())
-	var lvl_lbl: Label = Label.new()
-	lvl_lbl.text = ObjectLoader.get_text("lab.stats.level_label")
 	hbox.add_child(lvl_lbl)
 	hbox.add_child(_skill_level_spinbox)
-	var xp_lbl: Label = Label.new()
-	xp_lbl.text = ObjectLoader.get_text("lab.stats.xp_label")
-	hbox.add_child(xp_lbl)
-	hbox.add_child(_skill_xp_spinbox)
+	hbox.add_child(set_lvl_btn)
+	hbox.add_child(reset_btn)
 	hbox.add_child(mentor_btn)
 	parent.add_child(hbox)
 
@@ -178,11 +184,45 @@ func _build_trait_section(parent: VBoxContainer) -> void:
 	hbox.add_child(apply_btn)
 	parent.add_child(hbox)
 
+## Updates the read-only current level/XP label for the selected skill.
+func _refresh_current_skill_label() -> void:
+	if _current_skill_label == null or _skill_option == null or _skill_option.get_item_count() == 0:
+		return
+	var skill_id: String = _skill_option.get_item_text(_skill_option.selected)
+	var state: Node = get_node_or_null("/root/GameState")
+	if state == null:
+		return
+	var entry: Dictionary = (state.skills.get(skill_id, {"level": 0, "xp": 0.0}) as Dictionary)
+	var lvl: int = int(entry.get("level", 0))
+	var xp: float = float(entry.get("xp", 0.0))
+	_current_skill_label.text = ObjectLoader.get_text("lab.stats.current_skill") % [lvl, xp]
+
+func _on_skill_selected(_index: int) -> void:
+	_refresh_current_skill_label()
+
 func _on_set_stat() -> void:
 	if _stat_option.get_item_count() == 0:
 		return
 	var stat_id: String = _stat_option.get_item_text(_stat_option.selected)
 	get_node("/root/GameState").set_stat(stat_id, int(_stat_spinbox.value))
+
+## Sets the selected skill to the target level via proper progression (GP
+## milestones, perk choices, mentor cap), then refreshes the display.
+func _on_set_level() -> void:
+	if _skill_option.get_item_count() == 0:
+		return
+	var skill_id: String = _skill_option.get_item_text(_skill_option.selected)
+	var target: int = int(_skill_level_spinbox.value)
+	get_node("/root/GameState").set_skill_level(skill_id, target)
+	_refresh_current_skill_label()
+
+## Resets the selected skill to level 0 / 0 XP directly (bypasses progression).
+func _on_reset_skill() -> void:
+	if _skill_option.get_item_count() == 0:
+		return
+	var skill_id: String = _skill_option.get_item_text(_skill_option.selected)
+	get_node("/root/GameState").skills[skill_id] = {"level": 0, "xp": 0.0}
+	_refresh_current_skill_label()
 
 func _on_toggle_mentor() -> void:
 	if _skill_option.get_item_count() == 0:
@@ -217,6 +257,7 @@ func _on_add_xp() -> void:
 		base_xp, (stat_mult - 1.0) * base_xp, talino_mult * base_xp, dim_mult, final_xp
 	]
 	state.add_skill_xp(skill_id, base_xp)
+	_refresh_current_skill_label()
 
 func _on_preview_check() -> void:
 	if _skill_option.get_item_count() == 0:

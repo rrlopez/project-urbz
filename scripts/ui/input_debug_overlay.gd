@@ -10,6 +10,14 @@ var _device_names: Dictionary = {0: "Keyboard/Mouse", 1: "Controller"}
 
 func _ready() -> void:
 	visible = false
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.07, 0.10, 0.90)
+	bg.offset_left = 12.0
+	bg.offset_top = 12.0
+	bg.offset_right = 424.0
+	bg.offset_bottom = 224.0
+	add_child(bg)
+	move_child(bg, 0)
 	var event_bus: Node = get_node("/root/EventBus")
 	event_bus.input_device_changed.connect(_on_input_device_changed)
 	_refresh_label()

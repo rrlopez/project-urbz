@@ -35,7 +35,8 @@ func _run_one(scenario: Dictionary, lab: Node) -> void:
 	_emit_and_log(scenario_id, passed, detail, lab, false)
 
 ## Applies setup[] steps: `set_need`, `load_fixture`, `set_skill_level`,
-## `add_skill_xp`, `add_perk`, `set_stat`, and `run_check` are supported.
+## `add_skill_xp`, `add_perk`, `set_stat`, `run_check`, and
+## `invoke_set_skill_level` (uses GameState.set_skill_level for progression) are supported.
 func _apply_setup(steps: Array) -> void:
 	_save_ctx = {}
 	var needs: Node = get_node("/root/Needs")
@@ -72,6 +73,11 @@ func _apply_setup(steps: Array) -> void:
 		elif step.has("run_check"):
 			var check: Dictionary = step["run_check"] as Dictionary
 			get_node("/root/ConditionEvaluator").evaluate({"check": check})
+		elif step.has("invoke_set_skill_level"):
+			var params: Dictionary = step["invoke_set_skill_level"] as Dictionary
+			var skill_id: String = String(params.get("skill", ""))
+			var level: int = int(params.get("level", 0))
+			get_node("/root/GameState").set_skill_level(skill_id, level)
 
 ## Applies actions[] steps: `jump_hours` and `migrate` are supported.
 func _apply_actions(actions: Array) -> void:

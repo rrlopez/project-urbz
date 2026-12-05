@@ -15,59 +15,62 @@ layer = 10
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Title" type="Label" parent="Panel"]
-offset_left = 8.0
-offset_top = 4.0
-offset_right = 400.0
-offset_bottom = 28.0
+[node name="Scroll" type="ScrollContainer" parent="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="Panel/Scroll/VBox"]
+layout_mode = 2
 text = "Mechanics Lab"
 
-[node name="TabContainer" type="TabContainer" parent="Panel"]
-offset_left = 8.0
-offset_top = 32.0
-offset_right = 800.0
-offset_bottom = 520.0
+[node name="TabContainer" type="TabContainer" parent="Panel/Scroll/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 490)
+size_flags_horizontal = 3
 focus_mode = 2
 
-[node name="Economy" type="Control" parent="Panel/TabContainer"]
+[node name="Economy" type="Control" parent="Panel/Scroll/VBox/TabContainer"]
 layout_mode = 2
 script = ExtResource("2_placeholder")
 _step_number = 22
 
-[node name="People" type="Control" parent="Panel/TabContainer"]
+[node name="People" type="Control" parent="Panel/Scroll/VBox/TabContainer"]
 layout_mode = 2
 script = ExtResource("2_placeholder")
 _step_number = 23
 
-[node name="Build" type="Control" parent="Panel/TabContainer"]
+[node name="Build" type="Control" parent="Panel/Scroll/VBox/TabContainer"]
 layout_mode = 2
 script = ExtResource("2_placeholder")
 _step_number = 26
 
-[node name="Activities" type="Control" parent="Panel/TabContainer"]
+[node name="Activities" type="Control" parent="Panel/Scroll/VBox/TabContainer"]
 layout_mode = 2
 script = ExtResource("2_placeholder")
 _step_number = 27
 
-[node name="NeedsClock" type="Control" parent="Panel/TabContainer"]
+[node name="NeedsClock" type="Control" parent="Panel/Scroll/VBox/TabContainer"]
 layout_mode = 2
 script = ExtResource("3_needsclock")
 
-[node name="Save" type="Control" parent="Panel/TabContainer"]
+[node name="Save" type="Control" parent="Panel/Scroll/VBox/TabContainer"]
 layout_mode = 2
 script = ExtResource("4_save")
 
-[node name="StatsSkills" type="Control" parent="Panel/TabContainer"]
+[node name="StatsSkills" type="Control" parent="Panel/Scroll/VBox/TabContainer"]
 layout_mode = 2
 script = ExtResource("6_statstab")
 
-[node name="LogPanel" type="Panel" parent="Panel"]
-offset_left = 8.0
-offset_top = 528.0
-offset_right = 800.0
-offset_bottom = 680.0
+[node name="LogPanel" type="Panel" parent="Panel/Scroll/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 152)
+size_flags_horizontal = 3
 
-[node name="LogLabel" type="RichTextLabel" parent="Panel/LogPanel"]
+[node name="LogLabel" type="RichTextLabel" parent="Panel/Scroll/VBox/LogPanel"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 4.0
@@ -76,11 +79,8 @@ offset_right = -4.0
 offset_bottom = -4.0
 scroll_following = true
 
-[node name="RunScenariosButton" type="Button" parent="Panel"]
-offset_left = 8.0
-offset_top = 688.0
-offset_right = 200.0
-offset_bottom = 712.0
+[node name="RunScenariosButton" type="Button" parent="Panel/Scroll/VBox"]
+layout_mode = 2
 focus_mode = 2
 text = "Run All Scenarios"
 
