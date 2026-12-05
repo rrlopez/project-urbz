@@ -93,6 +93,34 @@ Units are in-game meters. The map is a schematic; actual placement is tuned in t
 - The full open-world build targets desktop (Steam). Keep a compile-time flag for a web-light mode with lower texture sizes and a smaller load radius.
 - The project uses the Compatibility renderer everywhere (ADR-0011), since Web export only supports Compatibility. The web build stays vertical-slice-only regardless; it is not a renderer limitation but a memory/content-size one.
 
+### 3.7 Occlusion handling for the fixed camera
+
+The fixed orthographic camera means buildings between the camera and a tracked character routinely block the view. Handle this with a test, a building fade, and a character silhouette, all tunable and debuggable.
+
+**Occlusion test:**
+- Tracked targets: the player, the current interaction/dialogue/quest target (if any), and up to a tunable `max_tracked_npcs` nearest NPCs.
+- For each tracked target, cast 2-3 rays (feet, torso, head, at tunable heights) from the target toward the camera, along the camera's `-forward` direction, against a dedicated **occluder** physics collision layer. Verify the physics layer/mask setup with `verify-api` before relying on it.
+- A target counts as occluded by a given building if any ray hits that building's collider.
+
+**Building fade:**
+- Every building that should fade is in the group `occluder_building` and uses one shared building shader/material with a `fade` parameter (dithered discard, no alpha sorting, so it works under the Compatibility renderer per ADR-0011).
+- Verify with `verify-api` whether Compatibility supports per-instance shader uniforms (e.g. via a per-instance shader parameter or `GeometryInstance3D` instance-uniform API); if not, fall back to per-building material instances instead of one shared material.
+- Each building keeps a reference count of tracked targets currently occluded by it, incremented/decremented as the occlusion test runs each frame. The building only un-fades when its count reaches zero (no tracked target behind it).
+- Fade in/out is smoothed (a tunable `fade_speed`) and has a minimum hold time (`hold_time`) before un-fading, to prevent flicker when a target moves in and out of occlusion rapidly.
+
+**Character silhouette:**
+- While a tracked character is occluded, show a flat, tinted silhouette of them through the occluding building (tint color from the faction color palette in the art bible).
+- The silhouette only renders while that specific character is occluded.
+- Verify the depth-test-disabled rendering approach (or equivalent) under the Compatibility renderer with `verify-api` before committing to it.
+
+**Tuning resource:** a single resource (e.g. `OcclusionTuning`) exposing `fade_alpha`, `fade_speed`, `hold_time`, `max_tracked_npcs`, ray heights, and target height, so these can be tuned without code changes.
+
+**Debug tool:** an F1 toggle that draws the occlusion rays and lists currently-faded buildings (building ID and current reference count).
+
+**Future interior cutaway reuse:** the building fade/occlusion system exposes an API (e.g. `request_cutaway(building_id)`) that a future seamless-cutaway interior system (Section 4.1) can call directly, instead of duplicating fade logic.
+
+**Convention for all future buildings:** every building that can occlude a tracked target must be in the `occluder_building` group, use the shared building material (or the per-instance fallback above), and have a collider matching its visible mesh so the occlusion rays test correctly.
+
 ---
 
 ## 4. Interiors

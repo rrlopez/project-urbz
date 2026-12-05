@@ -35,6 +35,29 @@ docs: `docs/wiki/known-issues.md` (consolidated checklist) and
 `docs/playtest-script.md`. `bash tools/check_all.sh` passes (606/606, up
 from 567/567 at the end of Step 19).
 
+## Also completed (polish, not a numbered prompt-sequence step)
+Lighting pass (docs/wiki/plans/step-lighting-pass.md): `tabing_ilog_test.tscn`'s
+Environment moved to a shared `resources/world/district_environment.tres`
+(reused via NodePath, same pattern as `DayNightLighting`'s DirectionalLight3D
+reference) and its `DirectionalLight3D` now sweeps yaw (east-to-west,
+`ClockMath.sun_yaw`) alongside its existing pitch. New
+`scripts/world/environment_lighting.gd` (`EnvironmentLighting`) drives the
+scene's sky/ambient color and ambient energy from new `ClockTuning`
+night/dawn_dusk/day keyframes via generalized `ClockMath.keyframe_color`/
+`keyframe_float` helpers (sun_color/sun_energy now call the same helpers,
+behavior unchanged). All new keyframe/yaw values are placeholders pending a
+human playtest pass (F1 debug clock jump through night/dawn/noon/dusk) —
+see docs/wiki/open-questions.md. `bash tools/check_all.sh` passes (690/690,
+up from 606/606).
+
+Lighting follow-up (playtest, 2026-12-05): fixed Step 4's sun pitch being 90 deg out
+of phase (shone down at sunrise, horizontal at noon, up from under the ground all
+afternoon) and the near-black night. One sun/moon elevation model in ClockMath now
+drives light direction, color, energy, sky and ambient; the light becomes the moon
+at night (zero energy at the horizon hides the swap) and moves smoothly per frame
+(`GameClock.get_total_minutes_float()`). Placeholders pending playtest.
+`bash tools/check_all.sh` passes (682/682). Step 21A (camera occlusion) closed and committed with /finish-step 21A.
+
 ## Next
 Prompt 21: stats, skills and perks (see
 docs/design/UGNAYAN_prompt_sequence.md). After that, Prompt 22 (chunk

@@ -54,6 +54,11 @@ func get_day_index() -> int:
 func get_minute_of_day() -> int:
 	return total_minutes % 1440
 
+## Returns total_minutes plus the fractional minute accumulated toward the next tick, for
+## smooth per-frame visuals (sun/sky motion). Gameplay logic should keep using total_minutes.
+func get_total_minutes_float() -> float:
+	return float(total_minutes) + _accum_minutes
+
 ## Returns the current day type ("weekday"/"weekend"/"payday"), applying forced_day_type.
 func get_day_type() -> String:
 	return ClockMath.day_type(get_day_index(), forced_day_type, tuning)

@@ -32,3 +32,4 @@
 - systems/rumors.md — gossip/radio/social spread, belief, correction
 - systems/save-load.md — save shape, slots, autosave, migration
 - systems/scripted-events.md — event trigger/outcome/effects, the Barangay Meeting
+- systems/occlusion.md — camera occlusion test, building fade, character silhouette, cutaway reuse API

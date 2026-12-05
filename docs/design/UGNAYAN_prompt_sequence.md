@@ -351,6 +351,22 @@ Create three working examples: a cooking skill with two recipes and a perk choic
 
 ---
 
+## Prompt 21A: Camera occlusion handling
+
+```
+Step 21A: Implement occlusion handling for the fixed orthographic camera, from design brief world layout section 3.7:
+- Occlusion test for the camera: for each tracked target (player, current interaction/dialogue/quest target, and up to a tunable N nearest NPCs), cast 2-3 rays (feet, torso, head) along the camera's -forward direction toward the camera against a dedicated "occluder" collision layer; verify the physics layer setup with verify-api
+- Building fade: buildings in group occluder_building use one shared building shader/material with a fade parameter (dithered discard, no alpha sorting, works in Compatibility; verify per-instance uniform support in Compatibility with verify-api, otherwise use per-building material instances); reference-count tracked targets per building so it only un-fades when none are behind it; smooth fade speed and a minimum hold time to prevent flicker
+- Silhouette: occluded characters show a flat tinted silhouette through the occluder (faction color from the art bible), only while occluded; verify the depth-test-disabled approach in Compatibility
+- Tuning resource (fade_alpha, fade_speed, hold_time, max_tracked_npcs, ray heights, target height), and an F1 debug toggle that draws rays and lists faded buildings
+- Expose a request_cutaway(building_id) API for future interior cutaway reuse
+- Establish the convention for all future buildings: group occluder_building, shared material, collider matching the visible mesh
+```
+
+**Test:** walking the player or an NPC behind a building fades that building (and only that building), the character shows a tinted silhouette through it, the building stays faded while any tracked target is behind it and un-fades only when none are, and the F1 toggle shows the rays and faded-building list.
+
+---
+
 ## Prompt 22: Chunk streaming prototype
 
 ```

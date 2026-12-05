@@ -8,6 +8,7 @@ extends Node3D
 
 const InputDebugOverlayScene: PackedScene = preload("res://scenes/ui/input_debug_overlay.tscn")
 const DebugPanelScene: PackedScene = preload("res://scenes/ui/debug_panel.tscn")
+const OcclusionDebugScene: PackedScene = preload("res://scenes/ui/occlusion_debug.tscn")
 
 ## Max frames to wait for NavigationServer3D's map sync before trusting its
 ## queries; a fixed wait of this many frames used to be used unconditionally,
@@ -23,17 +24,44 @@ const NAVMESH_SYNC_MAX_WAIT_FRAMES: int = 1000
 @onready var _locations: Node3D = $Locations
 @onready var _npcs: Node3D = $Npcs
 @onready var _player: CharacterBody3D = $Player
+@onready var _occlusion_manager: OcclusionManager = $OcclusionManager
 
 func _ready() -> void:
 	if OS.is_debug_build():
 		add_child(InputDebugOverlayScene.instantiate())
 		add_child(DebugPanelScene.instantiate())
+		var occlusion_debug: OcclusionDebug = OcclusionDebugScene.instantiate()
+		occlusion_debug.manager_path = NodePath("..")
+		_occlusion_manager.add_child(occlusion_debug)
+	_apply_occluder_building_colors()
+	_setup_occluder_building_shadows()
 	get_node("/root/LocationService").register_areas(_locations)
 	get_node("/root/EventBus").debug_teleport_requested.connect(_on_debug_teleport_requested)
 	get_node("/root/EventBus").fast_travel_requested.connect(_on_debug_teleport_requested)
 	await _bake_navigation()
 	get_node("/root/NpcDirector").spawn_district(_npcs, "tabing_ilog")
 	_consume_main_menu_handoff()
+
+## One-time setup for the `occluder_building` group's shared ShaderMaterial
+## (Step 21A, world_layout.md 3.7): every building keeps its distinct
+## per-building color via its `occluder_color` metadata, applied as the
+## occluder_building.gdshader's `albedo_color` instance uniform (the
+## `fade` instance uniform defaults to 0.0 and is driven every frame by
+## OcclusionManager instead).
+func _apply_occluder_building_colors() -> void:
+	for node in get_tree().get_nodes_in_group("occluder_building"):
+		var mesh: MeshInstance3D = node.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		if mesh == null or not node.has_meta("occluder_color"):
+			continue
+		mesh.set_instance_shader_parameter("albedo_color", node.get_meta("occluder_color"))
+
+## One-time setup for the `occluder_building` group's shadow-only duplicate
+## meshes (Step 21A playtest bug fix, 2026-12-04): see
+## OccluderBuildingShadowSetup for why a fading building needs a second,
+## non-fading mesh to keep casting its full shadow.
+func _setup_occluder_building_shadows() -> void:
+	for node in get_tree().get_nodes_in_group("occluder_building"):
+		OccluderBuildingShadowSetup.setup(node)
 
 ## Resolves whatever MainMenu asked for before swapping to this scene (Step
 ## 20): a pending save slot to load (SaveManager.pending_load_slot, Continue/

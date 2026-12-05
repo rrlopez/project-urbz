@@ -88,3 +88,8 @@ func test_forced_day_type_clears_at_midnight() -> void:
 	_clock.force_day_type("payday")
 	_clock.jump_days(1)
 	assert_eq(_clock.forced_day_type, "")
+
+func test_total_minutes_float_includes_fraction() -> void:
+	var start: int = _clock.total_minutes
+	_clock._process(0.5)
+	assert_almost_eq(_clock.get_total_minutes_float(), float(start) + 0.5, 0.0001)

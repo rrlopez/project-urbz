@@ -7,8 +7,17 @@ extends CharacterBody3D
 const ANALOG_DEADZONE: float = 0.2
 const GRAVITY: float = 9.8
 
+## Shared silhouette material (Step 21A occlusion): same ShaderMaterial
+## resource used by NpcCharacter, applied as material_overlay on the
+## player's mesh; OcclusionManager drives tint_color/alpha per-instance.
+const SilhouetteMaterial: ShaderMaterial = preload("res://assets/materials/occlusion_silhouette.tres")
+## Placeholder protagonist silhouette tint (open-questions.md q3: the player
+## has no faction, so a dedicated tint is used instead of a faction color).
+const SILHOUETTE_TINT: Color = Color(0.9412, 0.5412, 0.2353) # Jeepney Orange (art bible accent)
+
 @export var tuning: MovementTuning
 @export var camera_path: NodePath
+@export var mesh_path: NodePath = ^"MeshInstance3D"
 
 ## When true, _physics_process ignores player input (e.g. while an interaction
 ## action is running). Set by ActionRunner/InteractionDetector, not read elsewhere.
@@ -19,6 +28,7 @@ var input_locked: bool = false
 var speed_multiplier: float = 1.0
 
 var _camera: Node3D
+var _mesh: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -26,6 +36,19 @@ func _ready() -> void:
 		_camera = get_node(camera_path) as Node3D
 	if tuning == null:
 		tuning = load("res://resources/movement_tuning.tres") as MovementTuning
+	if not mesh_path.is_empty():
+		_mesh = get_node(mesh_path) as MeshInstance3D
+	if _mesh != null:
+		_mesh.material_overlay = SilhouetteMaterial
+		set_occlusion_silhouette(false)
+
+## Shows/hides the player's occlusion silhouette (Step 21A, world_layout.md
+## 3.7); no-op if this instance has no resolved mesh (mesh_path unset/bad).
+func set_occlusion_silhouette(occluded: bool) -> void:
+	if _mesh == null:
+		return
+	var alpha: float = 0.6 if occluded else 0.0
+	_mesh.set_instance_shader_parameter("tint_color", Color(SILHOUETTE_TINT.r, SILHOUETTE_TINT.g, SILHOUETTE_TINT.b, alpha))
 
 ## Moves the player directly toward target_pos (XZ plane) at walk_speed; used by
 ## the auto-walk-to-interact helper. Returns true once within stop_distance.

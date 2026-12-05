@@ -79,54 +79,86 @@ static func next_speed(index: int, max_index: int) -> int:
 static func prev_speed(index: int, min_index: int) -> int:
 	return maxi(index - 1, min_index)
 
-## Returns the DirectionalLight3D rotation_degrees.x for a sun that rises at sunrise_minute
-## (-90 deg), is overhead halfway to sunset_minute (0 deg) and sets at sunset_minute
-## (+90 deg), continuing linearly underneath through the night back to sunrise (D6).
-static func sun_angle(minute_of_day: int, sunrise_minute: int, sunset_minute: int) -> float:
-	var m: int = ((minute_of_day % 1440) + 1440) % 1440
-	var day_length: int = sunset_minute - sunrise_minute
-	var offset: int = ((m - sunrise_minute) % 1440 + 1440) % 1440
-	var angle: float
-	if offset <= day_length:
-		angle = lerpf(-90.0, 90.0, float(offset) / float(day_length))
-	else:
-		var night_length: int = 1440 - day_length
-		var night_offset: int = offset - day_length
-		angle = lerpf(90.0, 270.0, float(night_offset) / float(night_length))
-	if angle > 180.0:
-		angle -= 360.0
-	return angle
+## Signed sun elevation in degrees: 0 at sunrise, tuning.sun_max_elevation_deg halfway to
+## sunset, 0 at sunset, then mirrored below the horizon through the night (lowest at solar
+## midnight). minute_of_day may be fractional for smooth per-frame motion.
+static func sun_elevation(minute_of_day: float, tuning: ClockTuning) -> float:
+	var day_progress: float = _day_progress(minute_of_day, tuning)
+	if day_progress >= 0.0:
+		return tuning.sun_max_elevation_deg * sin(day_progress * PI)
+	return -tuning.sun_max_elevation_deg * sin(_night_progress(minute_of_day, tuning) * PI)
 
-## Returns the directional light color for minute_of_day, blending night -> dawn/dusk warm ->
-## day across the transition windows defined in tuning (D6).
-static func sun_color(minute_of_day: int, tuning: ClockTuning) -> Color:
-	return _sun_lerp(minute_of_day, tuning, tuning.night_color, tuning.dawn_dusk_color, tuning.day_color)
+## Moon elevation in degrees: 0 at sunset, tuning.moon_max_elevation_deg at solar midnight,
+## 0 at sunrise; always 0 while the sun is up.
+static func moon_elevation(minute_of_day: float, tuning: ClockTuning) -> float:
+	if _day_progress(minute_of_day, tuning) >= 0.0:
+		return 0.0
+	return tuning.moon_max_elevation_deg * sin(_night_progress(minute_of_day, tuning) * PI)
 
-## Returns the directional light energy multiplier for minute_of_day (D6).
-static func sun_energy(minute_of_day: int, tuning: ClockTuning) -> float:
-	var night: Color = Color(tuning.night_energy, 0.0, 0.0)
-	var dawn: Color = Color(tuning.dawn_dusk_energy, 0.0, 0.0)
-	var day: Color = Color(tuning.day_energy, 0.0, 0.0)
-	return _sun_lerp(minute_of_day, tuning, night, dawn, day).r
+## DirectionalLight3D rotation_degrees for minute_of_day: the sun by day, the moon by night,
+## each arcing from sun_yaw_rise_deg to sun_yaw_set_deg. Pitch is -elevation, because a
+## Godot light shines along its -Z (0 = horizontal, -90 = straight down).
+static func light_rotation_degrees(minute_of_day: float, tuning: ClockTuning) -> Vector3:
+	var day_progress: float = _day_progress(minute_of_day, tuning)
+	if day_progress >= 0.0:
+		var sun_yaw: float = lerpf(tuning.sun_yaw_rise_deg, tuning.sun_yaw_set_deg, day_progress)
+		return Vector3(-sun_elevation(minute_of_day, tuning), sun_yaw, 0.0)
+	var moon_yaw: float = lerpf(tuning.sun_yaw_rise_deg, tuning.sun_yaw_set_deg, _night_progress(minute_of_day, tuning))
+	return Vector3(-moon_elevation(minute_of_day, tuning), moon_yaw, 0.0)
 
-## Shared blend logic for sun_color/sun_energy across the night/dawn/day/dusk windows.
-static func _sun_lerp(minute_of_day: int, tuning: ClockTuning, night_val: Color, warm_val: Color, day_val: Color) -> Color:
-	var m: int = ((minute_of_day % 1440) + 1440) % 1440
-	if m >= tuning.night_start_minute or m < tuning.night_end_minute:
-		return night_val
-	if m < tuning.day_start_minute:
-		var t: float = float(m - tuning.night_end_minute) / float(tuning.day_start_minute - tuning.night_end_minute)
-		return _half_lerp(night_val, warm_val, day_val, t)
-	if m < tuning.day_end_minute:
-		return day_val
-	var t2: float = float(m - tuning.day_end_minute) / float(tuning.night_start_minute - tuning.day_end_minute)
-	return _half_lerp(day_val, warm_val, night_val, t2)
+## Directional light color: warm dawn_dusk_color with the sun at the horizon, easing to
+## day_color by golden_hour_elevation_deg; moonlight (night_color) while the sun is down.
+static func light_color(minute_of_day: float, tuning: ClockTuning) -> Color:
+	var elevation: float = sun_elevation(minute_of_day, tuning)
+	if elevation < 0.0:
+		return tuning.night_color
+	return tuning.dawn_dusk_color.lerp(tuning.day_color, smoothstep(0.0, tuning.golden_hour_elevation_deg, elevation))
 
-## Blends from -> mid -> to across t in [0,1], mid at t=0.5.
-static func _half_lerp(from_val: Color, mid_val: Color, to_val: Color, t: float) -> Color:
-	if t < 0.5:
-		return from_val.lerp(mid_val, t * 2.0)
-	return mid_val.lerp(to_val, (t - 0.5) * 2.0)
+## Directional light energy: the sun eases dawn_dusk_energy -> day_energy as it climbs, the
+## moon (night_energy) fades in as twilight ends. Both are 0 at the horizon, which hides the
+## light's sun-to-moon direction swap at sunset and sunrise.
+static func light_energy(minute_of_day: float, tuning: ClockTuning) -> float:
+	var elevation: float = sun_elevation(minute_of_day, tuning)
+	if elevation >= 0.0:
+		var sun: float = lerpf(tuning.dawn_dusk_energy, tuning.day_energy, smoothstep(0.0, tuning.golden_hour_elevation_deg, elevation))
+		return sun * smoothstep(0.0, tuning.horizon_fade_deg, elevation)
+	var night_amount: float = smoothstep(0.0, tuning.twilight_depth_deg, -elevation)
+	var moon_fade: float = smoothstep(0.0, tuning.horizon_fade_deg, moon_elevation(minute_of_day, tuning))
+	return tuning.night_energy * night_amount * moon_fade
+
+## WorldEnvironment background color by sun elevation: dawn_dusk warm at the horizon, day
+## above day_sky_elevation_deg, night below -twilight_depth_deg.
+static func sky_color(minute_of_day: float, tuning: ClockTuning) -> Color:
+	return _elevation_blend_color(sun_elevation(minute_of_day, tuning), tuning, tuning.night_sky_color, tuning.dawn_dusk_sky_color, tuning.day_sky_color)
+
+## WorldEnvironment ambient light color by sun elevation (same bands as sky_color).
+static func ambient_color(minute_of_day: float, tuning: ClockTuning) -> Color:
+	return _elevation_blend_color(sun_elevation(minute_of_day, tuning), tuning, tuning.night_ambient_color, tuning.dawn_dusk_ambient_color, tuning.day_ambient_color)
+
+## WorldEnvironment ambient light energy by sun elevation (same bands as sky_color).
+static func ambient_energy(minute_of_day: float, tuning: ClockTuning) -> float:
+	var elevation: float = sun_elevation(minute_of_day, tuning)
+	if elevation >= 0.0:
+		return lerpf(tuning.dawn_dusk_ambient_energy, tuning.day_ambient_energy, smoothstep(0.0, tuning.day_sky_elevation_deg, elevation))
+	return lerpf(tuning.dawn_dusk_ambient_energy, tuning.night_ambient_energy, smoothstep(0.0, tuning.twilight_depth_deg, -elevation))
+
+## Blends warm -> day above the horizon and warm -> night below it, by signed sun elevation.
+static func _elevation_blend_color(elevation: float, tuning: ClockTuning, night_val: Color, warm_val: Color, day_val: Color) -> Color:
+	if elevation >= 0.0:
+		return warm_val.lerp(day_val, smoothstep(0.0, tuning.day_sky_elevation_deg, elevation))
+	return warm_val.lerp(night_val, smoothstep(0.0, tuning.twilight_depth_deg, -elevation))
+
+## 0..1 progress from sunrise to sunset, or -1.0 while the sun is down.
+static func _day_progress(minute_of_day: float, tuning: ClockTuning) -> float:
+	var m: float = fposmod(minute_of_day, 1440.0)
+	if m < tuning.sunrise_minute or m > tuning.sunset_minute:
+		return -1.0
+	return (m - tuning.sunrise_minute) / float(tuning.sunset_minute - tuning.sunrise_minute)
+
+## 0..1 progress from sunset to the next sunrise (meaningful only while the sun is down).
+static func _night_progress(minute_of_day: float, tuning: ClockTuning) -> float:
+	var night_length: float = 1440.0 - float(tuning.sunset_minute - tuning.sunrise_minute)
+	return fposmod(minute_of_day - tuning.sunset_minute, 1440.0) / night_length
 
 ## 1-based day-of-year (no leap years) for a given month/day.
 static func _day_of_year(month: int, day: int) -> int:

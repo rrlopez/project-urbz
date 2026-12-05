@@ -92,28 +92,71 @@ func test_prev_speed_clamps_at_min() -> void:
 	assert_eq(ClockMath.prev_speed(1, 1), 1)
 	assert_eq(ClockMath.prev_speed(2, 1), 1)
 
-func test_sun_angle_sunrise_is_minus_90() -> void:
-	assert_almost_eq(ClockMath.sun_angle(360, 360, 1080), -90.0, 0.01)
+func _midday() -> float:
+	return (_tuning.sunrise_minute + _tuning.sunset_minute) / 2.0
 
-func test_sun_angle_overhead_is_zero() -> void:
-	assert_almost_eq(ClockMath.sun_angle(720, 360, 1080), 0.0, 0.01)
+func _assert_color_near(actual: Color, expected: Color, msg: String = "") -> void:
+	assert_almost_eq(actual.r, expected.r, 0.002, msg)
+	assert_almost_eq(actual.g, expected.g, 0.002, msg)
+	assert_almost_eq(actual.b, expected.b, 0.002, msg)
 
-func test_sun_angle_sunset_is_90() -> void:
-	assert_almost_eq(ClockMath.sun_angle(1080, 360, 1080), 90.0, 0.01)
+func test_sun_elevation_is_zero_at_sunrise_and_sunset() -> void:
+	assert_almost_eq(ClockMath.sun_elevation(_tuning.sunrise_minute, _tuning), 0.0, 0.01)
+	assert_almost_eq(ClockMath.sun_elevation(_tuning.sunset_minute, _tuning), 0.0, 0.01)
 
-func test_sun_angle_midnight_differs_from_noon() -> void:
-	var noon: float = ClockMath.sun_angle(720, 360, 1080)
-	var midnight: float = ClockMath.sun_angle(0, 360, 1080)
-	assert_ne(noon, midnight)
+func test_sun_elevation_peaks_at_midday() -> void:
+	assert_almost_eq(ClockMath.sun_elevation(_midday(), _tuning), _tuning.sun_max_elevation_deg, 0.01)
 
-func test_sun_color_is_night_at_midnight() -> void:
-	assert_eq(ClockMath.sun_color(0, _tuning), _tuning.night_color)
+func test_sun_is_below_horizon_at_midnight() -> void:
+	assert_lt(ClockMath.sun_elevation(0, _tuning), 0.0)
 
-func test_sun_color_is_day_at_noon() -> void:
-	assert_eq(ClockMath.sun_color(720, _tuning), _tuning.day_color)
+## Regression: Step 4's pitch was 90 deg out of phase (straight down at sunrise, horizontal at
+## noon, shining up from under the ground all afternoon).
+func test_light_never_shines_upward() -> void:
+	for m in range(0, 1440, 10):
+		assert_true(ClockMath.light_rotation_degrees(m, _tuning).x <= 0.0001, "light shines upward at minute %d" % m)
 
-func test_sun_energy_is_dim_at_midnight() -> void:
-	assert_almost_eq(ClockMath.sun_energy(0, _tuning), _tuning.night_energy, 0.001)
+func test_light_is_high_at_noon_and_horizontal_at_sunrise() -> void:
+	assert_almost_eq(ClockMath.light_rotation_degrees(_midday(), _tuning).x, -_tuning.sun_max_elevation_deg, 0.01)
+	assert_almost_eq(ClockMath.light_rotation_degrees(_tuning.sunrise_minute, _tuning).x, 0.0, 0.01)
 
-func test_sun_energy_is_full_at_noon() -> void:
-	assert_almost_eq(ClockMath.sun_energy(720, _tuning), _tuning.day_energy, 0.001)
+func test_light_follows_moon_at_midnight() -> void:
+	assert_almost_eq(ClockMath.light_rotation_degrees(0, _tuning).x, -_tuning.moon_max_elevation_deg, 0.01)
+
+func test_light_yaw_sweeps_rise_to_set() -> void:
+	assert_almost_eq(ClockMath.light_rotation_degrees(_tuning.sunrise_minute, _tuning).y, _tuning.sun_yaw_rise_deg, 0.01)
+	assert_almost_eq(ClockMath.light_rotation_degrees(_tuning.sunset_minute, _tuning).y, _tuning.sun_yaw_set_deg, 0.01)
+	assert_almost_eq(ClockMath.light_rotation_degrees(_midday(), _tuning).y, (_tuning.sun_yaw_rise_deg + _tuning.sun_yaw_set_deg) / 2.0, 0.01)
+
+func test_fractional_minutes_move_the_sun_smoothly() -> void:
+	var a: float = ClockMath.sun_elevation(600.0, _tuning)
+	var b: float = ClockMath.sun_elevation(600.5, _tuning)
+	var c: float = ClockMath.sun_elevation(601.0, _tuning)
+	assert_true(a < b and b < c)
+
+func test_light_color_day_moon_and_warm() -> void:
+	_assert_color_near(ClockMath.light_color(_midday(), _tuning), _tuning.day_color)
+	assert_eq(ClockMath.light_color(0, _tuning), _tuning.night_color)
+	_assert_color_near(ClockMath.light_color(_tuning.sunrise_minute, _tuning), _tuning.dawn_dusk_color)
+
+func test_light_energy_full_at_noon_moonlit_at_midnight() -> void:
+	assert_almost_eq(ClockMath.light_energy(_midday(), _tuning), _tuning.day_energy, 0.001)
+	assert_almost_eq(ClockMath.light_energy(0, _tuning), _tuning.night_energy, 0.001)
+
+func test_light_energy_is_near_zero_at_the_sun_moon_handoff() -> void:
+	for m in [_tuning.sunrise_minute, _tuning.sunset_minute]:
+		assert_almost_eq(ClockMath.light_energy(m, _tuning), 0.0, 0.001)
+	assert_lt(ClockMath.light_energy(_tuning.sunset_minute - 1, _tuning), 0.05)
+	assert_lt(ClockMath.light_energy(_tuning.sunset_minute + 1, _tuning), 0.05)
+
+func test_sky_color_endpoints() -> void:
+	_assert_color_near(ClockMath.sky_color(_midday(), _tuning), _tuning.day_sky_color)
+	_assert_color_near(ClockMath.sky_color(0, _tuning), _tuning.night_sky_color)
+	_assert_color_near(ClockMath.sky_color(_tuning.sunrise_minute, _tuning), _tuning.dawn_dusk_sky_color)
+	_assert_color_near(ClockMath.sky_color(_tuning.sunset_minute, _tuning), _tuning.dawn_dusk_sky_color)
+
+func test_ambient_endpoints() -> void:
+	_assert_color_near(ClockMath.ambient_color(_midday(), _tuning), _tuning.day_ambient_color)
+	_assert_color_near(ClockMath.ambient_color(0, _tuning), _tuning.night_ambient_color)
+	assert_almost_eq(ClockMath.ambient_energy(_midday(), _tuning), _tuning.day_ambient_energy, 0.001)
+	assert_almost_eq(ClockMath.ambient_energy(0, _tuning), _tuning.night_ambient_energy, 0.001)

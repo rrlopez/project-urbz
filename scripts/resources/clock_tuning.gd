@@ -23,15 +23,38 @@ extends Resource
 @export var sun_overhead_minute: int = 720
 @export var sunset_minute: int = 1080
 
-## Sun color/energy transition windows (minute-of-day), night 18:30-05:30 (D6).
-@export var night_end_minute: int = 330
-@export var day_start_minute: int = 390
-@export var day_end_minute: int = 1050
-@export var night_start_minute: int = 1110
+## Sun/moon path (lighting pass follow-up, placeholders pending playtest; open-questions.md).
+## The single DirectionalLight3D is the sun by day and the moon by night.
+@export var sun_max_elevation_deg: float = 62.0
+@export var moon_max_elevation_deg: float = 50.0
+## Azimuth sweep (rotation_degrees.y) from rise to set, staged around FollowCamera's fixed
+## 45 deg yaw so the sun stays on the camera's side of the sky.
+@export var sun_yaw_rise_deg: float = -45.0
+@export var sun_yaw_set_deg: float = 105.0
+## Elevation band over which direct light fades in from the horizon (hides the sun/moon swap).
+@export var horizon_fade_deg: float = 6.0
+## Sun elevation by which sunlight has warmed from dawn_dusk to day color/energy.
+@export var golden_hour_elevation_deg: float = 25.0
+## Sun depth below the horizon at which twilight ends (sky/ambient fully night, moon fully on).
+@export var twilight_depth_deg: float = 12.0
+## Sun elevation above which sky/ambient are fully day.
+@export var day_sky_elevation_deg: float = 15.0
 
-@export var night_color: Color = Color(0.1, 0.15, 0.35)
-@export var dawn_dusk_color: Color = Color(1.0, 0.55, 0.25)
-@export var day_color: Color = Color(1.0, 1.0, 1.0)
-@export var night_energy: float = 0.15
-@export var dawn_dusk_energy: float = 0.5
+## Light color/energy: night = moonlight, dawn_dusk = sun at the horizon, day = high sun.
+@export var night_color: Color = Color(0.7, 0.78, 1.0)
+@export var dawn_dusk_color: Color = Color(1.0, 0.62, 0.35)
+@export var day_color: Color = Color(1.0, 0.97, 0.92)
+@export var night_energy: float = 0.2
+@export var dawn_dusk_energy: float = 0.75
 @export var day_energy: float = 1.0
+
+## WorldEnvironment sky/ambient keyframes, blended by sun elevation.
+@export var night_sky_color: Color = Color(0.1, 0.14, 0.28)
+@export var dawn_dusk_sky_color: Color = Color(0.96, 0.62, 0.42)
+@export var day_sky_color: Color = Color(0.5294, 0.7294, 0.8588)
+@export var night_ambient_color: Color = Color(0.45, 0.55, 0.85)
+@export var dawn_dusk_ambient_color: Color = Color(0.9, 0.68, 0.58)
+@export var day_ambient_color: Color = Color(0.75, 0.8, 0.9)
+@export var night_ambient_energy: float = 0.2
+@export var dawn_dusk_ambient_energy: float = 0.4
+@export var day_ambient_energy: float = 0.5

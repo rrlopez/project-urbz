@@ -20,6 +20,17 @@ const FACTION_COLORS: Dictionary = {
 }
 const DEFAULT_FACTION_COLOR: Color = Color(0.7255, 0.698, 0.651) # Concrete Warm Gray
 
+## Shared silhouette material (Step 21A occlusion): one ShaderMaterial resource
+## applied as material_overlay on every NpcCharacter's mesh; OcclusionManager
+## drives its per-instance tint_color/alpha via set_occlusion_silhouette.
+const SilhouetteMaterial: ShaderMaterial = preload("res://assets/materials/occlusion_silhouette.tres")
+
+## Faction -> silhouette tint (same art-bible palette as FACTION_COLORS; Step
+## 21A placeholder choice, open-questions.md q3: one flat tint per faction
+## instead of the art bible's 3-color-per-faction palettes).
+const FACTION_SILHOUETTE_TINTS: Dictionary = FACTION_COLORS
+const DEFAULT_SILHOUETTE_TINT: Color = DEFAULT_FACTION_COLOR
+
 @onready var _nav_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var _name_label: Label3D = $NameLabel3D
 @onready var _activity_label: Label3D = $ActivityLabel3D
@@ -29,11 +40,14 @@ const DEFAULT_FACTION_COLOR: Color = Color(0.7255, 0.698, 0.651) # Concrete Warm
 
 var _display_name: String = ""
 var _bark_token: int = 0
+var _faction: String = ""
 
 func _ready() -> void:
 	_activity_label.visible = false
 	_bark_label.visible = false
 	_nav_agent.velocity_computed.connect(_on_velocity_computed)
+	_mesh.material_overlay = SilhouetteMaterial
+	set_occlusion_silhouette(false)
 
 ## Sets the NPC's display name (shown on the always-visible Label3D above its head).
 func set_display_name(text: String) -> void:
@@ -53,9 +67,20 @@ func set_npc_id(id: String) -> void:
 ## Colors this NPC's capsule mesh by faction (Step 21 readability pass), so
 ## players can read factions on sight (art bible "Faction color language").
 func set_faction_color(faction: String) -> void:
+	_faction = faction
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = FACTION_COLORS.get(faction, DEFAULT_FACTION_COLOR)
 	_mesh.material_override = material
+
+## Shows/hides this NPC's occlusion silhouette (Step 21A, world_layout.md
+## 3.7): tinted by this NPC's faction color (open-questions.md q3 placeholder
+## - a single flat tint, not the art bible's 3-color-per-faction palettes),
+## fully transparent (alpha 0) when not occluded rather than detaching the
+## overlay material each frame.
+func set_occlusion_silhouette(occluded: bool) -> void:
+	var tint: Color = FACTION_SILHOUETTE_TINTS.get(_faction, DEFAULT_SILHOUETTE_TINT)
+	var alpha: float = 0.6 if occluded else 0.0
+	_mesh.set_instance_shader_parameter("tint_color", Color(tint.r, tint.g, tint.b, alpha))
 
 ## Shows an ambient bark line above the NPC's head for `seconds`, then hides it (unless
 ## a newer show_bark call has already replaced it, tracked via _bark_token).
