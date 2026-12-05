@@ -1,0 +1,10 @@
+{
+  "id": "thrifty_cook",
+  "name_key": "perk.thrifty_cook",
+  "desc_key": "perk.thrifty_cook.desc",
+  "requires": { "skill_gte": { "skill": "cooking", "value": 3 } },
+  "exclusive_with": ["inspired_cook"],
+  "effects": [
+    { "needs_decay_reduction": { "need": "gutom", "amount": 0.1 } }
+  ]
+}

@@ -37,4 +37,40 @@ static func _evaluate_assert(assertion: Dictionary, ctx: Dictionary) -> String:
 		if actual < threshold:
 			return "need_gte: %s = %.1f < %.1f" % [need_id, actual, threshold]
 		return ""
+	if assertion.has("save_field_exists"):
+		var params: Dictionary = assertion["save_field_exists"] as Dictionary
+		var path_str: String = String(params.get("path", ""))
+		var save_ctx: Dictionary = ctx.get("save", {}) as Dictionary
+		var migrated: Variant = save_ctx.get("migrated")
+		if not (migrated is Dictionary):
+			return "save_field_exists: no migrated save in ctx"
+		var value: Variant = _get_nested(migrated as Dictionary, path_str)
+		if value == null:
+			return "save_field_exists: '%s' not found in migrated save" % path_str
+		return ""
+	if assertion.has("save_field_eq"):
+		var params: Dictionary = assertion["save_field_eq"] as Dictionary
+		var path_str: String = String(params.get("path", ""))
+		var expected: Variant = params.get("value")
+		var save_ctx: Dictionary = ctx.get("save", {}) as Dictionary
+		var migrated: Variant = save_ctx.get("migrated")
+		if not (migrated is Dictionary):
+			return "save_field_eq: no migrated save in ctx"
+		var actual: Variant = _get_nested(migrated as Dictionary, path_str)
+		if actual != expected:
+			return "save_field_eq: '%s' = %s, expected %s" % [path_str, str(actual), str(expected)]
+		return ""
 	return "unknown assert: %s" % JSON.stringify(assertion)
+
+## Returns the value at a dot-separated path in a nested Dictionary, or null if missing.
+static func _get_nested(d: Dictionary, path_str: String) -> Variant:
+	var parts: PackedStringArray = path_str.split(".")
+	var current: Variant = d
+	for part in parts:
+		if not (current is Dictionary):
+			return null
+		var cd: Dictionary = current as Dictionary
+		if not cd.has(String(part)):
+			return null
+		current = cd[String(part)]
+	return current

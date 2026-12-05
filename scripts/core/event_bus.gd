@@ -165,3 +165,14 @@ signal main_menu_requested()
 
 ## Emitted by LabScenarioRunner after each scenario run; EventLog records it automatically.
 signal lab_scenario_result(scenario_id: String, passed: bool, detail: String)
+
+## Emitted by GameState.set_stat when a player stat value changes.
+signal stat_changed(stat_id: String, value: int)
+## Emitted by GameState.add_skill_xp when XP is applied to a skill.
+signal skill_xp_gained(skill_id: String, amount: float, breakdown: Dictionary)
+## Emitted by GameState.add_skill_xp when a skill levels up.
+signal skill_level_up(skill_id: String, level: int)
+## Emitted by GameState when a skill's milestone level unlocks a perk choice.
+signal perk_choice_available(skill_id: String, level: int, perk_ids: Array)
+## Emitted by GameState when Growth Points balance changes.
+signal growth_points_changed(total: int)

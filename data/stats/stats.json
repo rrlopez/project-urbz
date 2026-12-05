@@ -1,0 +1,67 @@
+{
+  "min": 1,
+  "max": 10,
+  "creation": { "baseline": 2, "trait_bonus": 2, "free_points": 4 },
+  "trait_to_stat": {
+    "masipag": "sipag",
+    "palakaibigan": "pakikisama",
+    "matalino": "talino",
+    "matapang": "tapang"
+  },
+  "stats": [
+    {
+      "id": "sipag",
+      "name_key": "stat.sipag",
+      "tooltip_key": "stat.sipag.tip",
+      "effects": [
+        { "work_performance_bonus_per_point": 2, "active": false },
+        { "energy_cost_reduction_per_point": 0.02, "active": false }
+      ]
+    },
+    {
+      "id": "diskarte",
+      "name_key": "stat.diskarte",
+      "tooltip_key": "stat.diskarte.tip",
+      "effects": [
+        { "price_discount_per_point": 0.01, "active": false },
+        { "bahala_na_luck_per_point": 0.01, "active": false }
+      ]
+    },
+    {
+      "id": "pakikisama",
+      "name_key": "stat.pakikisama",
+      "tooltip_key": "stat.pakikisama.tip",
+      "effects": [
+        { "relationship_gain_multiplier_per_point": 0.05, "active": false },
+        { "group_event_bonus_per_point": 0.03, "active": false }
+      ]
+    },
+    {
+      "id": "talino",
+      "name_key": "stat.talino",
+      "tooltip_key": "stat.talino.tip",
+      "effects": [
+        { "skill_xp_multiplier_per_point": 0.04, "active": true },
+        { "clue_detail_bonus_per_point": 1, "active": false }
+      ]
+    },
+    {
+      "id": "tapang",
+      "name_key": "stat.tapang",
+      "tooltip_key": "stat.tapang.tip",
+      "effects": [
+        { "peace_loss_reduction_per_point": 0.04, "active": false },
+        { "confrontation_bonus_per_point": 1, "active": false }
+      ]
+    },
+    {
+      "id": "tibay",
+      "name_key": "stat.tibay",
+      "tooltip_key": "stat.tibay.tip",
+      "effects": [
+        { "needs_decay_reduction_per_point": 0.02, "active": true },
+        { "illness_resistance_per_point": 0.04, "active": false }
+      ]
+    }
+  ]
+}

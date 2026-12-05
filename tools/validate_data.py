@@ -43,12 +43,14 @@ KNOWN_EFFECT_KEYS = {
     "add_debt", "set_promise", "trait_delta", "add_memory", "start_quest", "set_quest_state",
     "relationship_delta", "add_schedule_override", "set_npc_state", "move_npc_home", "spawn_npc",
     "start_rumor", "unlock_service", "play_event",
+    # Step 21a: stats/skills/perks effects now live.
+    "add_skill_xp", "add_stat", "add_growth_points", "add_perk", "add_title",
 }
 # Effect keys stubbed in EffectRunnerAutoload.STUBBED_KEYS (duplicated: this validator has no autoload access).
 STUBBED_EFFECT_KEYS = {
-    "unlock_district", "add_skill_xp", "add_stat",
-    "set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
-    "quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
+    "unlock_district", "set_skill_level",
+    "start_job", "promote_job", "quit_job", "fire_from_job",
+    "add_job_performance", "add_pesos",
 }
 # Valid `set_npc_state`/`npc_state` lifecycle states (data_templates.md section 1/2).
 NPC_STATES = {"active", "hidden", "relocated", "gone"}
@@ -1016,27 +1018,59 @@ def validate_debt_sizes(path: Path, payload: object) -> list[str]:
     return errors
 
 
+def _extract_skill_stat_ids(requires: object) -> set[str]:
+    """Recursively extracts '<kind>:<id>' strings from check/skill_gte/stat_gte
+    conditions in a requires block (Step 21a real route rule)."""
+    ids: set[str] = set()
+    if requires is None:
+        return ids
+    if isinstance(requires, list):
+        for entry in requires:
+            ids.update(_extract_skill_stat_ids(entry))
+        return ids
+    if not isinstance(requires, dict):
+        return ids
+    for key, value in requires.items():
+        if key in ("all", "any", "not"):
+            ids.update(_extract_skill_stat_ids(value))
+        elif key == "check" and isinstance(value, dict):
+            if value.get("skill"):
+                ids.add("skill:" + str(value["skill"]))
+            if value.get("stat"):
+                ids.add("stat:" + str(value["stat"]))
+        elif key in ("skill_gte", "skill_lte") and isinstance(value, dict):
+            if value.get("skill"):
+                ids.add("skill:" + str(value["skill"]))
+        elif key in ("stat_gte", "stat_lte") and isinstance(value, dict):
+            if value.get("stat"):
+                ids.add("stat:" + str(value["stat"]))
+    return ids
+
+
 def web_route_warnings(web: dict, nodes: list) -> list[str]:
     """Mirrors QuestLogic.web_route_warnings (scripts/quests/quest_logic.gd,
-    Decision 8 docs/wiki/plans/step-13.md): the equal-weight rule is
-    approximated as 2+ distinct route_type values among nodes, plus at least
-    one node with an empty/missing requires. Returns warnings, not errors."""
+    Step 21a real route rule): ≥2 routes must use distinct skill/stat ids
+    (from check/skill_gte/stat_gte in requires), plus ≥1 route with no
+    skill/stat requirement. Returns warnings, not errors."""
     warnings: list[str] = []
-    route_types: set[str] = set()
-    has_no_requirement = False
+    distinct_skill_stats: set[str] = set()
+    has_no_skill_stat_requirement = False
     for node in nodes:
-        route_type = node.get("route_type")
-        if route_type:
-            route_types.add(route_type)
         requires = node.get("requires")
-        if requires is None or (isinstance(requires, dict) and len(requires) == 0):
-            has_no_requirement = True
+        ids = _extract_skill_stat_ids(requires)
+        if not ids:
+            has_no_skill_stat_requirement = True
+        else:
+            distinct_skill_stats.update(ids)
     web_id = web.get("id")
     goal = web.get("goal")
-    if len(route_types) < 2:
-        warnings.append(f"web '{web_id}': goal '{goal}' is reachable by only {len(route_types)} distinct route_type(s), need 2+")
-    if not has_no_requirement:
-        warnings.append(f"web '{web_id}': goal '{goal}' has no route with an empty requires")
+    if len(distinct_skill_stats) < 2:
+        warnings.append(
+            f"web '{web_id}': goal '{goal}' has only {len(distinct_skill_stats)} "
+            f"distinct skill/stat route(s), need 2+"
+        )
+    if not has_no_skill_stat_requirement:
+        warnings.append(f"web '{web_id}': goal '{goal}' has no route with no skill/stat requirement")
     return warnings
 
 
@@ -1591,10 +1625,10 @@ def load_npc_schedule_override_ids() -> dict[str, set[str]]:
     return overrides_by_npc
 
 
-LAB_SETUP_VERBS = {"set_need"}
-LAB_ACTION_VERBS = {"jump_hours"}
-LAB_ASSERT_VERBS = {"need_lte", "need_gte"}
-LAB_KNOWN_SYSTEMS = {"needs", "economy", "jobs", "relationships", "build_mode", "activities"}
+LAB_SETUP_VERBS = {"set_need", "load_fixture"}
+LAB_ACTION_VERBS = {"jump_hours", "migrate"}
+LAB_ASSERT_VERBS = {"need_lte", "need_gte", "save_field_exists", "save_field_eq"}
+LAB_KNOWN_SYSTEMS = {"needs", "economy", "jobs", "relationships", "build_mode", "activities", "save"}
 
 
 def validate_lab_scenarios(path: Path, payload: object, text_keys: set[str]) -> list[str]:

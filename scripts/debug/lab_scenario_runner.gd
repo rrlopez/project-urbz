@@ -8,6 +8,8 @@ const _LogicClass = preload("res://scripts/debug/lab_scenario_logic.gd")
 
 ## Systems whose `requires_system` key is not yet implemented — reported as SKIP.
 const UNIMPLEMENTED_SYSTEMS: Array = ["economy", "jobs", "relationships", "build_mode", "activities"]
+## save_field_exists/save_field_eq context key for the migration scenario.
+var _save_ctx: Dictionary = {}
 
 ## Loads all scenarios from DataRegistry and runs them in order.
 func run_all(lab: Node) -> void:
@@ -32,8 +34,9 @@ func _run_one(scenario: Dictionary, lab: Node) -> void:
 	var detail: String = "OK" if passed else ", ".join(PackedStringArray(failures))
 	_emit_and_log(scenario_id, passed, detail, lab, false)
 
-## Applies setup[] steps: only `set_need` is supported at this time.
+## Applies setup[] steps: `set_need` and `load_fixture` are supported.
 func _apply_setup(steps: Array) -> void:
+	_save_ctx = {}
 	var needs: Node = get_node("/root/Needs")
 	for step_variant in steps:
 		var step: Dictionary = step_variant as Dictionary
@@ -42,14 +45,25 @@ func _apply_setup(steps: Array) -> void:
 			var need_id: String = String(params.get("need", ""))
 			var value: float = float(params.get("value", 0.0))
 			needs.set_values({need_id: value})
+		elif step.has("load_fixture"):
+			var fixture_path: String = String(step["load_fixture"])
+			if FileAccess.file_exists(fixture_path):
+				var text: String = FileAccess.get_file_as_string(fixture_path)
+				var parsed: Variant = JSON.parse_string(text)
+				if parsed is Dictionary:
+					_save_ctx["fixture"] = parsed as Dictionary
 
-## Applies actions[] steps: only `jump_hours` is supported at this time.
+## Applies actions[] steps: `jump_hours` and `migrate` are supported.
 func _apply_actions(actions: Array) -> void:
 	var clock: Node = get_node("/root/GameClock")
 	for action_variant in actions:
 		var action: Dictionary = action_variant as Dictionary
 		if action.has("jump_hours"):
 			clock.jump_hours(int(action["jump_hours"]))
+		elif action.has("migrate"):
+			var fixture: Variant = _save_ctx.get("fixture")
+			if fixture is Dictionary:
+				_save_ctx["migrated"] = SaveLogic.migrate(fixture as Dictionary)
 
 ## Builds the ctx snapshot from live autoloads for assertion evaluation.
 func _build_ctx() -> Dictionary:
@@ -57,7 +71,7 @@ func _build_ctx() -> Dictionary:
 	var needs_snapshot: Dictionary = {}
 	for need_id in needs.need_ids():
 		needs_snapshot[String(need_id)] = needs.get_value(String(need_id))
-	return {"needs": needs_snapshot}
+	return {"needs": needs_snapshot, "save": _save_ctx}
 
 func _emit_and_log(scenario_id: String, passed: bool, detail: String, lab: Node, skip: bool) -> void:
 	var label: String

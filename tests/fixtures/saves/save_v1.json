@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "clock": {
+    "day": 1,
+    "time": "06:00",
+    "season": "dry",
+    "day_type": "weekday",
+    "total_minutes": 360,
+    "forced_day_type": ""
+  },
+  "player": {
+    "needs": {
+      "gutom": 100,
+      "pagod": 100,
+      "libangan": 100,
+      "sosyal": 100,
+      "pera": 100,
+      "ligtas": 100
+    },
+    "inventory": {},
+    "trust": 0,
+    "influence": 0,
+    "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "factions": {
+    "residents": 0,
+    "machine": 0,
+    "business": 0,
+    "media": 0,
+    "civil_society": 0
+  },
+  "city": {
+    "housing_security": 50,
+    "flood_readiness": 30,
+    "corruption_level": 70,
+    "community_cohesion": 50,
+    "economic_health": 45,
+    "information_climate": 40
+  },
+  "flags": [],
+  "quests": {},
+  "quest_progress": {},
+  "npcs": {},
+  "npc_extra": {},
+  "spawned_npcs": [],
+  "kuwaderno": {
+    "debts": [],
+    "promises": [],
+    "collected_clues": [],
+    "pinned_connections": [],
+    "next_debt_number": 1
+  },
+  "timers": [],
+  "rumors": [],
+  "rng": {
+    "seed": 1,
+    "roll_counter": 0
+  },
+  "unlocked_services": [],
+  "events_fired": [],
+  "side_quest_ripples_fired": {},
+  "world_rules_fired": {},
+  "life_events_fired": {},
+  "vacancy_days": {},
+  "filled_vacancies": {},
+  "tutorial": {
+    "completed_steps": []
+  }
+}

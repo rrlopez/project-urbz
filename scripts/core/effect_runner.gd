@@ -6,10 +6,12 @@ extends Node
 ## instead of erroring, so content can reference them before the system exists.
 
 ## Effect keys from sections 2/18.4 with no backing system yet; stubbed, never error.
+## Jobs (start_job/promote_job/quit_job/fire_from_job/add_job_performance/add_pesos)
+## remain stubbed until Step 24.
 const STUBBED_KEYS: PackedStringArray = [
-	"unlock_district", "add_skill_xp", "add_stat",
-	"set_skill_level", "add_growth_points", "add_perk", "start_job", "promote_job",
-	"quit_job", "fire_from_job", "add_job_performance", "add_title", "add_pesos",
+	"unlock_district", "set_skill_level",
+	"start_job", "promote_job", "quit_job", "fire_from_job",
+	"add_job_performance", "add_pesos",
 ]
 
 ## Runs every effect in effects, in order.
@@ -66,6 +68,16 @@ func run_one(effect: Dictionary) -> void:
 			get_node("/root/GameState").unlock_service(String(payload))
 		"play_event":
 			get_node("/root/EventBus").play_event_requested.emit(String(payload))
+		"add_skill_xp":
+			_apply_add_skill_xp(payload as Dictionary)
+		"add_stat":
+			_apply_add_stat(payload as Dictionary)
+		"add_growth_points":
+			_apply_add_growth_points(int(payload))
+		"add_perk":
+			_apply_add_perk(String(payload))
+		"add_title":
+			_apply_add_title(String(payload))
 		_:
 			if STUBBED_KEYS.has(key):
 				_stub(key, payload)
@@ -153,6 +165,33 @@ func _apply_move_npc_home(payload: Dictionary) -> void:
 func _apply_give_item(payload: Dictionary) -> void:
 	var state: Node = get_node("/root/GameState")
 	state.add_item(String(payload.get("id", "")), int(payload.get("qty", 0)))
+
+## `add_skill_xp`: {"skill": id, "amount": n} grants base XP to a skill.
+func _apply_add_skill_xp(payload: Dictionary) -> void:
+	get_node("/root/GameState").add_skill_xp(
+		String(payload.get("skill", "")), float(payload.get("amount", 0.0))
+	)
+
+## `add_stat`: {"stat": id, "amount": n} raises/lowers a stat by n, clamped.
+func _apply_add_stat(payload: Dictionary) -> void:
+	var state: Node = get_node("/root/GameState")
+	var stat_id: String = String(payload.get("stat", ""))
+	var amount: int = int(payload.get("amount", 0))
+	state.set_stat(stat_id, state.get_stat(stat_id) + amount)
+
+## `add_growth_points`: int n adds n Growth Points to GameState.
+func _apply_add_growth_points(n: int) -> void:
+	var state: Node = get_node("/root/GameState")
+	state.growth_points += n
+	get_node("/root/EventBus").growth_points_changed.emit(state.growth_points)
+
+## `add_perk`: perk_id string — delegates to GameState.add_perk.
+func _apply_add_perk(perk_id: String) -> void:
+	get_node("/root/GameState").add_perk(perk_id)
+
+## `add_title`: title_id string — delegates to GameState.add_title.
+func _apply_add_title(title_id: String) -> void:
+	get_node("/root/GameState").add_title(title_id)
 
 ## Prints a placeholder for a not-yet-built effect and notifies EventBus; never errors.
 func _stub(key: String, payload: Variant) -> void:

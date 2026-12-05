@@ -125,7 +125,8 @@ func test_array_condition_requires_all() -> void:
 	assert_false(_evaluator.evaluate([{"flag": "a"}, {"trust_gte": 6}]))
 
 func test_stub_key_returns_false() -> void:
-	assert_false(_evaluator.evaluate({"stat_gte": {"stat": "tapang", "gte": 1}}))
+	# job_performance_gte is still a stub — it should return false without crashing.
+	assert_false(_evaluator.evaluate({"job_performance_gte": 5}))
 
 func test_npc_state_defaults_to_starting_state_active() -> void:
 	assert_true(_evaluator.evaluate({"npc_state": {"npc": "kapitan_gar", "is": "active"}}))

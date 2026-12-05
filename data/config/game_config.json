@@ -1,0 +1,5 @@
+{
+  "id": "game_config",
+  "default_starting_trait": "masipag",
+  "new_game_growth_points": 4
+}

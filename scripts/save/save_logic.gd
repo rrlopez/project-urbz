@@ -8,12 +8,45 @@ extends RefCounted
 ## Current save shape version. Bump this and add a migration step whenever
 ## the shape changes (data_templates.md section 15: "Always include a
 ## `version` and write migration code when the schema changes").
-const CURRENT_VERSION: int = 1
+const CURRENT_VERSION: int = 2
 
-## Migration steps keyed by the version they migrate FROM (e.g. 1 -> the step
-## that turns a v1 save into a v2 one). Empty for now: version 1 is the first
-## save shape ever written, so there is nothing to migrate yet.
-const _MIGRATIONS: Dictionary = {}
+## Returns the migration Callable for the given from_version, or an invalid
+## Callable if none exists. Keeps _MIGRATIONS logic without a const Dict of Callables.
+static func _get_migration(from_version: int) -> Callable:
+	match from_version:
+		1:
+			return _migrate_v1_to_v2
+	return Callable()
+
+## v1 -> v2: adds player.stats (all 6 at baseline 2), skills, perks, titles,
+## growth_points (4 for migrated saves), check_log, claimed_gp_milestones,
+## daily_action_counters, mentor_unlocked.
+static func _migrate_v1_to_v2(data: Dictionary) -> Dictionary:
+	var result: Dictionary = data.duplicate(true)
+	var player: Dictionary = (result.get("player", {}) as Dictionary).duplicate(true)
+	if not player.has("stats"):
+		player["stats"] = {
+			"sipag": 2, "diskarte": 2, "pakikisama": 2,
+			"talino": 2, "tapang": 2, "tibay": 2
+		}
+	if not player.has("skills"):
+		player["skills"] = {}
+	if not player.has("perks"):
+		player["perks"] = []
+	if not player.has("titles"):
+		player["titles"] = []
+	if not player.has("growth_points"):
+		player["growth_points"] = 4
+	if not player.has("check_log"):
+		player["check_log"] = []
+	if not player.has("claimed_gp_milestones"):
+		player["claimed_gp_milestones"] = {}
+	if not player.has("daily_action_counters"):
+		player["daily_action_counters"] = {}
+	if not player.has("mentor_unlocked"):
+		player["mentor_unlocked"] = {}
+	result["player"] = player
+	return result
 
 ## Returns slot's save file path under user:// (SaveManager.AUTOSAVE_SLOT is a
 ## dedicated slot index, separate from the 3 manual slots, so it never
@@ -44,7 +77,7 @@ static func migrate(data: Dictionary) -> Dictionary:
 		push_warning("[SaveLogic] migrate: save version %d is newer than supported %d" % [version, CURRENT_VERSION])
 		return {}
 	while version < CURRENT_VERSION:
-		var step: Callable = _MIGRATIONS.get(version, Callable())
+		var step: Callable = _get_migration(version)
 		if not step.is_valid():
 			break
 		result = step.call(result)

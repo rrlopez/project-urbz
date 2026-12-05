@@ -22,6 +22,19 @@
       "setup": [{ "set_need": { "need": "hunger", "value": 50 } }],
       "actions": [],
       "asserts": [{ "need_lte": { "need": "hunger", "value": 10 } }]
+    },
+    {
+      "id": "save_v1_to_v2_migration",
+      "name_key": "lab.scn.save_v1_to_v2_migration",
+      "requires_system": "save",
+      "setup": [{ "load_fixture": "res://tests/fixtures/saves/save_v1.json" }],
+      "actions": [{ "migrate": true }],
+      "asserts": [
+        { "save_field_exists": { "path": "player.stats", "version": 2 } },
+        { "save_field_exists": { "path": "player.skills", "version": 2 } },
+        { "save_field_exists": { "path": "player.perks", "version": 2 } },
+        { "save_field_eq": { "path": "player.growth_points", "value": 4 } }
+      ]
     }
   ]
 }

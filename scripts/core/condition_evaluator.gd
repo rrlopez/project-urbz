@@ -8,9 +8,9 @@ extends Node
 ## stubbed: they push_warning and return false rather than crash.
 
 ## Condition keys with no backing system yet; always false, with a warning.
+## job/job_performance_gte remain stubbed until Step 24 (jobs).
 const STUBBED_KEYS: PackedStringArray = [
-	"stat_gte", "stat_lte", "skill_gte", "skill_lte", "has_perk",
-	"job", "job_performance_gte", "has_title",
+	"job", "job_performance_gte",
 ]
 
 ## Evaluates any condition shape (null/Dictionary/Array) and returns whether it passes.
@@ -87,6 +87,18 @@ func _evaluate_key(key: String, value: Variant) -> bool:
 			return _evaluate_season(String(value))
 		"chance":
 			return get_node("/root/GameState").next_roll() < float(value)
+		"stat_gte":
+			return _evaluate_stat_threshold(value as Dictionary, true)
+		"stat_lte":
+			return _evaluate_stat_threshold(value as Dictionary, false)
+		"skill_gte":
+			return _evaluate_skill_threshold(value as Dictionary, true)
+		"skill_lte":
+			return _evaluate_skill_threshold(value as Dictionary, false)
+		"has_perk":
+			return (get_node("/root/GameState").perks as Array).has(String(value))
+		"has_title":
+			return (get_node("/root/GameState").titles as Array).has(String(value))
 		"check":
 			return _evaluate_check_key(value as Dictionary)
 		_:
@@ -192,11 +204,21 @@ func _evaluate_season(value: String) -> bool:
 	var season_key: String = ClockMath.season(date.month, date.day)
 	return season_key.trim_prefix("season.") == value
 
-## `check`: runs the soft seeded check and returns whether it succeeded.
+## `check`: runs the soft seeded check using real stat/skill values and returns success.
 func _evaluate_check_key(check: Dictionary) -> bool:
 	var stat_val: int = _get_stat_value(String(check.get("stat", "")))
 	var skill_level: int = _get_skill_level(String(check.get("skill", "")))
-	return run_check(check, stat_val, skill_level)
+	var success: bool = run_check(check, stat_val, skill_level)
+	# Log the result.
+	var check_id: String = String(check.get("id", ""))
+	if not check_id.is_empty():
+		var day: int = get_node("/root/GameClock").get_day_index()
+		var log_entry: Dictionary = {
+			"id": check_id, "day": day,
+			"result": "success" if success else "fail_forward"
+		}
+		get_node("/root/GameState").check_log.append(log_entry)
+	return success
 
 ## Runs a soft seeded check (data templates 18.5): computes score/chance, rolls via
 ## GameState.next_roll(), runs the success or fail_forward effects, and returns success.
@@ -221,10 +243,26 @@ func run_check(check: Dictionary, stat_val: int, skill_level: int) -> bool:
 		effect_runner.run(check.get("fail_forward", []))
 	return success
 
-## Stub getter for a stat's current value; returns 0 until the stats system exists.
-func _get_stat_value(_stat_id: String) -> int:
-	return 0
+## `stat_gte`/`stat_lte`: value is {"stat": id, "value": n}.
+func _evaluate_stat_threshold(value: Dictionary, is_gte: bool) -> bool:
+	var stat_id: String = String(value.get("stat", ""))
+	var threshold: int = int(value.get("value", 0))
+	var current: int = get_node("/root/GameState").get_stat(stat_id)
+	return current >= threshold if is_gte else current <= threshold
 
-## Stub getter for a skill's current level; returns 0 until the skills system exists.
-func _get_skill_level(_skill_id: String) -> int:
-	return 0
+## `skill_gte`/`skill_lte`: value is {"skill": id, "value": n}.
+func _evaluate_skill_threshold(value: Dictionary, is_gte: bool) -> bool:
+	var skill_id: String = String(value.get("skill", ""))
+	var threshold: int = int(value.get("value", 0))
+	var skills: Dictionary = get_node("/root/GameState").skills
+	var current: int = int((skills.get(skill_id, {"level": 0}) as Dictionary).get("level", 0))
+	return current >= threshold if is_gte else current <= threshold
+
+## Returns the player's current value for stat_id from GameState.
+func _get_stat_value(stat_id: String) -> int:
+	return get_node("/root/GameState").get_stat(stat_id)
+
+## Returns the player's current level for skill_id from GameState.
+func _get_skill_level(skill_id: String) -> int:
+	var skills: Dictionary = get_node("/root/GameState").skills
+	return int((skills.get(skill_id, {"level": 0}) as Dictionary).get("level", 0))

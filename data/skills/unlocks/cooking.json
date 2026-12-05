@@ -1,0 +1,8 @@
+{
+  "skill": "cooking",
+  "unlocks": [
+    { "level": 3, "perk_choice": ["thrifty_cook", "inspired_cook"] },
+    { "level": 6, "grant": [ { "add_trust": 1 } ] },
+    { "level": 9, "grant": [ { "add_trust": 1 } ] }
+  ]
+}

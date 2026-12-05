@@ -66,27 +66,66 @@ static func next_state(current: String, trigger: String) -> String:
 static func timer_expired(timer: Dictionary, start_day: int, today: int) -> bool:
 	return today - start_day >= int(timer.get("days", 0))
 
-## Checks a web (data_templates.md section 5) against its nodes' route_types/
-## requires (Decision 8, docs/wiki/plans/step-13.md): the equal-weight rule is
-## approximated as 2+ distinct route_type values among `nodes`, plus at least
-## one node with an empty (or missing) requires. Returns plain-text warnings
-## (not errors — callers decide whether to fail a build on them).
+## Checks a web (data_templates.md section 5) against its nodes' requires/check
+## conditions (Step 21a: real route rule). For each goal the web represents:
+## ≥2 routes must use *distinct* skill or stat ids (from check/skill_gte/stat_gte
+## in `requires`), and ≥1 route must have no skill/stat requirement (the
+## free/relationship route). Returns plain-text warnings; callers decide severity.
 static func web_route_warnings(web: Dictionary, nodes: Array) -> PackedStringArray:
 	var warnings: PackedStringArray = PackedStringArray()
-	var route_types: Dictionary = {}
-	var has_no_requirement: bool = false
+	var distinct_skill_stats: Dictionary = {}
+	var has_no_skill_stat_requirement: bool = false
 	for node_variant in nodes:
 		var node: Dictionary = node_variant
-		var route_type: String = String(node.get("route_type", ""))
-		if not route_type.is_empty():
-			route_types[route_type] = true
 		var requires: Variant = node.get("requires")
-		if requires == null or (requires is Dictionary and (requires as Dictionary).is_empty()):
-			has_no_requirement = true
+		var ids: PackedStringArray = _extract_skill_stat_ids(requires)
+		if ids.is_empty():
+			has_no_skill_stat_requirement = true
+		else:
+			for id_variant in ids:
+				distinct_skill_stats[String(id_variant)] = true
 	var web_id: String = String(web.get("id", ""))
 	var goal: String = String(web.get("goal", ""))
-	if route_types.size() < 2:
-		warnings.append("web '%s': goal '%s' is reachable by only %d distinct route_type(s), need 2+" % [web_id, goal, route_types.size()])
-	if not has_no_requirement:
-		warnings.append("web '%s': goal '%s' has no route with an empty requires" % [web_id, goal])
+	if distinct_skill_stats.size() < 2:
+		warnings.append("web '%s': goal '%s' has only %d distinct skill/stat route(s), need 2+" % [web_id, goal, distinct_skill_stats.size()])
+	if not has_no_skill_stat_requirement:
+		warnings.append("web '%s': goal '%s' has no route with no skill/stat requirement" % [web_id, goal])
 	return warnings
+
+## Recursively extracts skill/stat ids from check/skill_gte/stat_gte conditions
+## in a requires block. Returns a PackedStringArray of "<kind>:<id>" strings.
+static func _extract_skill_stat_ids(requires: Variant) -> PackedStringArray:
+	var ids: PackedStringArray = PackedStringArray()
+	if requires == null:
+		return ids
+	if requires is Array:
+		for entry_variant in (requires as Array):
+			ids.append_array(_extract_skill_stat_ids(entry_variant))
+		return ids
+	if not (requires is Dictionary):
+		return ids
+	var d: Dictionary = requires as Dictionary
+	for key_variant in d.keys():
+		var key: String = String(key_variant)
+		match key:
+			"all", "any", "not":
+				ids.append_array(_extract_skill_stat_ids(d[key]))
+			"check":
+				var check: Dictionary = d[key] as Dictionary
+				var skill_id: String = String(check.get("skill", ""))
+				var stat_id: String = String(check.get("stat", ""))
+				if not skill_id.is_empty():
+					ids.append("skill:" + skill_id)
+				if not stat_id.is_empty():
+					ids.append("stat:" + stat_id)
+			"skill_gte", "skill_lte":
+				var inner: Dictionary = d[key] as Dictionary
+				var skill_id: String = String(inner.get("skill", ""))
+				if not skill_id.is_empty():
+					ids.append("skill:" + skill_id)
+			"stat_gte", "stat_lte":
+				var inner: Dictionary = d[key] as Dictionary
+				var stat_id: String = String(inner.get("stat", ""))
+				if not stat_id.is_empty():
+					ids.append("stat:" + stat_id)
+	return ids

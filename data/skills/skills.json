@@ -1,0 +1,33 @@
+{
+  "levels": { "min": 0, "max": 10 },
+  "tiers": [
+    { "id": "novice", "from": 0, "to": 2 },
+    { "id": "apprentice", "from": 3, "to": 4 },
+    { "id": "skilled", "from": 5, "to": 6 },
+    { "id": "expert", "from": 7, "to": 8 },
+    { "id": "master", "from": 9, "to": 10 }
+  ],
+  "xp_to_next_level": [30, 60, 100, 150, 220, 300, 400, 520, 660, 820],
+  "mentor_required_above_level": 6,
+  "diminishing_returns": { "full_value_actions_per_day": 3, "reduced_multiplier": 0.25 },
+  "rust": { "enabled": false, "after_days_unused": 60, "xp_loss_per_week": 10 },
+  "skills": [
+    { "id": "cooking", "group": "daily_life", "name_key": "skill.cooking", "linked_stat": "sipag" },
+    { "id": "repairs", "group": "daily_life", "name_key": "skill.repairs", "linked_stat": "diskarte" },
+    { "id": "haggling", "group": "daily_life", "name_key": "skill.haggling", "linked_stat": "diskarte" },
+    { "id": "driving", "group": "daily_life", "name_key": "skill.driving", "linked_stat": "tibay" },
+    { "id": "persuasion", "group": "social", "name_key": "skill.persuasion", "linked_stat": "pakikisama" },
+    { "id": "performance", "group": "social", "name_key": "skill.performance", "linked_stat": "pakikisama" },
+    { "id": "organizing", "group": "social", "name_key": "skill.organizing", "linked_stat": "pakikisama" },
+    { "id": "tsismis", "group": "social", "name_key": "skill.tsismis", "linked_stat": "pakikisama" },
+    { "id": "customer_service", "group": "work", "name_key": "skill.customer_service", "linked_stat": "pakikisama" },
+    { "id": "bookkeeping", "group": "work", "name_key": "skill.bookkeeping", "linked_stat": "talino" },
+    { "id": "tech", "group": "work", "name_key": "skill.tech", "linked_stat": "talino" },
+    { "id": "fishing", "group": "work", "name_key": "skill.fishing", "linked_stat": "tibay" },
+    { "id": "first_aid", "group": "work", "name_key": "skill.first_aid", "linked_stat": "talino" },
+    { "id": "investigation", "group": "civic", "name_key": "skill.investigation", "linked_stat": "talino" },
+    { "id": "bureaucracy", "group": "civic", "name_key": "skill.bureaucracy", "linked_stat": "diskarte" },
+    { "id": "media", "group": "civic", "name_key": "skill.media", "linked_stat": "talino" },
+    { "id": "disaster_prep", "group": "civic", "name_key": "skill.disaster_prep", "linked_stat": "tibay" }
+  ]
+}

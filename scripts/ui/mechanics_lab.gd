@@ -26,6 +26,7 @@ func _setup_tab_titles() -> void:
 		ObjectLoader.get_text("lab.tab.activities"),
 		ObjectLoader.get_text("lab.tab.needs_clock"),
 		ObjectLoader.get_text("lab.tab.save"),
+		ObjectLoader.get_text("lab.tab.stats_skills"),
 	]
 	for i in range(min(titles.size(), _tab_container.get_tab_count())):
 		_tab_container.set_tab_title(i, titles[i])

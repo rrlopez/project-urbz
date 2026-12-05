@@ -1,0 +1,10 @@
+{
+  "id": "inspired_cook",
+  "name_key": "perk.inspired_cook",
+  "desc_key": "perk.inspired_cook.desc",
+  "requires": { "skill_gte": { "skill": "cooking", "value": 3 } },
+  "exclusive_with": ["thrifty_cook"],
+  "effects": [
+    { "modifier": { "target": "cooked_meal_relationship_bonus", "add": 1 } }
+  ]
+}

@@ -69,31 +69,31 @@ func test_timer_expired_day_n_minus_1_vs_day_n() -> void:
 	assert_false(QuestLogic.timer_expired(timer, 5, 6))
 	assert_true(QuestLogic.timer_expired(timer, 5, 7))
 
-func test_web_route_warnings_passes_with_three_distinct_routes_and_one_no_requirement() -> void:
+func test_web_route_warnings_passes_with_two_distinct_skill_stat_routes_and_one_no_requirement() -> void:
 	var web: Dictionary = {"id": "w", "goal": "g"}
 	var nodes: Array = [
-		{"route_type": "shortcut", "requires": {"flag": "x"}},
-		{"route_type": "longcut", "requires": {}},
-		{"route_type": "sidedoor", "requires": {"flag": "y"}},
+		{"requires": {"skill_gte": {"skill": "cooking", "value": 2}}},
+		{"requires": {}},
+		{"requires": {"stat_gte": {"stat": "sipag", "value": 3}}},
 	]
 	assert_eq(QuestLogic.web_route_warnings(web, nodes).size(), 0)
 
-func test_web_route_warnings_flags_single_route_type() -> void:
+func test_web_route_warnings_flags_fewer_than_two_distinct_skill_stat_routes() -> void:
 	var web: Dictionary = {"id": "w", "goal": "g"}
 	var nodes: Array = [
-		{"route_type": "shortcut", "requires": {}},
-		{"route_type": "shortcut", "requires": {"flag": "x"}},
+		{"requires": {"skill_gte": {"skill": "cooking", "value": 2}}},
+		{"requires": {}},
 	]
 	var warnings: PackedStringArray = QuestLogic.web_route_warnings(web, nodes)
 	assert_eq(warnings.size(), 1)
-	assert_true(warnings[0].find("route_type") >= 0)
+	assert_true(warnings[0].find("skill/stat") >= 0)
 
 func test_web_route_warnings_flags_missing_no_requirement_route() -> void:
 	var web: Dictionary = {"id": "w", "goal": "g"}
 	var nodes: Array = [
-		{"route_type": "shortcut", "requires": {"flag": "x"}},
-		{"route_type": "longcut", "requires": {"flag": "y"}},
+		{"requires": {"skill_gte": {"skill": "cooking", "value": 2}}},
+		{"requires": {"stat_gte": {"stat": "sipag", "value": 3}}},
 	]
 	var warnings: PackedStringArray = QuestLogic.web_route_warnings(web, nodes)
 	assert_eq(warnings.size(), 1)
-	assert_true(warnings[0].find("empty requires") >= 0)
+	assert_true(warnings[0].find("no skill/stat") >= 0)

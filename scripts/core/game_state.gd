@@ -122,15 +122,36 @@ var completed_tutorial_steps: Array[String] = []
 ## `await` after the scene change).
 var is_new_game: bool = false
 
+## Player stat id -> int value (1–10). Six stats: sipag/diskarte/pakikisama/
+## talino/tapang/tibay (data_templates.md section 18.1).
+var stats: Dictionary = {}
+## Unspent Growth Points (data_templates.md section 18.1).
+var growth_points: int = 0
+## Skill id -> {level: int, xp: float} (data_templates.md section 18.2).
+var skills: Dictionary = {}
+## Owned perk ids (data_templates.md section 18.3).
+var perks: Array[String] = []
+## Earned title ids (data_templates.md section 18.8).
+var titles: Array[String] = []
+## Log of past checks: Array of {id, day, result} (data_templates.md section 18.9).
+var check_log: Array = []
+## skill_id -> Array[int] of GP milestone levels already claimed (3/6/9).
+var claimed_gp_milestones: Dictionary = {}
+## skill_id -> int count of times that skill was used today (diminishing returns).
+var daily_action_counters: Dictionary = {}
+## skill_id -> bool: true when the level 6 mentor cap is lifted for that skill.
+var mentor_unlocked: Dictionary = {}
+
 ## Autoload lifecycle: connects memory decay to EventBus.day_changed (daily,
 ## at decay_per_week/7, per docs/wiki/open-questions.md).
 func _ready() -> void:
 	seed_city_from_data()
 	get_node("/root/EventBus").day_changed.connect(_on_day_changed)
 
-## Applies one day of memory decay (data/rules/memory.json rates).
+## Applies one day of memory decay and resets daily skill action counters.
 func _on_day_changed(_day_index: int) -> void:
 	decay_memories(1)
+	daily_action_counters = {}
 
 ## Sets flag_id to value (true by default) and emits EventBus.flag_set.
 func set_flag(flag_id: String, value: bool = true) -> void:
@@ -521,6 +542,26 @@ func next_roll() -> float:
 func get_next_debt_number() -> int:
 	return _next_debt_number
 
+## Returns a deep copy of the skills Dictionary with int/float casts preserved.
+func _duplicate_skills() -> Dictionary:
+	var result: Dictionary = {}
+	for skill_id_variant in skills.keys():
+		var skill_id: String = String(skill_id_variant)
+		var entry: Dictionary = skills[skill_id]
+		result[skill_id] = {"level": int(entry.get("level", 0)), "xp": float(entry.get("xp", 0.0))}
+	return result
+
+## Returns a deep copy of claimed_gp_milestones with int Array elements.
+func _duplicate_claimed_milestones() -> Dictionary:
+	var result: Dictionary = {}
+	for skill_id_variant in claimed_gp_milestones.keys():
+		var skill_id: String = String(skill_id_variant)
+		var levels: Array = []
+		for level_variant in (claimed_gp_milestones[skill_id] as Array):
+			levels.append(int(level_variant))
+		result[skill_id] = levels
+	return result
+
 ## Returns this autoload's full contribution to the section 15 save shape
 ## (data_templates.md section 15, plus the extra bookkeeping keys agreed for
 ## Step 19: `rng`, `unlocked_services`, `events_fired`, `quest_progress`,
@@ -569,7 +610,18 @@ func to_save() -> Dictionary:
 		if bool(flags[flag_id]):
 			flags_array.append(String(flag_id))
 	return {
-		"player": {"trust": trust, "influence": influence, "inventory": inventory.duplicate(true)},
+		"player": {
+			"trust": trust, "influence": influence, "inventory": inventory.duplicate(true),
+			"stats": stats.duplicate(true),
+			"growth_points": growth_points,
+			"skills": _duplicate_skills(),
+			"perks": perks.duplicate(),
+			"titles": titles.duplicate(),
+			"check_log": check_log.duplicate(true),
+			"claimed_gp_milestones": _duplicate_claimed_milestones(),
+			"daily_action_counters": daily_action_counters.duplicate(true),
+			"mentor_unlocked": mentor_unlocked.duplicate(true),
+		},
 		"factions": factions.duplicate(true),
 		"city": city.duplicate(true),
 		"flags": flags_array,
@@ -611,6 +663,21 @@ func from_save(d: Dictionary) -> void:
 	trust = int(player.get("trust", 0))
 	influence = int(player.get("influence", 0))
 	inventory = _int_dict(player.get("inventory", {}))
+	stats = _int_dict(player.get("stats", {}))
+	growth_points = int(player.get("growth_points", 0))
+	skills = _cast_skills(player.get("skills", {}))
+	perks = []
+	for perk_id_variant in (player.get("perks", []) as Array):
+		perks.append(String(perk_id_variant))
+	titles = []
+	for title_id_variant in (player.get("titles", []) as Array):
+		titles.append(String(title_id_variant))
+	check_log = (player.get("check_log", []) as Array).duplicate(true)
+	claimed_gp_milestones = _cast_claimed_milestones(player.get("claimed_gp_milestones", {}))
+	daily_action_counters = _int_dict(player.get("daily_action_counters", {}))
+	mentor_unlocked = {}
+	for skill_id_variant in (player.get("mentor_unlocked", {}) as Dictionary).keys():
+		mentor_unlocked[String(skill_id_variant)] = bool(player["mentor_unlocked"][skill_id_variant])
 	factions = _int_dict(d.get("factions", {}))
 	city = _float_dict(d.get("city", {}))
 	flags = {}
@@ -754,6 +821,28 @@ func _cast_quest_progress(d: Dictionary) -> Dictionary:
 		result[String(key_variant)] = entry
 	return result
 
+## Casts a saved skills Dictionary ({id: {level, xp}}) back to typed values.
+func _cast_skills(d: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for skill_id_variant in d.keys():
+		var skill_id: String = String(skill_id_variant)
+		var entry: Dictionary = (d[skill_id_variant] as Dictionary).duplicate(true)
+		entry["level"] = int(entry.get("level", 0))
+		entry["xp"] = float(entry.get("xp", 0.0))
+		result[skill_id] = entry
+	return result
+
+## Casts a saved claimed_gp_milestones Dictionary's Array[int] values.
+func _cast_claimed_milestones(d: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for skill_id_variant in d.keys():
+		var skill_id: String = String(skill_id_variant)
+		var levels: Array = []
+		for level_variant in (d[skill_id_variant] as Array):
+			levels.append(int(level_variant))
+		result[skill_id] = levels
+	return result
+
 ## Casts a saved side_quest_ripples_fired Dictionary's Array[int] values back
 ## from Array[float] (JSON round-trip helper).
 func _cast_ripples_fired(d: Dictionary) -> Dictionary:
@@ -764,6 +853,120 @@ func _cast_ripples_fired(d: Dictionary) -> Dictionary:
 			ints.append(int(n_variant))
 		result[String(key_variant)] = ints
 	return result
+
+## Returns the current value of stat_id, or 0 if not yet set.
+## (Baseline 2 is applied during character creation via StatMath.apply_creation.)
+func get_stat(stat_id: String) -> int:
+	return int(stats.get(stat_id, 0))
+
+## Sets stat_id to v, clamped to 1–10, and emits EventBus.stat_changed.
+func set_stat(stat_id: String, v: int) -> void:
+	stats[stat_id] = clampi(v, 1, 10)
+	get_node("/root/EventBus").stat_changed.emit(stat_id, stats[stat_id])
+
+## Grants base_xp of skill_id, applying the XP formula (linked stat, Talino
+## bonus, diminishing returns), levels up if threshold crossed, awards GP
+## milestones, and emits EventBus.skill_xp_gained / skill_level_up /
+## perk_choice_available / growth_points_changed as appropriate.
+func add_skill_xp(skill_id: String, base_xp: float) -> void:
+	if not skills.has(skill_id):
+		skills[skill_id] = {"level": 0, "xp": 0.0}
+	var entry: Dictionary = skills[skill_id]
+	var current_level: int = int(entry.get("level", 0))
+	# Mentor gate: cannot gain XP above level 6 without unlock.
+	if SkillMath.mentor_required(current_level, bool(mentor_unlocked.get(skill_id, false))):
+		push_warning("[GameState] add_skill_xp: mentor required for '%s' at level %d" % [skill_id, current_level])
+		return
+	# Look up linked stat.
+	var registry: Node = get_node("/root/DataRegistry")
+	var skills_data: Dictionary = registry.get_entry("skills", "skills")
+	var linked_stat: String = ""
+	for skill_def_variant in (skills_data.get("skills", []) as Array):
+		var skill_def: Dictionary = skill_def_variant
+		if String(skill_def.get("id", "")) == skill_id:
+			linked_stat = String(skill_def.get("linked_stat", ""))
+	var linked_stat_val: int = get_stat(linked_stat) if not linked_stat.is_empty() else 2
+	var talino_val: int = get_stat("talino")
+	var day_count: int = int(daily_action_counters.get(skill_id, 0))
+	var xp_earned: float = SkillMath.xp_gain(base_xp, linked_stat_val, talino_val, day_count)
+	daily_action_counters[skill_id] = day_count + 1
+	var breakdown: Dictionary = {
+		"base": base_xp, "linked_stat": linked_stat_val, "talino": talino_val,
+		"day_actions": day_count, "final": xp_earned
+	}
+	get_node("/root/EventBus").skill_xp_gained.emit(skill_id, xp_earned, breakdown)
+	var new_xp: float = float(entry.get("xp", 0.0)) + xp_earned
+	# Level up loop.
+	var max_level: int = int(skills_data.get("levels", {}).get("max", 10))
+	while current_level < max_level:
+		var xp_needed: int = SkillMath.xp_to_level_up(current_level)
+		if new_xp < float(xp_needed):
+			break
+		new_xp -= float(xp_needed)
+		current_level += 1
+		get_node("/root/EventBus").skill_level_up.emit(skill_id, current_level)
+		# GP milestone check.
+		if SkillMath.gp_milestone(current_level):
+			var claimed: Array = claimed_gp_milestones.get(skill_id, [])
+			if not claimed.has(current_level):
+				claimed.append(current_level)
+				claimed_gp_milestones[skill_id] = claimed
+				growth_points += 1
+				get_node("/root/EventBus").growth_points_changed.emit(growth_points)
+		# Perk choice check via unlocks data.
+		_check_perk_choice(skill_id, current_level)
+	skills[skill_id] = {"level": current_level, "xp": new_xp}
+
+## Checks data/skills/unlocks/<skill_id>.json for a perk_choice at this level
+## and emits perk_choice_available if found and no perk from that choice is owned.
+func _check_perk_choice(skill_id: String, level: int) -> void:
+	var registry: Node = get_node("/root/DataRegistry")
+	var unlocks_data: Dictionary = registry.get_entry("skills/unlocks", skill_id)
+	for unlock_variant in (unlocks_data.get("unlocks", []) as Array):
+		var unlock: Dictionary = unlock_variant
+		if int(unlock.get("level", -1)) != level:
+			continue
+		if not unlock.has("perk_choice"):
+			continue
+		var choices: Array = unlock["perk_choice"]
+		# Check if any choice is already owned.
+		for choice_variant in choices:
+			if perks.has(String(choice_variant)):
+				return
+		get_node("/root/EventBus").perk_choice_available.emit(skill_id, level, choices)
+
+## Spends one Growth Point to raise stat_id by 1. Returns true on success.
+func spend_growth_point(stat_id: String) -> bool:
+	if growth_points <= 0:
+		return false
+	if not StatMath.can_spend_gp(get_stat(stat_id)):
+		return false
+	growth_points -= 1
+	set_stat(stat_id, get_stat(stat_id) + 1)
+	get_node("/root/EventBus").growth_points_changed.emit(growth_points)
+	return true
+
+## Adds perk_id to perks if not already owned and not blocked by exclusive_with.
+## Returns true on success, false if already owned or exclusive conflict.
+func add_perk(perk_id: String) -> bool:
+	if perks.has(perk_id):
+		return false
+	var registry: Node = get_node("/root/DataRegistry")
+	var perk_data: Dictionary = registry.get_entry("perks", perk_id)
+	for excl_variant in (perk_data.get("exclusive_with", []) as Array):
+		if perks.has(String(excl_variant)):
+			return false
+	perks.append(perk_id)
+	return true
+
+## Adds title_id to titles (idempotent).
+func add_title(title_id: String) -> void:
+	if not titles.has(title_id):
+		titles.append(title_id)
+
+## Returns a copy of the check log Array.
+func get_check_log() -> Array:
+	return check_log.duplicate(true)
 
 ## Returns is_new_game and resets it to false (one-shot consume; the gameplay
 ## scene's own _ready() calls this, Step 20).
@@ -807,3 +1010,12 @@ func reset() -> void:
 	rng_seed = 1
 	roll_counter = 0
 	_next_debt_number = 1
+	stats = {}
+	growth_points = 0
+	skills = {}
+	perks = []
+	titles = []
+	check_log = []
+	claimed_gp_milestones = {}
+	daily_action_counters = {}
+	mentor_unlocked = {}

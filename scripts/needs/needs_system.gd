@@ -62,11 +62,30 @@ func need_ids() -> Array:
 		ids.append(String((def_variant as Dictionary).get("id", "")))
 	return ids
 
-## Handler for EventBus.hour_changed: decays every need by one hour and emits
+## Handler for EventBus.hour_changed: decays every need by one hour (scaled by
+## ModifierLookup.needs_decay_multiplier if GameState is available) and emits
 ## need_changed/need_critical_changed for anything that moved or crossed.
 func _on_hour_changed(_hour: int) -> void:
-	var new_values: Dictionary = NeedsMath.apply_decay(values, defs, 1)
+	var decay_mult: float = 1.0
+	var game_state: Node = get_node_or_null("/root/GameState")
+	if game_state != null and game_state.has_method("get_stat"):
+		decay_mult = ModifierLookup.needs_decay_multiplier(game_state)
+	var new_values: Dictionary = _apply_decay_with_mult(values, defs, 1, decay_mult)
 	_apply_new_values(new_values)
+
+## Applies decay for `hours` game-hours scaled by `mult` (1.0 = normal, 0.5 = half).
+## Returns a new values Dictionary with all needs decayed and clamped.
+func _apply_decay_with_mult(vals: Dictionary, def_list: Array, hours: int, mult: float) -> Dictionary:
+	var result: Dictionary = vals.duplicate()
+	for def_variant in def_list:
+		var need_def: Dictionary = def_variant
+		var need_id: String = String(need_def.get("id", ""))
+		if not result.has(need_id):
+			continue
+		var decay_per_hour: float = float(need_def.get("decay_per_hour", 0.0)) * mult
+		var current: float = float(result[need_id])
+		result[need_id] = NeedsMath.clamp_value(current - decay_per_hour * float(hours))
+	return result
 
 ## Handler for EventBus.need_delta_requested: applies a one-shot delta to a
 ## single need (e.g. an action finishing) and emits change/critical signals.

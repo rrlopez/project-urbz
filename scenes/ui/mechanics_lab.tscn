@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/ui/lab_needs_clock_tab.gd" id="3_needsclock"]
 [ext_resource type="Script" path="res://scripts/ui/lab_save_tab.gd" id="4_save"]
 [ext_resource type="Script" path="res://scripts/debug/lab_scenario_runner.gd" id="5_runner"]
+[ext_resource type="Script" path="res://scripts/ui/lab_stats_tab.gd" id="6_statstab"]
 
 [node name="MechanicsLab" type="CanvasLayer"]
 script = ExtResource("1_lab")
@@ -55,6 +56,10 @@ script = ExtResource("3_needsclock")
 [node name="Save" type="Control" parent="Panel/TabContainer"]
 layout_mode = 2
 script = ExtResource("4_save")
+
+[node name="StatsSkills" type="Control" parent="Panel/TabContainer"]
+layout_mode = 2
+script = ExtResource("6_statstab")
 
 [node name="LogPanel" type="Panel" parent="Panel"]
 offset_left = 8.0

@@ -1,0 +1,8 @@
+{
+  "sources": [
+    { "type": "skill_milestone", "levels": [3, 6, 9], "points": 1, "once_per_skill_level": true },
+    { "type": "job_promotion", "points": 1 },
+    { "type": "major_quest", "points": 1 }
+  ],
+  "spend": { "cost_per_stat_point": 1, "cannot_exceed_max": true, "respec": "not_allowed" }
+}
