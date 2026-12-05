@@ -1266,3 +1266,177 @@ A single file, `{ "steps": [ ... ] }`, listing the in-world tutorial prompts sho
   - `{ "event": "<EventBus signal name>" }` — completes the first time that EventBus signal fires at all (any arguments), e.g. `interact_target_changed`, `need_changed`, `kuwaderno_opened`, `npc_block_changed`.
 
 Steps are shown one at a time, in file order, skipping any whose `id` is already in the save's `tutorial.completed_steps` (so a reload/Continue never re-shows a finished step). Persisted in the save shape (section 15) as `tutorial: { "completed_steps": ["move", "interact"] }`.
+
+---
+
+## 20. Shops and Economy (`/data/shops/<id>.json`, `/data/rules/economy.json`) — mechanics addendum A
+
+Item `type` is one of `food`, `document`, `furniture`, `tool`, `gift`, `material`. Consumables follow the sachet rule (smallest realistic unit).
+
+### 20.1 Shop
+
+```json
+{
+  "id": "sari_sari_pacing",
+  "name_key": "shop.sari_sari_pacing",
+  "owner_npc": "lola_pacing",
+  "location": "sari_sari_store",
+  "open_hours": ["06:00", "21:00"],
+  "stock": [
+    { "item": "shampoo_sachet", "price": 8, "qty": 10, "restock": { "rule": "daily", "qty": 10 } },
+    { "item": "pandesal_bag", "price": 20, "qty": 5, "restock": { "rule": "on_flag", "flag": "bakery_delivery", "qty": 5 } }
+  ],
+  "haggle": { "difficulty": 3, "discount_pct": 10, "fail_forward": [ { "relationship_delta": { "npc": "lola_pacing", "amount": -1 } } ] },
+  "suki": { "npc": "lola_pacing", "tier_gte": "friend", "discount_pct": 5 },
+  "buys_types": []
+}
+```
+
+`restock.rule`: `daily`, `weekly`, `on_flag`, `never`. Numbers above are examples, not approved values. `haggle` is a section 18.5 check with `skill: haggling`, `stat: diskarte` implied.
+
+### 20.2 New conditions and effects
+
+| Condition | Shape |
+|---|---|
+| `pesos_gte`, `pesos_lte` | `{ "value": 100 }` |
+| `item_count_gte` | `{ "id": "shampoo_sachet", "value": 2 }` |
+
+```json
+[ { "remove_item": { "id": "shampoo_sachet", "qty": 1 } }, { "remove_pesos": 50 }, { "open_shop": "sari_sari_pacing" } ]
+```
+
+### 20.3 Economy rules (`/data/rules/economy.json`)
+
+```json
+{ "rent": { "npc": "lola_pacing", "due_day_of_month": 1, "amount": 0, "debt_note_key": "debt.rent" } }
+```
+
+`amount` is OPEN (0 placeholder). Save adds `player.pesos`, `player.inventory`, `shops`, `economy.last_rent_month` (save `version` 2).
+
+---
+
+## 21. Relationships and Social Actions — mechanics addendum B
+
+### 21.1 NPC file additions
+
+```json
+"social": { "start_relationship": 0, "elder": true, "liked_tags": ["sweets", "radio"], "disliked_tags": ["gossip_rag"] }
+```
+
+### 21.2 Social actions (`/data/rules/social_actions.json`)
+
+```json
+{
+  "actions": [
+    {
+      "id": "joke",
+      "label_key": "act.joke",
+      "requires": {},
+      "base_delta": 0,
+      "social_need": 0,
+      "check": { "stat": "pakikisama", "difficulty": 3, "success": [], "fail_forward": [] },
+      "trait_modifiers": [ { "trait": "bitter", "gte": 0.7, "mult": 0.5 } ],
+      "memory_modifiers": [ { "tag": "lied_to_her", "add": -2 } ],
+      "on_success_memory": ""
+    }
+  ]
+}
+```
+
+Action ids: `chat`, `joke`, `compliment`, `gift`, `mano_po` (`requires` the NPC `elder` flag), `ask_rumor`, `offer_help`. Numeric values are OPEN placeholders.
+
+### 21.3 Tiers (`/data/rules/relationship_tiers.json`)
+
+```json
+{ "tiers": [ { "id": "hostile", "min": -100 }, { "id": "wary", "min": 0 }, { "id": "stranger", "min": 0 }, { "id": "acquaintance", "min": 0 }, { "id": "friend", "min": 0 }, { "id": "close", "min": 0 } ] }
+```
+
+Order is fixed; `min` values other than -100 are OPEN.
+
+### 21.4 New conditions and effects
+
+| Condition | Shape |
+|---|---|
+| `relationship_tier` | `{ "npc": "lola_pacing", "gte": "friend" }` (or `lte`) |
+| `social_action_done_today` | `{ "npc": "lola_pacing", "action": "joke" }` |
+| `memory` | `{ "npc": "...", "tag": "..." }` (already used in section 7; now listed) |
+
+```json
+[ { "add_memory": { "npc": "lola_pacing", "tag": "made_her_laugh", "weight": 1, "public": false } } ]
+```
+
+Save adds `npcs.<id>.last_interaction_day`, `actions_today`, `known_likes`.
+
+---
+
+## 22. Furniture and Rooms (`/data/furniture/`, `/data/rooms/`) — mechanics addendum C
+
+### 22.1 Furniture
+
+```json
+{
+  "id": "foam_bed_single",
+  "name_key": "furn.foam_bed_single",
+  "category": "bed",
+  "footprint": [2, 4],
+  "placement": "floor",
+  "price": 0,
+  "comfort": 0,
+  "style_tags": ["cozy"],
+  "surface": false,
+  "actions": [
+    { "id": "sleep", "label_key": "act.sleep", "duration_min": 480, "needs": [ { "need": "energy", "amount": 80 } ], "comfort_scaled": true }
+  ]
+}
+```
+
+`footprint` is `[width, depth]` in 0.5 m cells. `placement`: `floor`, `wall`, `surface`. `actions` reuse the `data/objects/*.json` action format plus optional `comfort_scaled`. `price`/`comfort` values are OPEN.
+
+### 22.2 Room
+
+```json
+{
+  "id": "player_room",
+  "name_key": "room.player_room",
+  "bounds": { "origin": [0.0, 0.0], "size_cells": [8, 10] },
+  "cell_size_m": 0.5,
+  "door_cells": [ [0, 4], [0, 5] ],
+  "wall_cells": "perimeter",
+  "max_furniture": 0
+}
+```
+
+`max_furniture: 0` means use the `BuildTuning` default (OPEN).
+
+### 22.3 New conditions and effects
+
+| Condition | Shape |
+|---|---|
+| `owns_room` | `"player_room"` |
+| `room_has_furniture_tag` | `{ "room": "player_room", "tag": "cozy", "gte": 2 }` |
+
+```json
+[ { "grant_room": "player_room" }, { "give_furniture": { "id": "foam_bed_single", "qty": 1 } } ]
+```
+
+Save adds `owned_rooms` and `rooms.<id>` `{ "furniture": [ { "instance_id": "player_room__foam_bed_single__1", "furniture_id": "foam_bed_single", "cell": [1, 1], "rotation": 0 } ], "next_instance_n": 2 }`.
+
+---
+
+## 23. Mini-Activities (`/data/activities/<id>.json`) — mechanics addendum D
+
+```json
+{
+  "id": "cook_simple_meal",
+  "name_key": "activity.cook_simple_meal",
+  "requires": { "has_item": "rice_tingi" },
+  "duration_min": 30,
+  "needs": [ { "need": "hunger", "amount": 0 } ],
+  "skill_xp": { "cooking": 0 },
+  "reward": [ { "remove_item": { "id": "rice_tingi", "qty": 1 } } ],
+  "check": null,
+  "play": { "mode": "instant", "scene": "" }
+}
+```
+
+`play.mode`: `instant` or `scene` (scene interface OPEN). If `check` is present it must include `fail_forward`. New condition `activity_done` (`{ "id": "...", "count_gte": 1 }`), new effect `start_activity` (id). Save adds `activities.counts`.
