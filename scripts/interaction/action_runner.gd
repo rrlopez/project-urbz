@@ -72,6 +72,7 @@ func _begin_timed_action() -> void:
 
 func _finish_action() -> void:
 	_apply_needs()
+	_apply_skill_xp()
 	_print_effect()
 	get_node("/root/EventBus").action_finished.emit(_target.object_id, String(_action.get("id", "")))
 	_busy = false
@@ -87,6 +88,18 @@ func _apply_needs() -> void:
 		if delta.is_empty():
 			continue
 		event_bus.need_delta_requested.emit(String(delta["need"]), float(delta["amount"]))
+
+## Calls GameState.add_skill_xp for each entry in the action's skill_xp dict
+## (data_templates.md section 11; e.g. {"cooking": 6}). No-op if absent.
+func _apply_skill_xp() -> void:
+	var xp_map: Variant = _action.get("skill_xp")
+	if not (xp_map is Dictionary):
+		return
+	var state: Node = get_node("/root/GameState")
+	for skill_id_variant in (xp_map as Dictionary).keys():
+		var skill_id: String = String(skill_id_variant)
+		var amount: float = float((xp_map as Dictionary)[skill_id_variant])
+		state.add_skill_xp(skill_id, amount)
 
 ## Console-print placeholder for the action's not-yet-implemented effects
 ## (requires/social_chance/may_give; see docs/wiki/open-questions.md D9).

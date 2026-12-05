@@ -38,3 +38,19 @@ func test_cancel_emits_no_need_delta_requested() -> void:
 	watch_signals(get_node("/root/EventBus"))
 	_runner._cancel()
 	assert_signal_emit_count(get_node("/root/EventBus"), "need_delta_requested", 0)
+
+func test_finish_grants_skill_xp_from_action() -> void:
+	get_node("/root/GameState").reset()
+	_runner._target = _target
+	_runner._action = {"id": "cook", "skill_xp": {"cooking": 6}}
+	watch_signals(get_node("/root/EventBus"))
+	_runner._finish_action()
+	assert_signal_emitted(get_node("/root/EventBus"), "skill_xp_gained")
+
+func test_finish_no_skill_xp_field_emits_no_xp() -> void:
+	get_node("/root/GameState").reset()
+	_runner._target = _target
+	_runner._action = {"id": "eat", "needs": [{"need": "hunger", "amount": 30}]}
+	watch_signals(get_node("/root/EventBus"))
+	_runner._finish_action()
+	assert_signal_emit_count(get_node("/root/EventBus"), "skill_xp_gained", 0)

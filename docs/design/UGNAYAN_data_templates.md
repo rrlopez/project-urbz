@@ -605,6 +605,8 @@ District unlock paths (`/data/locations/unlocks.json`):
 }
 ```
 
+`skill_xp` is an optional `{"skill_id": amount}` dict on any action. ActionRunner calls `GameState.add_skill_xp` for each entry on finish (diminishing returns, Talino bonus and milestones apply). Example: `"skill_xp": {"cooking": 6}`.
+
 ---
 
 ## 12. Reputation, Factions and City State

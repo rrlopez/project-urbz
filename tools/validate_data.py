@@ -967,6 +967,14 @@ def validate_object(path: Path, payload: object, text_keys: set[str]) -> list[st
             errors.append(f"{path}: actions[{i}] label_key '{label_key}' not found in {TEXT_EN_PATH}")
         if "duration_min" not in action:
             errors.append(f"{path}: actions[{i}] missing required field 'duration_min'")
+        skill_xp = action.get("skill_xp")
+        if skill_xp is not None:
+            if not isinstance(skill_xp, dict):
+                errors.append(f"{path}: actions[{i}] skill_xp must be a JSON object")
+            else:
+                for sk, amt in skill_xp.items():
+                    if not isinstance(amt, (int, float)):
+                        errors.append(f"{path}: actions[{i}] skill_xp['{sk}'] must be numeric")
     return errors
 
 

@@ -74,6 +74,19 @@
       "asserts": [
         { "check_logged": "lab_check_fail" }
       ]
+    },
+    {
+      "id": "action_xp_cooking",
+      "name_key": "lab.scn.action_xp_cooking",
+      "requires_system": "skills",
+      "setup": [
+        { "set_skill_level": { "skill": "cooking", "level": 0 } },
+        { "add_skill_xp": { "skill": "cooking", "amount": 35.0 } }
+      ],
+      "actions": [],
+      "asserts": [
+        { "skill_level_gte": { "skill": "cooking", "value": 1 } }
+      ]
     }
   ]
 }

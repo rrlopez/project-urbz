@@ -667,6 +667,9 @@ static func _validate_objects(index: Dictionary, sources: Dictionary, text_keys:
 				var need_entry: Dictionary = need_variant
 				if need_entry.has("need"):
 					_check_ref(file, "actions.needs.need", index, "needs", String(need_entry["need"]), errors)
+			var skill_xp: Variant = action.get("skill_xp")
+			if skill_xp != null and not (skill_xp is Dictionary):
+				errors.append("%s: actions.skill_xp: must be an object" % file)
 
 ## Checks data/rules/needs.json (file stem "needs"): required needs[].id,
 ## start, critical, decay_per_hour.

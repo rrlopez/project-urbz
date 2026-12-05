@@ -414,5 +414,6 @@
   "act.cook": "Cook",
   "lab.scn.perk_choice_cooking": "Perk: cooking XP to level 3",
   "lab.scn.dialogue_check_success": "Check: success path",
-  "lab.scn.dialogue_check_fail_forward": "Check: fail_forward path"
+  "lab.scn.dialogue_check_fail_forward": "Check: fail_forward path",
+  "lab.scn.action_xp_cooking": "Action XP: cooking grant"
 }
